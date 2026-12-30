@@ -1,4 +1,4 @@
-import type { Device, DeviceKind, Roster } from "@sharely/core";
+import type { Device, DeviceKind, RecoveryKeys, Roster } from "@sharely/core";
 import { err, ok, type Result } from "@sharely/core";
 import {
   changeRoster,
@@ -144,6 +144,14 @@ export class Devices {
     });
   }
 
+  /** Sets the keys that belong to a recovery code. Those of an old code do not work any more. */
+  setRecovery(keys: RecoveryKeys | null) {
+    return this.#change(({ recovery }) => {
+      if (recovery?.signKey === keys?.signKey) return null;
+      return { recovery: keys, rotate: recovery !== null };
+    });
+  }
+
   /** Returns the list that this device signed: the new device trusts no other. */
   async add(guest: Device): Promise<Result<Signed, DeviceError>> {
     const added = await this.#change(({ devices }) =>
@@ -208,7 +216,8 @@ export class Devices {
   }
 
   async #send({ roster, key }: Signed, change: Change, deadline: number): Promise<Answer> {
-    const sealed = change.devices ? await sealForAll(roster.roster, key) : ok([]);
+    const needsSealing = change.devices || change.recovery || change.rotate;
+    const sealed = needsSealing ? await sealForAll(roster.roster, key) : ok([]);
     if (!sealed.ok) return "ROSTER_INVALID";
     if (!this.#connection.isReady) return "lost";
     const answer = this.#nextAnswer(deadline);

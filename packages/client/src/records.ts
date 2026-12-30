@@ -118,6 +118,9 @@ export const DEFAULT_SETTINGS: ClientSettings = {
   autoDownloadBytes: 20 * 1024 * 1024,
 };
 
+/** Public keys of recovery codes that this device began to make. */
+export const unfinishedRecoveryRecord = z.array(z.string());
+
 export const numberRecord = z.number();
 
 export const write = (value: unknown): Bytes => toUtf8(JSON.stringify(value));
@@ -135,6 +138,7 @@ export const KEYS = {
   pending: "pending",
   cursor: "cursor",
   settings: "settings",
+  unfinishedRecovery: "unfinished-recovery",
   item: (itemId: string) => `item/${itemId}`,
   /** Received, but the relay may not know yet. */
   ack: (itemId: string) => `ack/${itemId}`,

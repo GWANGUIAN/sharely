@@ -1,9 +1,32 @@
 import { CHUNK_BYTES } from "@sharely/core";
-import { createFile } from "@sharely/crypto";
-import { blobResponse, type ItemContent, type UnknownContent } from "@sharely/protocol";
+import {
+  changeRoster,
+  createFile,
+  createRecoveryCode,
+  createRecoveryKeys,
+  nextSpaceKey,
+  openRecovery,
+  openSpaceKey,
+  recoverySecrets,
+  sealForAll,
+  sealRecovery,
+  verifyRosterChanges,
+} from "@sharely/crypto";
+import {
+  blobResponse,
+  findRecoveryResponse,
+  type ItemContent,
+  type UnknownContent,
+} from "@sharely/protocol";
 import { describe, expect, it } from "vitest";
 import type { RelayAddress } from "../virtual-device.ts";
-import { VirtualDevice } from "../virtual-device.ts";
+import {
+  createIdentity,
+  requestJson,
+  requestText,
+  unwrap,
+  VirtualDevice,
+} from "../virtual-device.ts";
 import { addDevice, findPairing, invite, join } from "../virtual-pairing.ts";
 
 export interface RelayHarness {
@@ -236,6 +259,44 @@ export function relayContract(name: string, harness: RelayHarness) {
       expect(textOf((await host.receive()).content)).toBe("hello");
       const again = findPairing(harness.relay(), invitation.code);
       await expect(again).rejects.toThrow("PAIRING_NOT_FOUND");
+    });
+
+    it("lets a new device in with the recovery code alone", async () => {
+      const lost = await createSpace();
+      const code = createRecoveryCode();
+      const { keys, publicKeys } = await createRecoveryKeys();
+      await lost.changeRoster({ recovery: publicKeys });
+      const { lookup, bundle } = unwrap(await sealRecovery(code, keys, lost.roster));
+      const anchorRevision = lost.roster.roster.revision;
+      await lost.request("PUT", "/recovery", JSON.stringify({ lookup, bundle, anchorRevision }));
+      await addDevice(lost); // The roster moves on after the bundle was made.
+
+      const relay = harness.relay();
+      const find = JSON.stringify({ lookup: unwrap(await recoverySecrets(code)).lookup });
+      const request = { method: "POST", path: "/v1/recovery/find", body: find } as const;
+      const found = await requestJson(relay.transport, request, findRecoveryResponse);
+      const opened = unwrap(await openRecovery(code, found.bundle));
+      const current = unwrap(await verifyRosterChanges(opened.anchor, found.rosters));
+      if (!found.envelope) throw new Error("no key for the recovery code");
+      const { keyCheck, devices } = current.roster;
+      const key = unwrap(
+        await openSpaceKey(found.spaceId, found.envelope, opened.keys.agree, keyCheck),
+      );
+      expect(key).toEqual(lost.key);
+
+      const { device, keys: own } = await createIdentity("new");
+      const signer = { id: "recovery", keys: opened.keys };
+      const next = nextSpaceKey(key);
+      const change = { devices: [...devices.slice(1), device] }; // Without the lost one.
+      const roster = unwrap(await changeRoster(current, change, next, signer));
+      const envelopes = unwrap(await sealForAll(roster.roster, next));
+      const body = JSON.stringify({ lookup, roster: roster.signed, envelopes });
+      await requestText(relay.transport, { method: "POST", path: "/v1/recovery", body });
+
+      await expect(lost.connect()).rejects.toThrow("DEVICE_REVOKED");
+      const recovered = new VirtualDevice(relay, { device, keys: own, roster, key: next });
+      await recovered.connect();
+      await recovered.sendText("back again");
     });
   });
 }
