@@ -8,7 +8,7 @@ use std::time::Duration;
 use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-use crate::system;
+use crate::system::{self, UnsealError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -152,7 +152,11 @@ impl Store {
     /// the password of the account. The value is lost then, as if it had never been there.
     pub fn secret(&self, name: &str) -> Result<Option<Vec<u8>>, StoreError> {
         let sealed = self.read(SECRETS, name)?;
-        Ok(sealed.and_then(|sealed| system::unprotect(&sealed)))
+        match sealed.map(|sealed| system::unprotect(&sealed)) {
+            Some(Ok(value)) => Ok(Some(value)),
+            None | Some(Err(UnsealError::Broken)) => Ok(None),
+            Some(Err(UnsealError::Unavailable)) => Err(StoreError::Unavailable),
+        }
     }
 
     pub fn set_secret(&self, name: &str, value: &[u8]) -> Result<(), StoreError> {

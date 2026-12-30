@@ -32,7 +32,7 @@
 | 조건 | 검사하는 곳 |
 |---|---|
 | 형식, 린트 | Biome(`biome.json`). 경고도 실패로 처리. Markdown과 SVG는 제외 |
-| Windows 앱 | `windows` 작업이 Rust 형식, Clippy(경고도 실패), Rust 테스트, 어댑터 계약 테스트를 실행. 관련 파일이 바뀐 PR에서만 돌고, 필수 조건에는 아직 없음 |
+| Windows, macOS 앱 | `desktop` 작업이 두 OS에서 Rust 형식, Clippy(경고도 실패), Rust 테스트, 어댑터 계약 테스트를 실행. 관련 파일이 바뀐 PR에서만 돌고, 필수 조건에는 아직 없음 |
 | 의존 규칙 | `scripts/check-dependencies.mjs`, `turbo boundaries` |
 | 화면 파일의 통신, 암호화 | `biome.json`이 `features`의 `.tsx`에서 `client`의 함수와 `fetch`, `WebSocket`, `crypto`, `indexedDB`를 막음 |
 | 번역 누락 | `en`의 타입이 `ko`의 모든 키를 요구하고, 테스트가 빈 문구를 찾음 |

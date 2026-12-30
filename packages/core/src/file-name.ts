@@ -7,7 +7,9 @@ const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 
 /** A name from another device, made safe to create on every system. Never part of a path. */
 export function safeFileName(name: string): string {
+  // macOS takes Korean letters apart, and other systems would show them that way.
   const clean = name
+    .normalize("NFC")
     .replace(INVISIBLE, "")
     .replace(FORBIDDEN, "_")
     .replace(/^[. ]+|[. ]+$/g, "");

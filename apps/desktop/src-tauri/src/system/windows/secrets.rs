@@ -8,6 +8,8 @@ use windows_sys::Win32::Security::Cryptography::{
     CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
 };
 
+use crate::system::UnsealError;
+
 fn blob_of(bytes: &[u8]) -> CRYPT_INTEGER_BLOB {
     CRYPT_INTEGER_BLOB {
         cbData: bytes.len() as u32,
@@ -42,7 +44,7 @@ pub fn protect(value: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
-pub fn unprotect(sealed: &[u8]) -> Option<Vec<u8>> {
+pub fn unprotect(sealed: &[u8]) -> Result<Vec<u8>, UnsealError> {
     let mut value = blob_of(&[]);
     unsafe {
         let done = CryptUnprotectData(
@@ -54,7 +56,11 @@ pub fn unprotect(sealed: &[u8]) -> Option<Vec<u8>> {
             CRYPTPROTECT_UI_FORBIDDEN,
             &mut value,
         );
-        (done != 0).then(|| take(value))
+        if done == 0 {
+            // For example after an administrator has reset the password of the account.
+            return Err(UnsealError::Broken);
+        }
+        Ok(take(value))
     }
 }
 

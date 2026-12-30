@@ -48,11 +48,14 @@ pub enum Event {
     MaximizeButton {
         state: &'static str,
     },
-    Maximized {
+    Size {
         is_maximized: bool,
+        is_full_screen: bool,
     },
     /// The window was closed, and the app goes on.
     Hidden,
+    /// Shortcuts may press keys in other apps from now on.
+    AccessGranted,
     OverlayAction {
         action: serde_json::Value,
     },
@@ -141,6 +144,10 @@ fn on_system_event(app: &AppHandle, event: SystemEvent) {
 
 fn setup(app: &mut tauri::App, is_hidden: bool) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle();
+    let is_hidden = is_hidden || system::is_login_start();
+    if system::is_in_dock() == Some(false) {
+        system::set_in_dock(handle, false);
+    }
     let folder = app.path().app_local_data_dir()?;
     let downloads = app.path().download_dir()?;
     system::free_profile(&folder);
@@ -205,6 +212,11 @@ pub fn run() -> ExitCode {
     };
     let has_ended = Arc::new(AtomicBool::new(false));
     app.run(move |app, event| {
+        // A click on the icon in the Dock, or another start of the app.
+        #[cfg(target_os = "macos")]
+        if matches!(event, RunEvent::Reopen { .. }) {
+            windows::show_main(app);
+        }
         if matches!(event, RunEvent::Exit) && !has_ended.swap(true, Ordering::SeqCst) {
             let app = app.state::<App>();
             // A paste that is under way still has the clipboard of the person.

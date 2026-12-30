@@ -10,7 +10,7 @@ use windows::UI::Notifications::{
 };
 use windows::core::{HSTRING, IInspectable, Result};
 
-use crate::system::APP_ID;
+use crate::system::{APP_ID, Permission};
 
 type OnOpen = Arc<dyn Fn(String) + Send + Sync>;
 
@@ -26,11 +26,19 @@ impl Notifier {
     }
 
     /// Windows shows them unless the person has turned them off.
-    pub fn is_allowed(&self) -> bool {
+    pub fn permission(&self) -> Permission {
         // Before the first notification Windows does not know the app yet.
-        notifier()
-            .and_then(|notifier| notifier.Setting())
-            .is_ok_and(|setting| setting == NotificationSetting::Enabled)
+        let setting = notifier().and_then(|notifier| notifier.Setting());
+        if setting.is_ok_and(|setting| setting == NotificationSetting::Enabled) {
+            Permission::Granted
+        } else {
+            Permission::Denied
+        }
+    }
+
+    /// There is no question to ask.
+    pub fn request_permission(&self) -> Permission {
+        self.permission()
     }
 
     /// Replaces an earlier one with the same ID. Returns whether Windows took it.

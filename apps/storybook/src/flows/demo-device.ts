@@ -1,9 +1,10 @@
 import { type ClientPorts, createObservable, type NewDevice } from "@sharely/client";
 import { type DeviceKind, err, ok, type Result } from "@sharely/core";
-import type { AppPorts } from "@sharely/features";
+import type { AppPorts, Keyboard } from "@sharely/features";
 import type { Locale } from "@sharely/i18n";
 import {
   type AppNotification,
+  createFakeAccess,
   createFakeApps,
   createFakeClipboard,
   createFakeDatabase,
@@ -57,6 +58,9 @@ export function createDemoDevice({ kind, locale, clock, relay, pace }: DemoDevic
   const isComputer = !isPhone(kind);
   const apps = createFakeApps(RUNNING);
   const hotkeys = createFakeHotkeys(TAKEN, apps);
+  const keyboard: Keyboard = kind === "macos" ? "mac" : "pc";
+  const access =
+    kind === "macos" ? createFakeAccess({ isGranted: true, list: "accessibility" }) : null;
   const lifecycle = createFakeLifecycle();
   const clipboard = createFakeClipboard();
   const shareIntake = createFakeShareIntake();
@@ -113,7 +117,7 @@ export function createDemoDevice({ kind, locale, clock, relay, pace }: DemoDevic
     opener: { openLink: open, openFile: open },
     notifications,
     scanner: isComputer ? null : camera,
-    shortcuts: isComputer ? { hotkeys, selection, apps } : null,
+    shortcuts: isComputer ? { hotkeys, selection, apps, access, keyboard } : null,
     shareIntake,
     fileDrops: null,
     linkTitles:

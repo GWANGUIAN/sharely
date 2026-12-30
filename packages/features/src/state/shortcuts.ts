@@ -1,15 +1,18 @@
 import { createObservable, type Observable, type SharelyClient } from "@sharely/client";
 import type {
+  Access,
   ClipboardContent,
   ClipboardSnapshot,
   FrontApp,
   HotkeyPort,
+  SelectionError,
   Unsubscribe,
 } from "@sharely/platform";
 import { type HudMessage, staysLonger } from "../shortcuts/hud-message.ts";
 import {
   acceleratorOf,
   isSame,
+  type Keyboard,
   overlapsOf,
   type Shortcut,
   type ShortcutAction,
@@ -42,6 +45,8 @@ export class ShortcutRunner {
   readonly isPanelOpen = createObservable(false);
   /** Shortcuts that belong to another app, so that they do nothing here. */
   readonly taken = createObservable<readonly Shortcut[]>([]);
+  /** Null where the system asks for no permission, and until it has answered. */
+  readonly access = createObservable<Access | null>(null);
   readonly #parts: ShortcutRunnerParts;
   readonly #registry: Registry;
   #practice: (() => void) | null = null;
@@ -49,6 +54,7 @@ export class ShortcutRunner {
   #refused: { snapshot: ClipboardSnapshot; app: FrontApp | null } | null = null;
   #cancelHud: Unsubscribe = () => undefined;
   #hudCount = 0;
+  readonly #stopAccess: Unsubscribe;
 
   constructor(parts: ShortcutRunnerParts) {
     this.#parts = parts;
@@ -58,15 +64,47 @@ export class ShortcutRunner {
       panel: () => this.isPanelOpen.set(true),
     };
     this.#registry = new Registry(parts.shortcuts.hotkeys, run);
+    const stop = parts.shortcuts.access?.onGranted(() => void this.#onGranted());
+    this.#stopAccess = stop ?? (() => undefined);
+  }
+
+  get keyboard(): Keyboard {
+    return this.#parts.shortcuts.keyboard;
+  }
+
+  /** The person can change it in the settings of the system, which nobody tells. */
+  async readAccess(): Promise<void> {
+    const access = await this.#parts.shortcuts.access?.read();
+    if (access) this.access.set(access);
+  }
+
+  async #onGranted() {
+    await this.readAccess();
+    this.#show({ kind: "allowed" });
+  }
+
+  async requestAccess(): Promise<void> {
+    const { access } = this.#parts.shortcuts;
+    if (!access) return;
+    await access.request();
+    const { list } = await access.read();
+    this.#show({ kind: "howToAllow", list });
+  }
+
+  async openClipboardSettings(): Promise<void> {
+    this.hideHud();
+    await this.#parts.shortcuts.access?.openClipboardSettings();
   }
 
   async start(): Promise<void> {
     const { shortcuts, exceptions } = this.#parts.preferences.get();
+    void this.readAccess();
     this.#parts.shortcuts.hotkeys.yieldTo(exceptions);
     this.taken.set(await this.#registry.register(shortcuts));
   }
 
   async close(): Promise<void> {
+    this.#stopAccess();
     this.hideHud();
     this.isPanelOpen.set(false);
     await this.#registry.clear();
@@ -112,7 +150,7 @@ export class ShortcutRunner {
     if (app?.isElevated) return this.#show({ kind: "elevated" });
     const selected = await selection.read();
     if (selected.ok) return this.#send(selected.value, app, false);
-    this.#show({ kind: selected.error === "empty" ? "nothing" : "unreadable" });
+    this.#show(selected.error === "empty" ? { kind: "nothing" } : answerTo(selected.error, false));
   }
 
   async sendOnce(): Promise<void> {
@@ -168,8 +206,18 @@ export class ShortcutRunner {
     const entry = id === undefined ? pasteable[0] : pasteable.find((other) => other.id === id);
     if (!entry) return this.#show({ kind: "nothingToPaste" });
     const content = await this.#contentOf(entry);
-    const replaced = content && (await shortcuts.selection.replace(content));
-    this.#show({ kind: replaced?.ok ? "pasted" : "notPasted" });
+    if (!content) return this.#show({ kind: "notPasted" });
+    const replaced = await shortcuts.selection.replace(content);
+    if (replaced.ok) return this.#show({ kind: "pasted" });
+    // The person can still paste it with the keys of the app.
+    const isCopied = replaced.error === "not-allowed" && (await this.#copyInstead(content));
+    const answer = answerTo(replaced.error, isCopied);
+    this.#show(answer.kind === "unreadable" ? { kind: "notPasted" } : answer);
+  }
+
+  async #copyInstead(content: ClipboardContent): Promise<boolean> {
+    const written = await this.#parts.ports.clipboard.write(content);
+    return written.ok;
   }
 
   /** Null when it cannot be read any more. */
@@ -212,6 +260,11 @@ export class ShortcutRunner {
     this.#refused = null;
     if (this.hud.get()) this.hud.set(null);
   };
+}
+
+function answerTo(error: Exclude<SelectionError, "empty">, isCopied: boolean): HudMessage {
+  if (error === "not-allowed") return { kind: "notAllowed", isCopied };
+  return { kind: error === "clipboard-blocked" ? "clipboardBlocked" : "unreadable" };
 }
 
 /** Holds the registered shortcuts. One change after the other, because the system answers late. */

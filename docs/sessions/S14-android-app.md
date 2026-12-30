@@ -27,6 +27,9 @@ Windows + Galaxy S20+ · 브랜치 `feat/android-app`
 
 - Google Play 출시
 
+## S12에서 넘어온 것
+- CI의 데스크톱 작업 이름이 `desktop (windows-latest)`, `desktop (macos-latest)`로 바뀌었습니다. 병합에 필요한 검사는 여전히 `check` 하나입니다.
+
 ## S06에서 넘어온 것
 측정값과 주의점은 [Android 측정 결과](../research/mobile-result.md)에 있습니다.
 

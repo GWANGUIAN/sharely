@@ -5,9 +5,12 @@ export function tameBrowser(page: Document): void {
     if (!isTextField(event.target)) event.preventDefault();
   });
   page.addEventListener("keydown", (event) => {
-    const isReload = event.code === "F5" || (event.ctrlKey && event.code === "KeyR");
-    const isPageCommand = event.ctrlKey && ["KeyP", "KeyS", "KeyU", "KeyG"].includes(event.code);
-    const isBack = event.altKey && ["ArrowLeft", "ArrowRight"].includes(event.code);
+    const isCommand = event.ctrlKey || event.metaKey;
+    const isReload = event.code === "F5" || (isCommand && event.code === "KeyR");
+    const isPageCommand = isCommand && ["KeyP", "KeyS", "KeyU", "KeyG"].includes(event.code);
+    const isArrow = ["ArrowLeft", "ArrowRight"].includes(event.code);
+    // In a text field of a Mac, these move by a word or a line.
+    const isBack = isArrow && (event.altKey || event.metaKey) && !isTextField(event.target);
     if (isReload || isPageCommand || isBack) event.preventDefault();
   });
 }

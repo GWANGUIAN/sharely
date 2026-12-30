@@ -10,6 +10,7 @@ test.each([
   ["CON.txt", "_CON.txt"],
   ["a\u202egnp.exe", "agnp.exe"],
   ["a\nb", "a_b"],
+  ["\u1112\u1161\u11ab.txt", "한.txt"],
 ])("%j becomes %j", (name, safe) => {
   expect(safeFileName(name)).toBe(safe);
 });

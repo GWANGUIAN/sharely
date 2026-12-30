@@ -2,12 +2,12 @@ import type { Observable } from "@sharely/client";
 import { createObservable } from "@sharely/client";
 import type { DatabasePort } from "@sharely/platform";
 import * as z from "zod/mini";
-import { DEFAULT_SHORTCUTS } from "../shortcuts/shortcut.ts";
+import { defaultShortcuts, type Keyboard, type Shortcuts } from "../shortcuts/shortcut.ts";
 
 const flag = (fallback: boolean) => z.catch(z.boolean(), fallback);
 const names = z.catch(z.readonly(z.array(z.string())), []);
 const shortcut = z.object({
-  modifiers: z.readonly(z.array(z.enum(["Ctrl", "Alt", "Shift"]))),
+  modifiers: z.readonly(z.array(z.enum(["Ctrl", "Alt", "Shift", "Meta"]))),
   key: z.string().check(z.minLength(1)),
 });
 
@@ -23,19 +23,22 @@ const preferences = z.object({
   preview: flag(false),
   /** Asks the page for its title when this device sends a link. */
   linkTitles: flag(true),
+  /** Null until the person has changed one. Which ones apply then depends on the keyboard. */
   shortcuts: z.catch(
-    z.object({ copy: shortcut, paste: shortcut, panel: shortcut }),
-    DEFAULT_SHORTCUTS,
+    z.nullable(z.object({ copy: shortcut, paste: shortcut, panel: shortcut })),
+    null,
   ),
   /** Apps that keep their own shortcuts. */
   exceptions: names,
   /** Apps where the person has heard that the shortcuts are the same. */
   overlapsShown: names,
   hasPracticed: flag(false),
+  /** The person has decided about the permission of the system, or put it off. */
+  hasSeenAccess: flag(false),
 });
 
-export type Preferences = z.infer<typeof preferences>;
-export const DEFAULT_PREFERENCES: Preferences = preferences.parse({});
+type SavedPreferences = z.infer<typeof preferences>;
+export type Preferences = Omit<SavedPreferences, "shortcuts"> & { shortcuts: Shortcuts };
 
 export interface PreferenceStore extends Observable<Preferences> {
   /** Changes at once, and goes back when it cannot be saved. Returns whether it was saved. */
@@ -44,19 +47,23 @@ export interface PreferenceStore extends Observable<Preferences> {
 
 const KEY = "preferences";
 
-function parse(bytes: Uint8Array | null): Preferences {
-  if (!bytes) return DEFAULT_PREFERENCES;
+function parse(bytes: Uint8Array | null): SavedPreferences {
+  if (!bytes) return preferences.parse({});
   try {
     return preferences.parse(JSON.parse(new TextDecoder().decode(bytes)));
   } catch {
-    return DEFAULT_PREFERENCES; // Not JSON or not an object: nothing in it can be used.
+    return preferences.parse({}); // Not JSON or not an object: nothing in it can be used.
   }
 }
 
 /** Works without its storage too. Then changes are refused, and the defaults apply. */
-export async function openPreferences(database: DatabasePort): Promise<PreferenceStore> {
+export async function openPreferences(
+  database: DatabasePort,
+  keyboard: Keyboard,
+): Promise<PreferenceStore> {
   const found = await database.get(KEY);
-  let saved = parse(found.ok ? found.value : null);
+  const read = parse(found.ok ? found.value : null);
+  let saved: Preferences = { ...read, shortcuts: read.shortcuts ?? defaultShortcuts(keyboard) };
   let lastWrite: Promise<unknown> = Promise.resolve();
   const current = createObservable(saved);
 

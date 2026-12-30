@@ -1,32 +1,37 @@
 import { Button, Card } from "@sharely/ui";
-import { Check, CircleAlert, Clock, Lock, TextSelect } from "lucide-react";
+import { Check, CircleAlert, ClipboardCheck, Clock, Lock, TextSelect } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useText } from "../locale.tsx";
 import { formatNames } from "../timeline/format.ts";
 import type { HudMessage } from "./hud-message.ts";
+import { appName, copyKeys, joinKeys, type Keyboard } from "./shortcut.ts";
 
 export interface ShareHudProps {
   message: HudMessage;
+  keyboard: Keyboard;
   onSendOnce: () => void;
   onYield: (app: string) => void;
+  onRequestAccess: () => void;
+  onOpenClipboardSettings: () => void;
 }
 
 /** The small answer to a shortcut, at the corner of the screen over any app. */
-export function ShareHud({ message, onSendOnce, onYield }: ShareHudProps) {
+export function ShareHud({ message, keyboard, onSendOnce, onYield, ...open }: ShareHudProps) {
   const text = useText();
   const [explained, setExplained] = useState(false);
   switch (message.kind) {
     case "sent": {
       const { overlap } = message;
+      const app = overlap === null ? "" : appName(overlap, text);
       return (
         <Hud
           icon={<Check />}
           {...(overlap !== null
             ? {
-                detail: text("hud.overlap", { app: overlap }),
+                detail: text("hud.overlap", { app }),
                 action: (
                   <Button size="sm" onClick={() => onYield(overlap)}>
-                    {text("hud.yield", { app: overlap })}
+                    {text("hud.yield", { app })}
                   </Button>
                 ),
               }
@@ -67,15 +72,52 @@ export function ShareHud({ message, onSendOnce, onYield }: ShareHudProps) {
         </Hud>
       );
     case "yielded":
-      return <Hud icon={<Check />}>{text("hud.yielded", { app: message.app })}</Hud>;
+      return <Hud icon={<Check />}>{text("hud.yielded", { app: appName(message.app, text) })}</Hud>;
     case "offline":
       return <Hud icon={<Clock />}>{text("hud.offline")}</Hud>;
     case "nothing":
       return <Hud icon={<TextSelect />}>{text("hud.nothing")}</Hud>;
     case "nothingToPaste":
       return <Hud icon={<TextSelect />}>{text("hud.nothingToPaste")}</Hud>;
-    case "alone":
     case "unreadable":
+      return (
+        <Hud icon={<CircleAlert />}>{text("hud.unreadable", { keys: copyKeys(keyboard) })}</Hud>
+      );
+    case "notAllowed":
+      return (
+        <Hud
+          icon={message.isCopied ? <ClipboardCheck /> : <CircleAlert />}
+          detail={text("hud.notAllowedWhy")}
+          action={
+            <Button size="sm" onClick={open.onRequestAccess}>
+              {text("access.open")}
+            </Button>
+          }
+        >
+          {message.isCopied
+            ? text("hud.copiedInstead", { keys: joinKeys(["Meta", "V"], keyboard) })
+            : text("hud.notAllowed", { keys: copyKeys(keyboard) })}
+        </Hud>
+      );
+    case "clipboardBlocked":
+      return (
+        <Hud
+          icon={<CircleAlert />}
+          detail={text("hud.clipboardBlockedWhy")}
+          action={
+            <Button size="sm" onClick={open.onOpenClipboardSettings}>
+              {text("access.open")}
+            </Button>
+          }
+        >
+          {text("hud.clipboardBlocked")}
+        </Hud>
+      );
+    case "howToAllow":
+      return <Hud icon={<CircleAlert />}>{text(`access.${message.list}`)}</Hud>;
+    case "allowed":
+      return <Hud icon={<Check />}>{text("hud.allowed")}</Hud>;
+    case "alone":
     case "notPasted":
     case "notSent":
       return <Hud icon={<CircleAlert />}>{text(`hud.${message.kind}`)}</Hud>;

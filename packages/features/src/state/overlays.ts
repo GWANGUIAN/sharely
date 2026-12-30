@@ -25,6 +25,13 @@ const hudMessage: z.ZodMiniType<HudMessage> = z.discriminatedUnion("kind", [
   plain("elevated"),
   plain("unreadable"),
   plain("notPasted"),
+  z.object({ kind: z.literal("notAllowed"), isCopied: z.boolean() }),
+  plain("clipboardBlocked"),
+  z.object({
+    kind: z.literal("howToAllow"),
+    list: z.enum(["accessibility", "device-control", "protection-override"]),
+  }),
+  plain("allowed"),
   plain("notSent"),
 ]);
 
@@ -44,6 +51,7 @@ const panelEntry: z.ZodMiniType<PanelEntry> = z.object({
 
 const overlayState = z.object({
   locale: z.enum(["ko", "en"]),
+  keyboard: z.enum(["pc", "mac"]),
   hud: z.nullable(z.object({ message: hudMessage, id: z.number() })),
   /** Null while the panel is closed. `openedAt` is when it opened, for "5 minutes ago". */
   panel: z.nullable(z.object({ entries: z.readonly(z.array(panelEntry)), openedAt: z.number() })),
@@ -52,6 +60,8 @@ const overlayState = z.object({
 const overlayAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("send-once") }),
   z.object({ type: z.literal("yield"), app: z.string() }),
+  z.object({ type: z.literal("request-access") }),
+  z.object({ type: z.literal("open-clipboard-settings") }),
   /** The pointer or the focus is on the message. */
   z.object({ type: z.literal("hold") }),
   z.object({ type: z.literal("release") }),
@@ -86,6 +96,7 @@ export function watchOverlays(app: AppCore): Overlays {
     openedAt = isOpen ? (openedAt ?? app.ports.client.clock.now()) : null;
     return {
       locale: app.locale.get(),
+      keyboard: app.ports.shortcuts?.keyboard ?? "pc",
       hud: runner?.hud.get() ?? null,
       panel:
         runner && openedAt !== null
@@ -122,6 +133,10 @@ export function watchOverlays(app: AppCore): Overlays {
           return void runner?.sendOnce();
         case "yield":
           return void runner?.yieldTo(action.app);
+        case "request-access":
+          return void runner?.requestAccess();
+        case "open-clipboard-settings":
+          return void runner?.openClipboardSettings();
         case "hold":
           return runner?.holdHud();
         case "release":

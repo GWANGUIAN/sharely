@@ -20,6 +20,7 @@ export type Report =
   | { type: "text"; text: string; at: number }
   | {
       type: "file";
+      id: string;
       name: string;
       isReceived: boolean;
       /** The first report about this file. */
@@ -89,7 +90,17 @@ client.items.subscribe(() => {
       const { name, ref } = body;
       const isNew = !seen.has(itemId);
       seen.add(itemId);
-      report({ type: "file", name, isReceived, isNew, step: state.step, transferred, ref, at });
+      report({
+        type: "file",
+        id: itemId,
+        name,
+        isReceived,
+        isNew,
+        step: state.step,
+        transferred,
+        ref,
+        at,
+      });
     }
   }
 });

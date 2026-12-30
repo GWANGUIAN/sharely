@@ -4,6 +4,7 @@ export { type ClockPort, systemClock } from "./clock.ts";
 export { createEmitter } from "./emitter.ts";
 export { createFakeClipboard, type FakeClipboard } from "./fake/clipboard.ts";
 export {
+  createFakeAccess,
   createFakeApps,
   createFakeFile,
   createFakeFiles,
@@ -11,6 +12,7 @@ export {
   createFakeScanner,
   createFakeSelection,
   createFakeShareIntake,
+  type FakeAccess,
   type FakeApps,
   type FakeFile,
   type FakeFiles,

@@ -1,6 +1,6 @@
 # 기기별 기능표
 
-Windows는 [S05](../research/windows-hotkeys-result.md)와 [S11](../research/windows-app-result.md), Android는 [S06](../research/mobile-result.md)의 측정 결과입니다. 아이폰은 [S06b](../research/iphone-result.md)에서 시뮬레이터로 확인했으며, `미검증`인 항목은 [S15](../sessions/S15-iphone-web.md)의 실제 iPhone에서 확정합니다. macOS 항목은 [S12](../sessions/S12-macos-app.md)에서 확정합니다. 확정 전에는 랜딩이나 앱 문구에서 약속하지 않습니다.
+Windows는 [S05](../research/windows-hotkeys-result.md)와 [S11](../research/windows-app-result.md), Android는 [S06](../research/mobile-result.md)의 측정 결과입니다. 아이폰은 [S06b](../research/iphone-result.md)에서 시뮬레이터로 확인했으며, `미검증`인 항목은 [S15](../sessions/S15-iphone-web.md)의 실제 iPhone에서 확정합니다. macOS는 [S12](../research/macos-app-result.md)에서 macOS 26으로 확인했고, macOS 27은 미검증입니다. 확정 전에는 랜딩이나 앱 문구에서 약속하지 않습니다.
 
 | 기능 | Windows | macOS | Android | iPhone 웹앱 |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ Windows는 [S05](../research/windows-hotkeys-result.md)와 [S11](../research/win
 | 6자리 코드 | 가능 | 가능 | 가능 | 가능 |
 | 알림을 눌러 바로 복사 | 해당 없음 | 해당 없음 | 가능 | 불가(열린 뒤 한 번 더 누름) |
 | 자체 상단바 | 가능 | 신호등 버튼 유지 | 해당 없음 | 해당 없음 |
-| 자동 업데이트 | 가능 | 가능(권한 재설정 여부 검증) | 새 버전 안내 후 직접 설치 | 자동 |
+| 자동 업데이트 | 가능 | 가능(같은 인증서면 권한 유지) | 새 버전 안내 후 직접 설치 | 자동 |
 
 ## 접속 제한
 - `app.sharely.stream`에 **Android**로 접속하면 서버가 앱 대신 APK 다운로드 화면만 보냅니다.

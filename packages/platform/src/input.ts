@@ -16,7 +16,13 @@ export interface HotkeyPort {
 
 export type SelectionError =
   /** Nothing is selected. Never replaced by older clipboard content. */
-  "empty" | "denied" | "timeout";
+  | "empty"
+  | "denied"
+  | "timeout"
+  /** The person has not allowed yet that Sharely presses keys in other apps. */
+  | "not-allowed"
+  /** The person has turned off that Sharely reads the clipboard. */
+  | "clipboard-blocked";
 
 export interface SelectionPort {
   /** Reads what is selected in the app in front, and leaves the system clipboard as it was. */
@@ -30,6 +36,25 @@ export interface FrontApp {
   name: string;
   /** Runs as administrator, so that it does not take keys from Sharely. */
   isElevated: boolean;
+}
+
+/** Where the settings of the system have the permission. macOS has moved and renamed it. */
+export type AccessList = "accessibility" | "device-control" | "protection-override";
+
+export interface Access {
+  isGranted: boolean;
+  list: AccessList;
+}
+
+/** The permission of the system to press keys in other apps. */
+export interface AccessPort {
+  /** Changes at any time. */
+  read(): Promise<Access>;
+  /** Shows the question of the system. The answer comes much later, if at all. */
+  request(): Promise<void>;
+  /** The permission is there after `request`. */
+  onGranted(listener: () => void): Unsubscribe;
+  openClipboardSettings(): Promise<void>;
 }
 
 /** The other programs on a computer. */

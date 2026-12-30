@@ -65,7 +65,7 @@ test("a shortcut calls back until it is released", async () => {
   const { native, requests, emit } = fakeNative((request) =>
     request.accelerator === "Alt+KeyV" ? { body: { error: "taken" }, blobs: [] } : done,
   );
-  const { hotkeys } = createShortcuts(native, async () => undefined);
+  const { hotkeys } = createShortcuts(native, "windows", async () => undefined);
   let presses = 0;
   const copy = await hotkeys.register("Alt+KeyC", () => {
     presses += 1;
@@ -81,6 +81,33 @@ test("a shortcut calls back until it is released", async () => {
   expect(requests.at(-1)).toEqual({ do: "hotkey-release", id: 1 });
 });
 
+test("only a Mac asks for a permission, and hears when it is there", async () => {
+  const answer = { isGranted: false, list: "accessibility" };
+  const { native, requests, emit } = fakeNative(() => ({ body: { ok: answer }, blobs: [] }));
+  expect(createShortcuts(native, "windows", async () => undefined).access).toBeNull();
+  const { access, keyboard } = createShortcuts(native, "macos", async () => undefined);
+  if (!access) throw new Error("a Mac has this permission");
+  expect(keyboard).toBe("mac");
+  expect(await access.read()).toEqual(answer);
+  let grants = 0;
+  const stop = access.onGranted(() => {
+    grants += 1;
+  });
+  emit({ type: "access-granted" });
+  stop();
+  emit({ type: "access-granted" });
+  expect(grants).toBe(1);
+  expect(requests).toEqual([{ do: "access" }]);
+});
+
+test("pasting without the permission has an answer of its own", async () => {
+  const { native } = fakeNative(() => ({ body: { error: "not-allowed" }, blobs: [] }));
+  const { selection } = createShortcuts(native, "macos", async () => undefined);
+  const refused = { ok: false, error: "not-allowed" };
+  expect(await selection.replace({ kind: "text", text: "a" })).toEqual(refused);
+  expect(await selection.read()).toEqual(refused);
+});
+
 test("pasting waits until the panel has given the focus back", async () => {
   const steps: string[] = [];
   let finish: () => void = () => undefined;
@@ -94,13 +121,13 @@ test("pasting waits until the panel has given the focus back", async () => {
     return done;
   });
   const link = linkOverlays(native);
-  const state = { locale: "en", hud: null, panel: null } as const;
+  const state = { locale: "en", keyboard: "pc", hud: null, panel: null } as const;
   link.follow({
     state: { get: () => state, subscribe: () => () => undefined },
     act: () => undefined,
     close: () => undefined,
   });
-  const { selection } = createShortcuts(native, link.settled);
+  const { selection } = createShortcuts(native, "windows", link.settled);
   const pasted = selection.replace({ kind: "text", text: "a" });
   await new Promise((resolve) => setImmediate(resolve));
   expect(steps).toEqual([]);
@@ -114,7 +141,7 @@ test("a selection comes with its bytes and its mark", async () => {
     body: { ok: { content: { kind: "text" }, isProtected: true } },
     blobs: [text("비밀")],
   }));
-  const { selection } = createShortcuts(native, async () => undefined);
+  const { selection } = createShortcuts(native, "windows", async () => undefined);
   expect(await selection.read()).toEqual({
     ok: true,
     value: { content: { kind: "text", text: "비밀" }, isProtected: true },

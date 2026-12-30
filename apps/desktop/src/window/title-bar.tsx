@@ -5,6 +5,35 @@ import { type Native, oneOf, run, system } from "../native/native.ts";
 
 const ignored = oneOf(["unavailable"], "unavailable");
 
+interface MacTitleBarProps {
+  native: Native;
+  wasFullScreen: boolean;
+}
+
+/** The buttons are those of the system. In full screen they come with the menu bar. */
+export function MacTitleBar({ native, wasFullScreen }: MacTitleBarProps) {
+  const [isFullScreen, setFullScreen] = useState(wasFullScreen);
+  useEffect(
+    () =>
+      native.subscribe((event) => {
+        if (event.type === "size") setFullScreen(event.isFullScreen);
+      }),
+    [native],
+  );
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--title-bar", isFullScreen ? "0px" : MAC_TITLE_BAR);
+  }, [isFullScreen]);
+  return (
+    <header
+      data-tauri-drag-region=""
+      className="pointer-events-auto h-(--title-bar) shrink-0 select-none"
+    />
+  );
+}
+
+/** The buttons of the system are in its middle: `BUTTONS` in `system/macos/windows.rs`. */
+const MAC_TITLE_BAR = "40px";
+
 interface TitleBarProps {
   native: Native;
   wasMaximized: boolean;
@@ -22,7 +51,7 @@ export function TitleBar({ native, wasMaximized }: TitleBarProps) {
   useEffect(
     () =>
       native.subscribe((event) => {
-        if (event.type === "maximized") setMaximized(event.isMaximized);
+        if (event.type === "size") setMaximized(event.isMaximized);
         if (event.type === "maximize-button") setPointer(event.state);
       }),
     [native],

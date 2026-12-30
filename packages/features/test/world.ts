@@ -1,5 +1,6 @@
 import type { Observable } from "@sharely/client";
 import {
+  type AccessPort,
   createFakeApps,
   createFakeClipboard,
   createFakeDatabase,
@@ -21,6 +22,7 @@ import {
   FAKE_REGISTRATION_KEY,
   FakeRelay,
 } from "@sharely/testing";
+import type { Keyboard } from "../src/shortcuts/shortcut.ts";
 import { type AppCore, type AppPhase, openApp } from "../src/state/app.ts";
 import type { Notice } from "../src/state/notice.ts";
 import type { AppPorts } from "../src/state/ports.ts";
@@ -49,12 +51,20 @@ interface DeviceOptions {
   files?: readonly FileSource[];
   takenShortcuts?: readonly string[];
   scans?: () => string;
+  access?: AccessPort;
+  keyboard?: Keyboard;
 }
 
 type Shared = Pick<ReturnType<typeof createWorld>, "clock" | "relay" | "random">;
 
 function createDevice({ clock, relay, random }: Shared, name: string, options: DeviceOptions) {
-  const { files: toPick = [], takenShortcuts = [], scans } = options;
+  const {
+    files: toPick = [],
+    takenShortcuts = [],
+    scans,
+    access = null,
+    keyboard = "pc",
+  } = options;
   const network = createFaultyNetwork(relay, { clock, random });
   const lifecycle = createFakeLifecycle();
   const clipboard = createFakeClipboard();
@@ -85,7 +95,7 @@ function createDevice({ clock, relay, random }: Shared, name: string, options: D
     opener,
     notifications,
     scanner: scans ? { scan: async () => ({ ok: true, value: scans() }) } : null,
-    shortcuts: { hotkeys, selection, apps },
+    shortcuts: { hotkeys, selection, apps, access, keyboard },
     shareIntake,
     fileDrops: null,
     linkTitles: createFakeLinkTitles(TITLES),
