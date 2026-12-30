@@ -52,7 +52,7 @@ git config --local user.email "$(gh api user --jq '"\(.id)+\(.login)@users.norep
 **확인:** `git config user.email` 결과가 `@users.noreply.github.com`으로 끝나면 됩니다. MacBook에서도 한 번 실행합니다.
 
 ## M-02 Windows 개발 도구
-2026-12-30 확인 결과: Node 24와 pnpm 있음, Android Studio와 SDK 있음, Visual Studio 2022 폴더 있음, **Rust 없음**, `wrangler`는 전역 설치 없음(S02에서 프로젝트에 설치), Java는 PATH에 없음(Android Studio에 포함된 것을 사용).
+2026-12-30 확인 결과: Node 24와 pnpm 있음, Android Studio와 SDK 있음, Visual Studio 2022 폴더 있음, **Rust 없음**, `wrangler`는 전역 설치 없음(S08에서 `apps/relay`에 설치), Java는 PATH에 없음(Android Studio에 포함된 것을 사용).
 
 1. Rust 설치([안내](https://v2.tauri.app/start/prerequisites/)):
 ```powershell
@@ -64,19 +64,19 @@ winget install --id Rustlang.Rustup
 **확인:** 새 터미널에서 `rustc --version`이 나오면 됩니다. Claude가 설치를 대신하려면 먼저 허락을 구합니다.
 
 ## M-03 이미지 생성
-[이미지 문서](assets/image-prompts.md)의 `A-01`부터 순서대로 만들고 `assets/brand/generated/`에 저장합니다. 로고와 아이콘(B-*)은 생성하지 않습니다. 연결된 이미지 도구가 있으면 Claude에게 맡길 수 있습니다.
+[이미지 문서](assets/image-prompts.md)의 `A-01`부터 순서대로 만들고 `packages/brand/generated/`에 저장합니다. 로고와 아이콘(B-*)은 생성하지 않습니다. 연결된 이미지 도구가 있으면 Claude에게 맡길 수 있습니다.
 
 ## M-04 Cloudflare CLI 확인
 이 PC에는 `default`와 `kano` 두 프로필이 있습니다. Sharely는 **`default`만** 씁니다.
 
 ```powershell
-pnpm exec wrangler auth list
+pnpm dlx wrangler@4.177.0 auth list
 ```
 ```powershell
-pnpm exec wrangler whoami
+pnpm dlx wrangler@4.177.0 whoami
 ```
 
-`sharely.stream`이 있는 계정이 나오면 됩니다. 이 폴더가 `kano`에 묶여 있거나 다른 계정이 나오면 Claude에게 알려 주세요. (S02 이후 실행할 수 있습니다.)
+`sharely.stream`이 있는 계정이 나오면 됩니다. 이 폴더가 `kano`에 묶여 있거나 다른 계정이 나오면 Claude에게 알려 주세요. S08에서 `apps/relay`에 설치한 뒤에는 `pnpm --filter @sharely/relay exec wrangler`를 씁니다.
 
 ## M-05 R2 켜기
 **사용자가 직접** 합니다. 무료 사용량이 포함되어 있지만 구독 결제 화면을 거칩니다.
@@ -232,7 +232,7 @@ VAPID 키가 바뀌면 모든 아이폰에서 알림을 다시 켜야 하고, `R
 S02에서 CI가 생긴 뒤 진행합니다.
 
 1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments)에서 `production`을 만들고 `main` 브랜치와 `v*` 태그에서만 쓸 수 있게 합니다.
-2. [규칙 설정](https://github.com/GWANGUIAN/sharely/settings/rules)에서 `main`에 PR 필수, CI 통과 필수, 강제 푸시 금지를 켭니다.
+2. [규칙 설정](https://github.com/GWANGUIAN/sharely/settings/rules)에서 `main`에 PR 필수, CI 통과 필수(검사 이름 `check`), 강제 푸시 금지를 켭니다.
 
 Claude가 `gh`로 설정할 수 있으며, 적용 전에 내용을 확인받습니다.
 

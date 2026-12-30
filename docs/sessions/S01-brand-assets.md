@@ -52,7 +52,7 @@ Windows · 브랜치 `feat/brand-assets`
 
 ## 다음 세션에 넘길 것
 - 확정된 로고 색(S03 토큰): `#39AFFF`, 겹친 면 `#2899F3`
-- 아이콘 경로 목록: [이미지 문서](../assets/image-prompts.md#1-생성하지-않고-만드는-자산), 파일은 `assets/brand/icons/`
+- 아이콘 경로 목록: [이미지 문서](../assets/image-prompts.md#1-생성하지-않고-만드는-자산), 파일은 `packages/brand/icons/`(S02에서 이동)
 
 ## 복사용 프롬프트
 

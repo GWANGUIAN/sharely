@@ -5,7 +5,7 @@
 ## 진행 방법
 
 1. [생성할 이미지](#2-생성할-이미지)의 프롬프트를 이미지 생성 도구에 넣고, **참고 이미지**에 적힌 파일을 함께 첨부합니다.
-2. 결과를 `assets/brand/generated/<파일명>`에 저장합니다. 후보가 여러 장이면 `-a`, `-b`를 붙입니다.
+2. 결과를 `packages/brand/generated/<파일명>`에 저장합니다. 후보가 여러 장이면 `-a`, `-b`를 붙입니다.
 3. S01에서 Claude가 크기 변환, 압축, 배경 제거와 검수를 합니다.
 4. 최종본은 `packages/brand/assets/`로 옮깁니다(패키지는 S02에서 생성).
 
@@ -35,27 +35,22 @@ Avoid: any text, letters, numbers, watermarks, brand logos, user interface scree
 
 로고는 이미 확정이므로 **AI로 다시 그리지 않습니다.** 원본을 옮긴 SVG에서 스크립트로 모든 크기를 만듭니다.
 
-- **원본 SVG:** `assets/brand/logo-mark.svg`(32px 이상), `logo-mark-small.svg`(24px 이하, 리본 사이 틈을 넓힘)
-- **결과:** `assets/brand/icons/`. 직접 고치지 말고 스크립트로 다시 만듭니다.
-- **미리보기:** `assets/brand/review/`
+- **원본 SVG:** `packages/brand/logo-mark.svg`(32px 이상), `logo-mark-small.svg`(24px 이하, 리본 사이 틈을 넓힘)
+- **결과:** `packages/brand/icons/`. 직접 고치지 말고 스크립트로 다시 만듭니다.
+- **미리보기:** `packages/brand/review/`
 
 ```powershell
-pnpm --dir assets/brand/scripts install
+pnpm --filter @sharely/brand icons
 ```
 ```powershell
-pnpm --dir assets/brand/scripts run build
-```
-```powershell
-pnpm --dir assets/brand/scripts run verify
+pnpm --filter @sharely/brand test
 ```
 
-`verify`는 원본과의 윤곽 차이, 크기, 형식, 안전 영역, 다시 만든 파일과의 일치를 검사합니다. `preview`는 미리보기 `icons.png`를 만듭니다.
-
-S02에서 `packages/brand`로 옮깁니다.
+`icons`는 모든 아이콘을 다시 만듭니다. `test`는 `pnpm check`에도 포함되며, 원본과의 윤곽 차이, 크기, 형식, 안전 영역, 다시 만든 파일과의 일치를 검사합니다. `preview`는 미리보기 `icons.png`를 만듭니다.
 
 | ID | 파일명 | 크기 | 용도 |
 |---|---|---|---|
-| B-01 | `logo-mark.svg`, `logo-mark-small.svg` | 벡터 | 모든 아이콘의 원본. `assets/brand/source/app_icon_1024.png`를 따라 그림. small은 24px 이하와 `favicon.svg`, 알림 아이콘용 |
+| B-01 | `logo-mark.svg`, `logo-mark-small.svg` | 벡터 | 모든 아이콘의 원본. `packages/brand/source/app_icon_1024.png`를 따라 그림. small은 24px 이하와 `favicon.svg`, 알림 아이콘용 |
 | B-02 | `logo-lockup.svg`, `logo-lockup-on-dark.svg` | 벡터 | 로고 + "Sharely" 글자(케리스 케듀체 Bold, 외곽선 변환). 글자는 그라데이션: 밝은 배경 `#39AFFF` → `#1565C0`, 어두운 배경 `#8FD3FF` → `#39AFFF` |
 | B-03 | `logo-mono-black.svg`, `logo-mono-white.svg` | 벡터 | 단색. 겹친 면은 투명도로 구분 |
 | B-04 | `app-icon.png` | 1024×1024 | 데스크톱 기본 아이콘. 흰색 둥근 사각형 배경 |
@@ -79,7 +74,7 @@ S02에서 `packages/brand`로 옮깁니다.
 ### A-01 온보딩 대표 삽화
 - **파일명:** `onboarding-hero.png` / 2048×1536, 투명 배경
 - **용도:** 첫 실행 화면
-- **참고 이미지:** `assets/brand/source/app_icon_1024.png`(색과 형태)
+- **참고 이미지:** `packages/brand/source/app_icon_1024.png`(색과 형태)
 - **필요 시점:** S10
 ```text
 A minimal 3D illustration of three simplified, unbranded devices floating in a loose triangle: a laptop, a phone, and a second phone. A single thick, soft, glossy ribbon in sky blue (#39AFFF) flows between them in a gentle S-shaped curve, overlapping itself once with a slightly deeper blue, echoing the attached logo shape. Devices are matte dark slate (#1C2430) with blank dark screens and rounded corners. Soft studio lighting from the upper left, subtle ambient shadows, generous empty space, calm and precise mood. Transparent background, centered composition, 4:3.
@@ -119,7 +114,7 @@ A minimal 3D illustration of two unbranded devices in matte dark slate (#1C2430)
 ### A-05 DMG 설치 창 배경
 - **파일명:** `dmg-background.png` 660×400, `dmg-background@2x.png` 1320×800
 - **용도:** macOS 설치 창. 왼쪽 앱 아이콘(180, 200), 오른쪽 Applications(480, 200) 자리
-- **참고 이미지:** `assets/brand/source/app_icon_1024.png`(색)
+- **참고 이미지:** `packages/brand/source/app_icon_1024.png`(색)
 - **필요 시점:** S12
 ```text
 A very quiet, wide background for a software installer window. Soft light blue-grey gradient (#F4F8FC to #E3EEF9) with one subtle, large, blurred sky blue ribbon curve flowing from left to right across the middle, suggesting direction of movement. The left third and right third must remain clean and nearly empty so icons can be placed on top. Extremely low contrast, flat, elegant. Aspect ratio 33:20.
@@ -129,7 +124,7 @@ A very quiet, wide background for a software installer window. Soft light blue-g
 ### L-01 랜딩 첫 화면 배경
 - **파일명:** `landing-hero.png` / 3200×2000 (`.avif`, `.webp`로 변환)
 - **용도:** `sharely.stream` 첫 화면. 앞에 실제 앱 캡처를 얹음
-- **참고 이미지:** `assets/brand/source/app_icon_1024.png`(형태와 색)
+- **참고 이미지:** `packages/brand/source/app_icon_1024.png`(형태와 색)
 - **필요 시점:** S17
 ```text
 An abstract, cinematic wide background on near-black blue (#0B0F14). One oversized, thick, softly glossy ribbon in sky blue (#39AFFF) sweeps in from the right edge, folds over itself once with a deeper blue overlap (#1E88E5), and exits at the lower left. Fine, realistic soft shadows, matte-satin surface, very subtle grain. The upper left and center areas stay dark and empty for a headline and product screenshot. Restrained, premium, calm. Aspect ratio 16:10.

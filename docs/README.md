@@ -2,8 +2,8 @@
 
 ## 지금 할 일
 
-1. [직접 할 작업](manual-tasks.md)에서 S01 이전 항목을 확인합니다.
-2. [S01 문서](sessions/S01-brand-assets.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
+1. [직접 할 작업](manual-tasks.md)에서 M-15를 진행합니다.
+2. [S03 문서](sessions/S03-design-system.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
 3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
@@ -25,7 +25,7 @@
 | 세션 | 상태 | PR |
 |---|---|---|
 | S00 초기화와 계획 | 완료 | |
-| [S01 이미지와 브랜드 자산](sessions/S01-brand-assets.md) | PR 검토 중 | [#1](https://github.com/GWANGUIAN/sharely/pull/1) |
+| [S01 이미지와 브랜드 자산](sessions/S01-brand-assets.md) | 완료 | [#1](https://github.com/GWANGUIAN/sharely/pull/1) |
 | [S02 모노레포와 CI](sessions/S02-monorepo.md) | 대기 | |
 | [S03 디자인 시스템](sessions/S03-design-system.md) | 대기 | |
 | [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 대기 | |

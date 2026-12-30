@@ -20,7 +20,7 @@ packages/
   client/      연결, 동기화, 전송 큐, 파일 조각
   features/    공용 화면과 상태(타임라인, 연결, 설정)
   testing/     가상 기기, 가짜 시계와 네트워크
-  config-typescript/  config-tailwind/
+  config-typescript/  공유 tsconfig. base(DOM, Node 없음)와 react
 tools/
   admin/       등록키 발급과 폐기
 spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드로 옮김
@@ -41,8 +41,17 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 | `apps/desktop, android, web` | `features` 이하 전부 |
 | `apps/relay` | `core`, `protocol` (**`crypto`의 복호화 기능 사용 금지**) |
 | `apps/landing` | `ui`, `tokens`, `brand`, `i18n` |
+| `apps/storybook` | `features`, `ui`, `tokens`, `brand`, `i18n` |
+| `testing` | `core`, `protocol`, `crypto`, `platform` |
 
-앱끼리는 서로 가져오지 않습니다. 규칙은 CI에서 자동 검사합니다. 패키지는 `exports`에 적힌 진입점만 공개합니다.
+`testing`과 `config-typescript`는 어디서나 `devDependencies`로만 가져옵니다. 앱끼리는 서로 가져오지 않습니다.
+
+표에는 **직접** 가져올 수 있는 것만 적습니다. `pnpm check`와 CI가 두 가지로 검사합니다.
+
+- `scripts/check-dependencies.mjs`: 각 `package.json`의 `@sharely/*` 의존성을 표와 비교합니다. 표의 코드는 `scripts/dependency-rules.mjs`이며, 표에 없는 패키지는 실패합니다.
+- `turbo boundaries`: `package.json`에 적지 않은 패키지나 다른 패키지 폴더의 파일을 가져오면 실패합니다. Turborepo의 허용 규칙은 간접 의존에도 적용되어 이 표를 표현할 수 없으므로 쓰지 않습니다.
+
+패키지는 빌드하지 않고 `src/index.ts`를 그대로 공개합니다. 앱의 번들러가 함께 변환합니다. 패키지는 `exports`에 적힌 진입점만 공개합니다.
 
 relay가 단축어용 봉인(암호화만)을 해야 한다면 `@sharely/crypto/seal`처럼 별도 진입점만 허용합니다.
 

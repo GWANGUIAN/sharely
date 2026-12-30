@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/logo-mark.svg" width="96" alt="Sharely 로고">
+  <img src="packages/brand/logo-mark.svg" width="96" alt="Sharely 로고">
 </p>
 
 <h1 align="center">Sharely</h1>
@@ -14,6 +14,17 @@
 - 폰과 폰, PC와 PC 등 어떤 조합이든 여러 기기를 함께 씁니다.
 - 계정 없이 QR이나 6자리 코드로 기기를 연결합니다.
 - 내용은 기기에서 암호화되어 서버가 읽을 수 없습니다.
+
+## 개발
+
+Node 24 이상과 pnpm이 필요합니다. pnpm 버전은 저장소 설정에 맞춰 자동으로 바뀝니다.
+
+```powershell
+pnpm install
+```
+```powershell
+pnpm check
+```
 
 ## 문서
 
