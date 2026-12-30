@@ -205,7 +205,7 @@ xcode-select --install
 ```bash
 curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh
 ```
-1. [Node.js](https://nodejs.org/) 24 이상을 설치합니다.
+1. [Node.js](https://nodejs.org/) 24를 설치합니다(CI와 같은 버전). 25는 `vitest`가 지원하지 않아 `pnpm install`이 실패합니다. 브라우저 시험에는 `pnpm --filter @sharely/crypto exec playwright install webkit`도 필요합니다.
 2. `gh auth login` 후 저장소를 받고 [M-01](#m-01-커밋-이메일-설정)을 실행합니다.
 3. S12 중 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 Sharely를 켭니다. 이 권한은 사용자가 직접 켭니다.
 4. 예전 Sharely가 설치되어 있으면 먼저 제거합니다.
