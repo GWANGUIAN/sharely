@@ -12,8 +12,22 @@ export function formatSize(bytes: number, locale: Locale): string {
   return new Intl.NumberFormat(locale, {
     style: "unit",
     unit: units[unit] ?? "byte",
+    // "640 byte" would look like a mistake in English.
+    unitDisplay: unit === 0 ? "long" : "short",
     maximumFractionDigits: value < 10 && unit > 0 ? 1 : 0,
   }).format(value);
+}
+
+/** In the largest unit that fits, because nobody counts 340 seconds. */
+export function formatDuration(seconds: number, locale: Locale): string {
+  const [value, unit] =
+    seconds < 60
+      ? [seconds, "second"]
+      : seconds < 3600
+        ? [Math.ceil(seconds / 60), "minute"]
+        : [Math.ceil(seconds / 3600), "hour"];
+  const style = { style: "unit", unit, unitDisplay: "long" } as const;
+  return new Intl.NumberFormat(locale, style).format(value);
 }
 
 /**
@@ -32,12 +46,19 @@ export function formatTime(
     return new Intl.RelativeTimeFormat(locale, { style: "short" }).format(-minutes, "minute");
   }
   const sameDay = new Date(at).toDateString() === new Date(now).toDateString();
-  if (withDay && !sameDay) return formatDay(at, locale);
+  if (withDay && !sameDay) return formatDay(at, now, locale);
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(at);
 }
 
-export const formatDay = (at: number, locale: Locale) =>
-  new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", weekday: "short" }).format(at);
+/** The year takes the place of the weekday, once it is not this one any more. */
+export function formatDay(at: number, now: number, locale: Locale): string {
+  const isThisYear = new Date(at).getFullYear() === new Date(now).getFullYear();
+  return new Intl.DateTimeFormat(locale, {
+    month: "long",
+    day: "numeric",
+    ...(isThisYear ? { weekday: "short" } : { year: "numeric" }),
+  }).format(at);
+}
 
 /** Commas only. In Korean, `Intl.ListFormat` leaves the commas out or adds "및". */
 export const formatNames = (names: readonly string[]) => names.join(", ");

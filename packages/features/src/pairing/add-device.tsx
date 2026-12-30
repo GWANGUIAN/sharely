@@ -1,5 +1,4 @@
-import { Button, EmptyState, QrCode } from "@sharely/ui";
-import { WifiOff } from "lucide-react";
+import { QrCode, Skeleton } from "@sharely/ui";
 import { useText } from "../locale.tsx";
 
 export interface AddDeviceProps {
@@ -9,33 +8,14 @@ export interface AddDeviceProps {
   secondsLeft: number;
   /** The code changed because of wrong tries, not because time ran out. */
   replaced?: boolean;
-  offline?: boolean;
-  onRetry: () => void;
 }
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 /** The QR code and the digits together, so nobody has to choose a method first. */
-export function AddDevice({
-  qrValue,
-  code,
-  secondsLeft,
-  replaced = false,
-  offline = false,
-  onRetry,
-}: AddDeviceProps) {
+export function AddDevice({ qrValue, code, secondsLeft, replaced = false }: AddDeviceProps) {
   const text = useText();
-  if (offline) {
-    return (
-      <EmptyState
-        image={<WifiOff />}
-        title={text("add.offlineTitle")}
-        description={text("add.offlineBody")}
-        action={<Button onClick={onRetry}>{text("add.retry")}</Button>}
-      />
-    );
-  }
   return (
     <div className="flex flex-col items-center gap-5 text-center">
       <p className="max-w-84 text-body text-muted">{text("add.body")}</p>
@@ -53,6 +33,21 @@ export function AddDevice({
         {replaced && text("add.replaced")}
       </p>
       <p className="text-label text-muted">{text("add.getApp")}</p>
+    </div>
+  );
+}
+
+/** Keeps the place, so that nothing jumps when the code comes. */
+export function AddDeviceLoading() {
+  const text = useText();
+  return (
+    <div className="flex flex-col items-center gap-5 text-center">
+      <p className="max-w-84 text-body text-muted">{text("add.body")}</p>
+      <Skeleton className="size-56 rounded-field" />
+      <p role="status" className="text-label text-muted">
+        {text("add.preparing")}
+      </p>
+      <Skeleton className="h-10 w-40" />
     </div>
   );
 }

@@ -3,17 +3,7 @@ import { Check, CircleAlert, Clock, Lock, TextSelect } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useText } from "../locale.tsx";
 import { formatNames } from "../timeline/format.ts";
-
-export type HudMessage =
-  /** `overlap` names an app that has the same shortcut, the first time it happens there. */
-  | { kind: "sent"; devices: readonly string[]; overlap?: string | undefined }
-  | { kind: "pasted" }
-  | { kind: "nothingToPaste" }
-  | { kind: "nothing" }
-  | { kind: "protected" }
-  | { kind: "offline" }
-  | { kind: "elevated" }
-  | { kind: "yielded"; app: string };
+import type { HudMessage } from "./hud-message.ts";
 
 export interface ShareHudProps {
   message: HudMessage;
@@ -26,16 +16,17 @@ export function ShareHud({ message, onSendOnce, onYield }: ShareHudProps) {
   const text = useText();
   const [explained, setExplained] = useState(false);
   switch (message.kind) {
-    case "sent":
+    case "sent": {
+      const { overlap } = message;
       return (
         <Hud
           icon={<Check />}
-          {...(message.overlap
+          {...(overlap !== null
             ? {
-                detail: text("hud.overlap", { app: message.overlap }),
+                detail: text("hud.overlap", { app: overlap }),
                 action: (
-                  <Button size="sm" onClick={() => onYield(message.overlap ?? "")}>
-                    {text("hud.yield", { app: message.overlap })}
+                  <Button size="sm" onClick={() => onYield(overlap)}>
+                    {text("hud.yield", { app: overlap })}
                   </Button>
                 ),
               }
@@ -44,6 +35,7 @@ export function ShareHud({ message, onSendOnce, onYield }: ShareHudProps) {
           {text("hud.sent", { device: formatNames(message.devices) })}
         </Hud>
       );
+    }
     case "protected":
       return (
         <Hud
@@ -82,17 +74,15 @@ export function ShareHud({ message, onSendOnce, onYield }: ShareHudProps) {
       return <Hud icon={<TextSelect />}>{text("hud.nothing")}</Hud>;
     case "nothingToPaste":
       return <Hud icon={<TextSelect />}>{text("hud.nothingToPaste")}</Hud>;
+    case "alone":
+    case "unreadable":
+    case "notPasted":
+    case "notSent":
+      return <Hud icon={<CircleAlert />}>{text(`hud.${message.kind}`)}</Hud>;
     case "pasted":
       return <Hud icon={<Check />}>{text("hud.pasted")}</Hud>;
   }
 }
-
-/** Messages with something to press or read stay until the pointer or the focus has left them. */
-export const staysLonger = (message: HudMessage) =>
-  message.kind === "protected" ||
-  message.kind === "elevated" ||
-  message.kind === "nothingToPaste" ||
-  (message.kind === "sent" && message.overlap !== undefined);
 
 interface HudProps {
   icon: ReactNode;

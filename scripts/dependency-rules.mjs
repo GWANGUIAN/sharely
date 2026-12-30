@@ -33,7 +33,7 @@ const APPS = {
   // Only "@sharely/crypto/seal". biome.json forbids the main entry, which can decrypt.
   relay: ["core", "protocol", "crypto"],
   landing: ["ui", "tokens", "brand", "i18n"],
-  storybook: ["features", "ui", "tokens", "brand", "i18n"],
+  storybook: ["features", "client", "platform", "core", "ui", "tokens", "brand", "i18n"],
 };
 
 const TOOLS = {

@@ -1,10 +1,10 @@
 import { Button, EmptyState, IconButton } from "@sharely/ui";
-import { ArrowLeft, CameraOff, WifiOff } from "lucide-react";
+import { ArrowLeft, CameraOff, QrCode, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { useText } from "../locale.tsx";
 
 export interface ScanScreenProps {
-  state: "ready" | "denied" | "offline";
+  state: "ready" | "denied" | "offline" | "wrong";
   /** The live camera picture. */
   viewfinder: ReactNode;
   onBack: () => void;
@@ -38,6 +38,14 @@ export function ScanScreen({ state, viewfinder, onBack, onUseCode, onRetry }: Sc
           title={text("scan.deniedTitle")}
           description={text("scan.deniedBody")}
           action={useCode}
+        />
+      )}
+      {state === "wrong" && (
+        <EmptyState
+          image={<QrCode />}
+          title={text("scan.wrongTitle")}
+          description={text("scan.wrongBody")}
+          action={<Button onClick={onRetry}>{text("scan.retry")}</Button>}
         />
       )}
       {state === "offline" && (

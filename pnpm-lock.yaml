@@ -294,12 +294,21 @@ importers:
 
   apps/storybook:
     dependencies:
+      '@sharely/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@sharely/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@sharely/features':
         specifier: workspace:*
         version: link:../../packages/features
       '@sharely/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@sharely/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
       '@sharely/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -319,6 +328,9 @@ importers:
       '@sharely/config-typescript':
         specifier: workspace:*
         version: link:../../packages/config-typescript
+      '@sharely/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
       '@storybook/addon-a11y':
         specifier: 11.1.2
         version: 11.1.2(storybook@11.1.2(@types/react@19.3.4)(react@19.3.1))
@@ -446,6 +458,12 @@ importers:
 
   packages/features:
     dependencies:
+      '@sharely/client':
+        specifier: workspace:*
+        version: link:../client
+      '@sharely/core':
+        specifier: workspace:*
+        version: link:../core
       '@sharely/i18n':
         specifier: workspace:*
         version: link:../i18n
@@ -455,16 +473,25 @@ importers:
       '@sharely/ui':
         specifier: workspace:*
         version: link:../ui
+      '@tanstack/react-virtual':
+        specifier: 3.15.4
+        version: 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react:
         specifier: 1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@sharely/config-typescript':
         specifier: workspace:*
         version: link:../config-typescript
+      '@sharely/testing':
+        specifier: workspace:*
+        version: link:../testing
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
@@ -2491,6 +2518,15 @@ packages:
     resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@tanstack/react-virtual@3.15.4':
+    resolution: {integrity: sha512-8rUSxvSzWmIAHYgPx+7aQ1TKOSdHw3WfqU71Z385vBo+z8doMopmnTSqIvLw4oHIJ5Cb1R5U82f7Q1TqoikXjQ==}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  '@tanstack/virtual-core@3.22.2':
+    resolution: {integrity: sha512-z/4l0ofpCPSTQPOlKp7BEzCr0ojvKwjJ1RYadtgILUqhTM15hsRPJ5nCKCWRiphZzqT9tBJjBD+Ol81FgK+PCg==}
 
   '@turbo/darwin-64@2.11.18':
     resolution: {integrity: sha512-BiZA5zR5CTvaRsRb0KsIVNKrAyGffCv6x041VPmv3daolZ0sSfndlm6L2Mcp/nvsmum+JxXjog7C77w+6n18Gw==}
@@ -4831,6 +4867,14 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       tailwindcss: 4.3.5
       vite: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)
+
+  '@tanstack/react-virtual@3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@tanstack/virtual-core': 3.22.2
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  '@tanstack/virtual-core@3.22.2': {}
 
   '@turbo/darwin-64@2.11.18':
     optional: true

@@ -1,11 +1,11 @@
 import { translate } from "@sharely/i18n";
-import { useState } from "react";
 import { expect, screen, waitFor } from "storybook/test";
 import preview from "../../.storybook/preview.tsx";
 import { demoText, localeOf } from "./demo-text.ts";
 import { DesktopScene } from "./desktop-scene.tsx";
+import { membersOf } from "./device-app.tsx";
 import { Stage } from "./stage.tsx";
-import { createWorld } from "./world.ts";
+import { demoWorld, useNewWorld } from "./use-demo-world.ts";
 
 const meta = preview.meta({
   title: "Flows/3 Shortcuts",
@@ -27,15 +27,8 @@ export const DesktopAndSettings = meta.story({
 });
 
 function DesktopAlone({ locale }: { locale: "ko" | "en" }) {
-  const [store] = useState(() => {
-    window.sharelyWorld = createWorld({ locale, scene: "few" });
-    return window.sharelyWorld;
-  });
-  return (
-    <main className="flex p-4">
-      <DesktopScene {...{ store, locale }} />
-    </main>
-  );
+  const world = useNewWorld({ locale, scene: "few", members: membersOf("few") });
+  return <main className="flex p-4">{world && <DesktopScene {...{ world, locale }} />}</main>;
 }
 
 export const Desktop = meta.story({
@@ -43,11 +36,13 @@ export const Desktop = meta.story({
   play: async ({ globals, step, userEvent }) => {
     const locale = localeOf(globals);
     const demo = demoText(locale);
-    const items = () => window.sharelyWorld?.get().items.length;
+    const space = await (await demoWorld()).spaceOf("windows");
+    const items = () => space.entries.get().length;
+    await screen.findByRole("region", { name: demo.desktop });
     await step("offers to leave Chrome alone, and then does", async () => {
       await userEvent.click(screen.getByRole("radio", { name: "Chrome" }));
       await userEvent.click(screen.getByRole("button", { name: demo.copy }));
-      await expect(items()).toBe(6);
+      await waitFor(() => expect(items()).toBe(6));
       await userEvent.click(
         await screen.findByRole("button", {
           name: translate(locale, "hud.yield", { app: "Chrome" }),

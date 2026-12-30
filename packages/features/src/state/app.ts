@@ -1,0 +1,152 @@
+import {
+  createComputed,
+  createObservable,
+  forgetSpace,
+  type Observable,
+  openClient,
+} from "@sharely/client";
+import { type Locale, resolveLocale } from "@sharely/i18n";
+import { createEmitter, type SharedIntake, type Unsubscribe } from "@sharely/platform";
+import type { Notice } from "./notice.ts";
+import type { AppPorts } from "./ports.ts";
+import { openPreferences, type PreferenceStore, type Preferences } from "./preferences.ts";
+import { Space } from "./space.ts";
+import { Start, type StartNotice } from "./start.ts";
+
+export type AppPhase =
+  | { step: "loading" }
+  | { step: "start"; start: Start }
+  | { step: "home"; space: Space }
+  /** What is saved cannot be read. The device has to connect again. */
+  | { step: "damaged" }
+  /** The storage of the system does not work or is full. Trying again may help. */
+  | { step: "unavailable"; isFull: boolean };
+
+export interface AppCore {
+  readonly ports: AppPorts;
+  readonly phase: Observable<AppPhase>;
+  readonly locale: Observable<Locale>;
+  readonly preferences: PreferenceStore;
+  /** The last item could not be saved because the storage is full. */
+  readonly isStorageFull: Observable<boolean>;
+  onNotice(listener: (notice: Notice) => void): Unsubscribe;
+  changePreferences(changes: Partial<Preferences>): Promise<void>;
+  /** Tries to open the space again. */
+  retry(): Promise<void>;
+  /** Gives up on what is damaged. */
+  startOver(): Promise<void>;
+  /** Looks for a newer version and installs it. */
+  update(): Promise<void>;
+  close(): void;
+}
+
+/** Opens the app. It works without a connection, and never fails: problems have their own phase. */
+export async function openApp(ports: AppPorts): Promise<AppCore> {
+  const preferences = await openPreferences(ports.preferences);
+  const phase = createObservable<AppPhase>({ step: "loading" });
+  const isStorageFull = createObservable(false);
+  const notices = createEmitter<Notice>();
+  const system = resolveLocale(ports.languages);
+  const locale = createComputed(() => preferences.get().locale ?? system);
+  let isInFront = true;
+  /** What other apps shared before the space was open. */
+  let waiting: SharedIntake[] = [];
+  let isClosed = false;
+
+  const client = {
+    ...ports.client,
+    onProblem: (problem: Parameters<AppPorts["client"]["onProblem"]>[0]) => {
+      ports.client.onProblem(problem);
+      if (problem.kind === "storage-failed" && problem.error === "full") isStorageFull.set(true);
+    },
+  };
+  const parts = { ...ports, client };
+
+  const showStart = (notice: StartNotice | null) => {
+    const start = new Start({
+      ports: parts,
+      notice,
+      onJoined: (isNew) => void open(!isNew),
+    });
+    phase.set({ step: "start", start });
+  };
+  const open = async (isWelcome: boolean) => {
+    const opened = await openClient(client);
+    if (isClosed) return;
+    if (!opened.ok) {
+      const { error } = opened;
+      if (error === "no-space") showStart(null);
+      else if (error === "damaged") phase.set({ step: "damaged" });
+      else phase.set({ step: "unavailable", isFull: error === "storage-full" });
+      return;
+    }
+    const space = new Space({
+      ports: parts,
+      client: opened.value,
+      preferences,
+      locale,
+      notify: notices.emit,
+      isInFront: () => isInFront,
+      isWelcome,
+      onLeft: (isRefused) => {
+        space.close();
+        showStart(isRefused ? "cancelled" : null);
+      },
+    });
+    isStorageFull.set(false);
+    phase.set({ step: "home", space });
+    space.start();
+    for (const intake of waiting) void space.sending.take(intake);
+    waiting = [];
+  };
+
+  const unsubscribe = [
+    preferences.subscribe(locale.invalidate),
+    ports.client.lifecycle.subscribe((event) => {
+      if (event === "resumed") isInFront = true;
+      if (event === "paused") isInFront = false;
+    }),
+    ports.shareIntake?.onShare((intake) => {
+      const current = phase.get();
+      if (current.step === "home") void current.space.sending.take(intake);
+      else waiting.push(intake);
+    }) ?? (() => undefined),
+  ];
+
+  void open(false);
+  return {
+    ports: parts,
+    phase,
+    locale,
+    preferences,
+    isStorageFull,
+    onNotice: notices.subscribe,
+    async changePreferences(changes) {
+      if (await preferences.change(changes)) return;
+      notices.emit({ tone: "danger", say: (text) => text("settings.notSaved") });
+    },
+    async retry() {
+      phase.set({ step: "loading" });
+      await open(false);
+    },
+    async startOver() {
+      const forgotten = await forgetSpace(client);
+      if (forgotten.ok) showStart(null);
+      else phase.set({ step: "unavailable", isFull: forgotten.error === "storage-full" });
+    },
+    async update() {
+      const found = await ports.updater?.check();
+      const installed = found?.ok && found.value ? await ports.updater?.install() : null;
+      if (installed?.ok) return;
+      const isCurrent = found?.ok && found.value === null;
+      const key = isCurrent ? "update.none" : "update.failed";
+      notices.emit({ tone: "danger", say: (text) => text(key) });
+    },
+    close() {
+      isClosed = true;
+      for (const stop of unsubscribe) stop();
+      const current = phase.get();
+      if (current.step === "home") current.space.close();
+    },
+  };
+}

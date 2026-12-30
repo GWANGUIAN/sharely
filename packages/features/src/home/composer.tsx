@@ -1,3 +1,4 @@
+import type { Targets } from "@sharely/core";
 import {
   Button,
   Checkbox,
@@ -8,9 +9,9 @@ import {
   Textarea,
 } from "@sharely/ui";
 import { ChevronDown, ClipboardPaste, Paperclip, Pencil, Send } from "lucide-react";
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
 import { useText } from "../locale.tsx";
-import { formatNames } from "./format.ts";
+import { formatNames } from "../timeline/format.ts";
 
 export interface Recipient {
   id: string;
@@ -19,30 +20,45 @@ export interface Recipient {
 
 export interface ComposerProps {
   recipients: readonly Recipient[];
-  onSendText: (text: string, to: readonly string[]) => void;
-  onSendFiles: (files: readonly File[], to: readonly string[]) => void;
+  /** Returns whether it was sent. Otherwise the text comes back. */
+  onSendText: (text: string, to: Targets) => Promise<boolean>;
+  /** Opens the window for choosing files. */
+  onPickFiles: (to: Targets) => void;
+  onSendFiles: (files: readonly File[], to: Targets) => void;
   /** Puts one big clipboard button first. For phones, where nothing is copied by shortcut. */
-  onSendClipboard?: (to: readonly string[]) => void;
+  onSendClipboard?: (to: Targets) => void;
 }
 
 /**
  * Sends to every device unless some are picked, and forgets the pick after one send.
  * A choice that stays on would quietly leave devices out the next day.
  */
-export function Composer({ recipients, onSendText, onSendFiles, onSendClipboard }: ComposerProps) {
+export function Composer({
+  recipients,
+  onSendText,
+  onPickFiles,
+  onSendFiles,
+  onSendClipboard,
+}: ComposerProps) {
   const text = useText();
-  const [picked, setPicked] = useState<readonly string[]>([]);
+  const [chosen, setChosen] = useState<readonly string[]>([]);
   const [draft, setDraft] = useState("");
   const [writing, setWriting] = useState(!onSendClipboard);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const to = picked.length > 0 ? picked : recipients.map(({ id }) => id);
+  // A device can leave while it is picked.
+  const picked = chosen.filter((id) => recipients.some((recipient) => recipient.id === id));
+  const send = (action: (to: Targets) => void) => {
+    action(picked.length > 0 ? picked : "all");
+    setChosen([]);
+  };
 
   const sendText = () => {
     if (!draft.trim()) return;
-    onSendText(draft, to);
-    setDraft("");
-    setPicked([]);
-    if (onSendClipboard) setWriting(false);
+    send(async (to) => {
+      setDraft("");
+      const isSent = await onSendText(draft, to);
+      if (!isSent) setDraft((current) => current || draft);
+      else if (onSendClipboard) setWriting(false);
+    });
   };
   const handleKey = (event: KeyboardEvent) => {
     // Enter also ends a Korean syllable that is still being typed.
@@ -50,35 +66,26 @@ export function Composer({ recipients, onSendText, onSendFiles, onSendClipboard 
     event.preventDefault();
     sendText();
   };
+  const handlePaste = (event: ClipboardEvent) => {
+    const files = [...event.clipboardData.files];
+    if (files.length === 0) return;
+    event.preventDefault();
+    send((to) => onSendFiles(files, to));
+  };
   const fileButton = (
-    <>
-      <input
-        ref={fileInput}
-        type="file"
-        multiple
-        hidden
-        onChange={(event) => {
-          const files = [...(event.target.files ?? [])];
-          event.target.value = "";
-          if (files.length === 0) return;
-          onSendFiles(files, to);
-          setPicked([]);
-        }}
-      />
-      <IconButton
-        size="lg"
-        variant="secondary"
-        label={text("compose.file")}
-        onClick={() => fileInput.current?.click()}
-      >
-        <Paperclip />
-      </IconButton>
-    </>
+    <IconButton
+      size="lg"
+      variant="secondary"
+      label={text("compose.file")}
+      onClick={() => send(onPickFiles)}
+    >
+      <Paperclip />
+    </IconButton>
   );
 
   return (
     <div className="flex flex-col gap-2.5">
-      {recipients.length > 1 && <RecipientPicker {...{ recipients, picked }} onPick={setPicked} />}
+      {recipients.length > 1 && <RecipientPicker {...{ recipients, picked }} onPick={setChosen} />}
       {writing ? (
         <div className="flex items-end gap-2.5">
           {fileButton}
@@ -91,6 +98,7 @@ export function Composer({ recipients, onSendText, onSendFiles, onSendClipboard 
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={handleKey}
+            onPaste={handlePaste}
             autoFocus={Boolean(onSendClipboard)}
           />
           <IconButton
@@ -110,10 +118,7 @@ export function Composer({ recipients, onSendText, onSendFiles, onSendClipboard 
             size="lg"
             icon={<ClipboardPaste />}
             className="min-w-0 flex-1 px-3!"
-            onClick={() => {
-              onSendClipboard?.(to);
-              setPicked([]);
-            }}
+            onClick={() => onSendClipboard && send(onSendClipboard)}
           >
             {text("compose.clipboard")}
           </Button>

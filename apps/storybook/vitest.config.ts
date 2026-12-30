@@ -10,6 +10,8 @@ export default defineConfig({
       plugins: [storybookTest({ configDir: ".storybook" })],
       test: {
         name: theme,
+        // The flows run real devices with real encryption, on slow computers as well.
+        testTimeout: 40_000,
         env: { VITE_THEME: theme },
         browser: {
           enabled: true,

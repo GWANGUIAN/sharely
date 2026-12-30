@@ -1,0 +1,84 @@
+import type { Observable } from "@sharely/client";
+import { createObservable } from "@sharely/client";
+import type { DatabasePort } from "@sharely/platform";
+import * as z from "zod/mini";
+import { DEFAULT_SHORTCUTS } from "../shortcuts/shortcut.ts";
+
+const flag = (fallback: boolean) => z.catch(z.boolean(), fallback);
+const names = z.catch(z.readonly(z.array(z.string())), []);
+const shortcut = z.object({
+  modifiers: z.readonly(z.array(z.enum(["Ctrl", "Alt", "Shift"]))),
+  key: z.string().check(z.minLength(1)),
+});
+
+// Each part falls back by itself, so that one damaged value does not reset the others.
+const preferences = z.object({
+  /** Null follows the system. */
+  locale: z.catch(z.nullable(z.enum(["ko", "en"])), null),
+  /** Copies received text right away. */
+  autoCopy: flag(false),
+  /** Sends every text that is copied anywhere. */
+  autoShare: flag(false),
+  /** Shows content in notifications. */
+  preview: flag(false),
+  /** Asks the page for its title when this device sends a link. */
+  linkTitles: flag(true),
+  shortcuts: z.catch(
+    z.object({ copy: shortcut, paste: shortcut, panel: shortcut }),
+    DEFAULT_SHORTCUTS,
+  ),
+  /** Apps that keep their own shortcuts. */
+  exceptions: names,
+  /** Apps where the person has heard that the shortcuts are the same. */
+  overlapsShown: names,
+  hasPracticed: flag(false),
+});
+
+export type Preferences = z.infer<typeof preferences>;
+export const DEFAULT_PREFERENCES: Preferences = preferences.parse({});
+
+export interface PreferenceStore extends Observable<Preferences> {
+  /** Changes at once, and goes back when it cannot be saved. Returns whether it was saved. */
+  change(changes: Partial<Preferences>): Promise<boolean>;
+}
+
+const KEY = "preferences";
+
+function parse(bytes: Uint8Array | null): Preferences {
+  if (!bytes) return DEFAULT_PREFERENCES;
+  try {
+    return preferences.parse(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    return DEFAULT_PREFERENCES; // Not JSON or not an object: nothing in it can be used.
+  }
+}
+
+/** Works without its storage too. Then changes are refused, and the defaults apply. */
+export async function openPreferences(database: DatabasePort): Promise<PreferenceStore> {
+  const found = await database.get(KEY);
+  let saved = parse(found.ok ? found.value : null);
+  let lastWrite: Promise<unknown> = Promise.resolve();
+  const current = createObservable(saved);
+
+  const save = async (changes: Partial<Preferences>): Promise<boolean> => {
+    const next = { ...saved, ...changes };
+    const value = new TextEncoder().encode(JSON.stringify(next));
+    const written = await database.write([{ type: "put", key: KEY, value }]);
+    if (written.ok) saved = next;
+    else {
+      const undone = Object.keys(changes).map((key) => [key, Reflect.get(saved, key)]);
+      current.set({ ...current.get(), ...Object.fromEntries(undone) });
+    }
+    return written.ok;
+  };
+  return {
+    get: current.get,
+    subscribe: current.subscribe,
+    change(changes) {
+      current.set({ ...current.get(), ...changes });
+      const write = lastWrite.then(() => save(changes));
+      lastWrite = write;
+      return write;
+    },
+  };
+}
