@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@sharely/features": "workspace:*",
     "@sharely/i18n": "workspace:*",
     "@sharely/tokens": "workspace:*",
     "@sharely/ui": "workspace:*",

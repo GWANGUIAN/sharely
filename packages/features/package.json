@@ -11,10 +11,14 @@
   },
   "dependencies": {
     "@sharely/i18n": "workspace:*",
-    "@sharely/platform": "workspace:*"
+    "@sharely/platform": "workspace:*",
+    "@sharely/ui": "workspace:*",
+    "lucide-react": "1.96.0",
+    "react": "catalog:"
   },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",
+    "@types/react": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

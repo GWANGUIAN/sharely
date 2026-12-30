@@ -35,3 +35,10 @@ export function resolveLocale(preferred: readonly string[]): Locale {
   }
   return "en";
 }
+
+export type Translate = <Key extends MessageKey>(key: Key, ...params: Arguments<Key>) => string;
+
+/** `translate` with the language already chosen. */
+export function translator(locale: Locale): Translate {
+  return (key, ...params) => translate(locale, key, ...params);
+}
