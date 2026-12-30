@@ -53,7 +53,7 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 
 패키지는 빌드하지 않고 `src/index.ts`를 그대로 공개합니다. 앱의 번들러가 함께 변환합니다. 패키지는 `exports`에 적힌 진입점만 공개합니다.
 
-relay가 단축어용 봉인(암호화만)을 해야 한다면 `@sharely/crypto/seal`처럼 별도 진입점만 허용합니다.
+relay는 단축어용 봉인(암호화만)에 `@sharely/crypto/seal` 진입점만 씁니다. S07에서 만들고 의존 규칙에 추가합니다.
 
 `ui`는 `@sharely/ui/styles.css`도 공개합니다. 사용 규칙은 [디자인 시스템](design-system.md)에 있습니다.
 
