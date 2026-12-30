@@ -66,4 +66,4 @@ Storybook의 `Flows`가 가짜 서버에 실제 `client`를 붙여 모든 흐름
 | 명령 | 하는 일 |
 |---|---|
 | `node scripts/walk-flows.mjs <폴더> [주소] [흐름]` | 실행 중인 Storybook에서 흐름을 끝까지 누르고 캡처. `thousand`는 1,000개 목록의 프레임 시간, `widths`는 375, 768, 1280px 한/영 |
-| `RELAY_KEY=<등록키> node scripts/walk-relay.mjs <폴더> [주소] [포트]` | 이 PC에서 켠 실제 중계 서버에 브라우저 두 개를 연결해 주고받기 |
+| `RELAY_KEY=<등록키> node scripts/walk-relay.mjs <폴더> [주소] [포트]` | 이 PC에서 켠 실제 중계 서버에 브라우저 두 개를 연결해 주고받고, 세 번째 브라우저로 복구 코드를 써서 돌아오기 |

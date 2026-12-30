@@ -71,6 +71,18 @@ await client.updateSettings({ keepMs, autoDownloadBytes });
 
 기기 관리는 `rename`, `removeDevice`, `setShortcut`, `leave`, `forget`입니다. 온라인이어야 하고, 연결이 없으면 기다리지 않고 `offline`을 돌려줍니다. `leave`는 서버에서도 나가고, `forget`은 이 기기에서만 지웁니다.
 
+### 복구 코드
+```ts
+client.recovery.get();                // "off" | "unfinished" | "on"
+await client.createRecoveryCode();    // 코드를 한 번만 돌려줍니다. 전 코드는 끝납니다
+await client.removeRecoveryCode();
+await recoverSpace(ports, { code, device }); // 새 기기에서. 성공하면 openClient로 엽니다
+```
+
+- 코드는 저장하지 않고, 서버가 묶음을 받았다고 답한 뒤에만 돌려줍니다. 그 사이에 앱이 꺼지면 이 기기에서 `unfinished`가 됩니다. 아무도 쓸 수 있는 코드를 갖고 있지 않으니 새로 만들게 합니다.
+- `recoverSpace`는 전에 있던 기기를 모두 뺍니다. 답을 못 받아 `offline`이 나와도 다시 부르면 됩니다.
+- 실패는 `not-a-code`, `code-unknown`(오타, 바뀐 코드, 삭제된 공간), `too-many-tries`, `already-joined` 등으로 나뉩니다.
+
 ## 상태
 **연결** `disconnected` → `connecting` → `authenticating` → `syncing` → `ready`, 그리고 `stopped`(이유: 닫음, 교체됨, 해제됨, 업데이트 필요 등). `stopped`가 아니면 항상 스스로 다시 연결합니다.
 
@@ -137,6 +149,7 @@ pnpm device send "안녕" --as pc
 - 삭제는 서버가 이벤트를 보관하는 동안만 꺼져 있던 기기에 전달됩니다.
 - 6자리 연결에서 새 기기를 명단에 넣은 뒤 실패하면 다시 빼는데, 그때 연결이 끊겨 있으면 목록에 남습니다. 사용자가 기기 목록에서 지울 수 있습니다.
 - 항목 내용은 `DatabasePort`에 평문으로 저장됩니다. [보안 설계](security.md#키-보관)를 봅니다.
-- 복구 코드와 단축어 토큰은 아직 없습니다. `setShortcut`은 봉인 키만 켜고 끕니다.
+- 다른 기기에서 복구 코드를 만들다 멈추면 이 기기에는 `unfinished`가 아니라 `on`으로 보입니다. 멈춘 기기만 압니다.
+- 단축어 토큰은 아직 없습니다. `setShortcut`은 봉인 키만 켜고 끕니다.
 - 올리는 동안 메모리를 조각 20개 안팎(Node에서 최대 약 180MiB)까지 씁니다. 파일 크기와는 무관합니다. 메모리가 적은 기기에서 문제가 되면 동시 조각 수(`PARALLEL_CHUNKS`)를 줄입니다.
 - 조각 하나의 제한 시간은 5분입니다. 본문이 가끔 느리게 오는 연결을 일찍 끊고 다시 받지는 않습니다.
