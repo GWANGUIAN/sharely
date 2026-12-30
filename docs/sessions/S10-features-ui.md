@@ -106,7 +106,7 @@ S04에서 승인한 흐름을 지키면서 빈 상태, 로딩, 오류, 오프라
 ```
 
 ## 세션 결과
-PR: PR_LINK · 2026-12-31, Windows 11, Node 24
+PR: [#14](https://github.com/GWANGUIAN/sharely/pull/14) · 2026-12-31, Windows 11, Node 24
 
 **완료한 것**
 - `features`: 화면 없는 상태(`state/`)와 표시를 나누고 실제 `client`에 연결. 진입점은 `openApp`과 `SharelyApp`
