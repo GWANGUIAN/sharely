@@ -31,7 +31,7 @@ gh secret set 이름 --env production
 | [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☑ (값 등록됨. 권한은 첫 자동 배포에서 확인) |
 | [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S15 전 | ☐ |
 | [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☑ (S14 때 다시 연결) |
-| [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ (preview까지 끝, 운영 등록은 S13 병합 전) |
+| [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ (FCM 등록 끝, 7번과 8번 남음) |
 | [M-10](#m-10-android-배포-서명키) | Android 배포 서명키 | S14 전 | ☐ |
 | [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
 | [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
@@ -139,7 +139,7 @@ adb devices
 **확인:** 기기 옆에 `device`가 나옵니다. `unauthorized`면 폰 화면의 허용 창을 확인합니다. 테스트 중에는 화면에 개인 알림이 보이지 않게 방해 금지를 켜 두면 좋습니다.
 
 ## M-09 Firebase와 FCM
-**진행 상태(2026-12-31):** 프로젝트 `sharely-5943f`, Android 앱, `google-services.json`, preview의 `FCM_SERVICE_ACCOUNT` 등록까지 끝났습니다. 남은 것은 **S13을 병합하기 전에** 6번을 `production`으로 실행하는 것, 그리고 7번과 8번입니다. 운영에 등록하지 않고 병합하면 배포가 실패합니다.
+**진행 상태(2026-12-31):** 프로젝트 `sharely-5943f`, Android 앱, `google-services.json`, preview와 운영의 `FCM_SERVICE_ACCOUNT` 등록까지 끝났습니다. 남은 것은 7번과 8번입니다.
 
 1. [Firebase 콘솔](https://console.firebase.google.com/)에 로그인합니다.
 2. 프로젝트를 만듭니다. 이름은 `Sharely`, Google Analytics는 **끕니다**.
