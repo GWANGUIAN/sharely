@@ -11,7 +11,7 @@
 앱을 빌드합니다. PowerShell 기준입니다.
 
 ```powershell
-$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio1\jbr"
 ```
 ```powershell
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"

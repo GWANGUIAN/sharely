@@ -1,0 +1,45 @@
+{
+  "name": "@sharely/android",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "resources": "node scripts/resources.ts",
+    "sync": "vite build && cap sync android",
+    "apk": "node scripts/apk.ts",
+    "typecheck": "tsc",
+    "test": "node scripts/resources.ts --check && vitest run"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@sharely/client": "workspace:*",
+    "@sharely/core": "workspace:*",
+    "@sharely/features": "workspace:*",
+    "@sharely/i18n": "workspace:*",
+    "@sharely/platform": "workspace:*",
+    "@sharely/tokens": "workspace:*",
+    "@sharely/ui": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@ibm/plex-sans": "2.0.0",
+    "@ibm/plex-sans-kr": "1.1.0",
+    "@sharely/brand": "workspace:*",
+    "@sharely/config-typescript": "workspace:*",
+    "@sharely/testing": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
