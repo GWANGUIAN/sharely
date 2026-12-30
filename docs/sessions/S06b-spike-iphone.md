@@ -96,7 +96,7 @@ Sharely S06b "아이폰 웹앱 제약 검증" 세션을 진행해 줘. 지금은
 ```
 
 ## 세션 결과
-PR: PR_LINK · 측정값: [아이폰 측정 결과](../research/iphone-result.md)
+PR: [#10](https://github.com/GWANGUIAN/sharely/pull/10) · 측정값: [아이폰 측정 결과](../research/iphone-result.md)
 
 **완료한 것**
 - iOS 27.3 시뮬레이터에서 저장 공간, 클립보드, 단축어, Web Share Target을 측정했습니다.
