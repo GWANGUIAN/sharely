@@ -41,12 +41,14 @@
   background-size: var(--dots-gap) var(--dots-gap);
 }
 
-/* One focus ring for every control. An outline also shows in forced-colors mode. */
+/*
+ * One focus ring for every control. Never hide an outline or border by making it transparent:
+ * forced-colors mode would show it, and nothing would tell the focused control apart.
+ */
 @utility focus-ring {
-  outline: 2px solid transparent;
   outline-offset: 2px;
 
   &:focus-visible {
-    outline-color: var(--color-focus);
+    outline: 2px solid var(--color-focus);
   }
 }

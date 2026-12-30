@@ -9,6 +9,9 @@ export function componentColors(color: SemanticColors) {
     "card-bg": color.surface,
     "dialog-bg": color.surface,
     "toast-bg": color.raised,
+    /** Dark on light in both themes: some scanners cannot read an inverted code. */
+    "qr-ink": night[950],
+    "qr-paper": night[0],
     "logo-body": sky[400],
     "logo-overlap": sky[500],
     /** The connection card keeps the same look in both themes. */

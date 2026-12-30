@@ -37,4 +37,6 @@ export const edgePairs: Partial<Record<Name, readonly Name[]>> = {
   "field-line": ["bg", "surface", "field-bg"],
   "line-strong": ["bg", "surface", "raised"],
   focus: ["bg", "surface", "raised"],
+  "accent-text": ["field", "bg", "surface"],
+  "qr-ink": ["qr-paper"],
 };

@@ -81,6 +81,8 @@
   --color-card-bg: #151a22;
   --color-dialog-bg: #151a22;
   --color-toast-bg: #1c2430;
+  --color-qr-ink: #06121f;
+  --color-qr-paper: #ffffff;
   --color-logo-body: #39afff;
   --color-logo-overlap: #2899f3;
   --color-brand-card-from: #1565bc;
@@ -138,6 +140,8 @@
   --color-card-bg: #151a22;
   --color-dialog-bg: #151a22;
   --color-toast-bg: #1c2430;
+  --color-qr-ink: #06121f;
+  --color-qr-paper: #ffffff;
   --color-logo-body: #39afff;
   --color-logo-overlap: #2899f3;
   --color-brand-card-from: #1565bc;
@@ -191,6 +195,8 @@
   --color-card-bg: #ffffff;
   --color-dialog-bg: #ffffff;
   --color-toast-bg: #ffffff;
+  --color-qr-ink: #06121f;
+  --color-qr-paper: #ffffff;
   --color-logo-body: #39afff;
   --color-logo-overlap: #2899f3;
   --color-brand-card-from: #1565bc;
