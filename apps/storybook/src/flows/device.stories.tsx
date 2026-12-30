@@ -3,6 +3,7 @@ import { expect, screen, waitFor } from "storybook/test";
 import preview from "../../.storybook/preview.tsx";
 import { demoText, localeOf } from "./demo-text.ts";
 import { DeviceApp } from "./device-app.tsx";
+import { scenes } from "./scenes.ts";
 import { DEMO_KEY, type DeviceKind, picturesOf } from "./world.ts";
 
 const kinds: DeviceKind[] = ["windows", "mac", "galaxy", "iphone"];
@@ -15,6 +16,7 @@ const meta = preview.meta({
     kind: { control: "select", options: kinds },
     locale: { table: { disable: true } },
     firstDevice: { control: "select", options: kinds },
+    scene: { control: "select", options: scenes },
   },
   render: (args, { globals }) => <DeviceApp {...args} locale={localeOf(globals)} />,
 });
@@ -98,6 +100,105 @@ export const PicksPictures = meta.story({
     window.sharelyWorld?.enter("mac", { kind: "code", code: "482913" });
     await expect(
       await screen.findByRole("button", { name: translate(localeOf(globals), "pictures.none") }),
+    ).toBeVisible();
+  },
+});
+
+export const CopiesLatest = meta.story({
+  args: { kind: "galaxy", scene: "few" },
+  play: async ({ globals, userEvent }) => {
+    const newest = window.sharelyWorld?.get().items[0]?.body ?? "";
+    await userEvent.click(screen.getByRole("button", { name: newest }));
+    await expect(window.sharelyWorld?.get().clipboards.galaxy).toBe(newest);
+    await expect(
+      screen.getByRole("button", {
+        name: `${translate(localeOf(globals), "item.copied")}: ${newest}`,
+      }),
+    ).toBeVisible();
+  },
+});
+
+export const SendsToOne = meta.story({
+  args: { kind: "windows", scene: "few" },
+  play: async ({ globals, step, userEvent }) => {
+    const locale = localeOf(globals);
+    const receivers = () => Object.keys(window.sharelyWorld?.get().items[0]?.receivers ?? {});
+    await step("sends only to the picked device", async () => {
+      await userEvent.click(
+        screen.getByRole("button", { name: translate(locale, "compose.toAll") }),
+      );
+      await userEvent.click(await screen.findByRole("checkbox", { name: "MacBook Air" }));
+      await userEvent.keyboard("{Escape}");
+      await userEvent.type(
+        screen.getByLabelText(translate(locale, "compose.label")),
+        "only for the phone{Enter}",
+      );
+      await waitFor(() => expect(receivers()).toEqual(["galaxy"]));
+    });
+    await step("goes back to every device", async () => {
+      await expect(
+        screen.getByRole("button", { name: translate(locale, "compose.toAll") }),
+      ).toBeVisible();
+    });
+  },
+});
+
+export const SearchesAndUndoes = meta.story({
+  args: { kind: "windows", scene: "many" },
+  play: async ({ globals, step, userEvent }) => {
+    const locale = localeOf(globals);
+    await step("finds the oldest of 1,000 items", async () => {
+      await userEvent.click(
+        screen.getByRole("button", { name: translate(locale, "timeline.search") }),
+      );
+      await userEvent.keyboard("1000");
+      await expect(
+        await screen.findByText(translate(locale, "timeline.count", { count: 1 })),
+      ).toBeVisible();
+    });
+    await step("says so when nothing matches, and offers a way back", async () => {
+      await userEvent.keyboard("zzz");
+      await userEvent.click(
+        await screen.findByRole("button", { name: translate(locale, "timeline.clear") }),
+      );
+      await expect(await screen.findByText(translate(locale, "timeline.today"))).toBeVisible();
+    });
+    await step("brings a deleted item back", async () => {
+      const more = screen.getAllByRole("button", {
+        name: new RegExp(`^${translate(locale, "item.more")}`),
+      })[0];
+      if (!more) throw new Error("No item menu");
+      await userEvent.click(more);
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: translate(locale, "item.delete") }),
+      );
+      await expect(window.sharelyWorld?.get().items).toHaveLength(999);
+      await userEvent.click(
+        await screen.findByRole("button", { name: translate(locale, "item.undo") }),
+      );
+      await expect(window.sharelyWorld?.get().items).toHaveLength(1000);
+    });
+  },
+});
+
+export const EveryState = meta.story({ args: { kind: "windows", scene: "states" } });
+export const NothingYet = meta.story({ args: { kind: "galaxy", scene: "empty" } });
+
+export const FromNotification = meta.story({
+  args: { kind: "galaxy", scene: "few" },
+  play: async ({ globals, userEvent }) => {
+    const locale = localeOf(globals);
+    window.sharelyWorld?.update({ locked: true });
+    window.sharelyWorld?.send("windows", { body: "from the PC" }, ["galaxy"]);
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: new RegExp(translate(locale, "notice.tapToCopy")),
+      }),
+    );
+    await expect(
+      await screen.findByRole("button", {
+        name: `${translate(locale, "item.copied")}: from the PC`,
+      }),
     ).toBeVisible();
   },
 });

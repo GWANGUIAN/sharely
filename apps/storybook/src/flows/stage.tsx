@@ -3,25 +3,27 @@ import { Button, Checkbox } from "@sharely/ui";
 import { Copy, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { demoText } from "./demo-text.ts";
+import type { Scene } from "./scenes.ts";
 import { useWorld } from "./use-world.ts";
 import { createWorld, DEMO_KEY, type DeviceKind, deviceNames } from "./world.ts";
 
 export interface StageProps {
   devices: readonly DeviceKind[];
+  scene?: Scene;
   locale: Locale;
   theme: string;
 }
 
 /** Two devices side by side. Each is a frame of its own, so its screen width is the real one. */
-export function Stage({ devices, locale, theme }: StageProps) {
+export function Stage({ devices, scene = "first", locale, theme }: StageProps) {
   const demo = demoText(locale);
   const [store] = useState(() => {
-    const created = createWorld();
+    const created = createWorld({ locale, scene });
     window.sharelyWorld = created;
     return created;
   });
   const [round, setRound] = useState(0);
-  const { offline, cameraDenied } = useWorld(store);
+  const { offline, cameraDenied, locked } = useWorld(store);
   const frame = (kind: DeviceKind) =>
     `iframe.html?id=flows-device--device&viewMode=story&args=kind:${kind}&globals=theme:${theme};locale:${locale}`;
 
@@ -31,29 +33,45 @@ export function Stage({ devices, locale, theme }: StageProps) {
         aria-label={demo.stage}
         className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-card border border-coral-text border-dashed px-4 py-2.5 text-label"
       >
-        <span>
-          {demo.key}: <code>{DEMO_KEY}</code>
-        </span>
-        <Button
-          size="sm"
-          icon={<Copy />}
-          onClick={() => void navigator.clipboard.writeText(DEMO_KEY)}
-        >
-          {demo.copyKey}
-        </Button>
+        {scene === "first" && (
+          <>
+            {" "}
+            <span>
+              {demo.key}: <code>{DEMO_KEY}</code>
+            </span>
+            <Button
+              size="sm"
+              icon={<Copy />}
+              onClick={() => void navigator.clipboard.writeText(DEMO_KEY)}
+            >
+              {demo.copyKey}
+            </Button>
+          </>
+        )}
         <Checkbox
           label={demo.offline}
           checked={offline}
-          onCheckedChange={(on) => store.update({ offline: on === true })}
+          onCheckedChange={(on) => store.setOffline(on === true)}
         />
-        <Checkbox
-          label={demo.camera}
-          checked={cameraDenied}
-          onCheckedChange={(on) => store.update({ cameraDenied: on === true })}
-        />
-        <Button size="sm" onClick={() => store.renew()}>
-          {demo.expire}
-        </Button>
+        {scene === "first" ? (
+          <>
+            {" "}
+            <Checkbox
+              label={demo.camera}
+              checked={cameraDenied}
+              onCheckedChange={(on) => store.update({ cameraDenied: on === true })}
+            />
+            <Button size="sm" onClick={() => store.renew()}>
+              {demo.expire}
+            </Button>
+          </>
+        ) : (
+          <Checkbox
+            label={demo.lock}
+            checked={locked}
+            onCheckedChange={(on) => store.update({ locked: on === true, notices: [] })}
+          />
+        )}
         <Button
           size="sm"
           icon={<RotateCcw />}

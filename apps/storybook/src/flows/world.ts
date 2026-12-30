@@ -1,4 +1,7 @@
-import type { PictureSet, StartEntry, StartFailure } from "@sharely/features";
+import type { Delivery, EntryKind, PictureSet, StartEntry, StartFailure } from "@sharely/features";
+import type { Locale } from "@sharely/i18n";
+import { demoClipboard, type Scene, sceneItems } from "./scenes.ts";
+import { createItemActions } from "./world-items.ts";
 
 /**
  * Pretend devices and the pretend server between them. Prototype only: S10 designs the real state.
@@ -9,6 +12,23 @@ export type DeviceKind = "windows" | "mac" | "galaxy" | "iphone";
 export interface Member {
   kind: DeviceKind;
   name: string;
+  online: boolean;
+}
+
+export interface WorldItem {
+  id: string;
+  kind: EntryKind;
+  body: string;
+  size?: number;
+  from: DeviceKind;
+  /** Missing for items that were there from the start. */
+  to?: readonly DeviceKind[];
+  at: number;
+  pinned: boolean;
+  /** As the sender sees it. */
+  delivery: Delivery;
+  /** As each device that has it sees it. */
+  receivers: Partial<Record<DeviceKind, Delivery>>;
 }
 
 export interface World {
@@ -19,10 +39,18 @@ export interface World {
   /** The newest device, while its connection can be taken back or its welcome is shown. */
   newest: { kind: DeviceKind; undoUntil: number | null } | null;
   ended: { kind: DeviceKind; reason: "cancelled" | "mismatch" } | null;
-  greetings: readonly { from: string; id: number }[];
+  /** Newest first. */
+  items: readonly WorldItem[];
+  sentCount: number;
+  clipboards: Partial<Record<DeviceKind, string>>;
+  /** The phone shows its lock screen, with one notification per new item. */
+  locked: boolean;
+  notices: readonly string[];
   offline: boolean;
   cameraDenied: boolean;
 }
+
+export type Patch = Partial<World>;
 
 export const DEMO_KEY = "SHRL-7K4M-Q2XP-9RTD-H6WB";
 export const OFFER_SECONDS = 120;
@@ -55,34 +83,51 @@ const newOffer = (serial: number, replaced = false): World["offer"] => ({
   expiresAt: Date.now() + OFFER_SECONDS * 1000,
 });
 
-const emptyWorld = (): World => ({
-  members: [],
-  offer: newOffer(0),
-  joining: null,
-  newest: null,
-  ended: null,
-  greetings: [],
-  offline: false,
-  cameraDenied: false,
+const member = (kind: DeviceKind, online = true): Member => ({
+  kind,
+  name: deviceNames[kind],
+  online,
 });
+
+export interface WorldOptions {
+  locale: Locale;
+  scene?: Scene | undefined;
+  /** Already in the space at the start of the first scene. */
+  firstDevice?: DeviceKind | undefined;
+}
+
+function startWorld({ locale, scene = "first", firstDevice }: WorldOptions): World {
+  const first = firstDevice ? [member(firstDevice)] : [];
+  return {
+    members:
+      scene === "first" ? first : [member("windows"), member("galaxy"), member("mac", false)],
+    offer: newOffer(0),
+    joining: null,
+    newest: null,
+    ended: null,
+    items: sceneItems(scene, locale),
+    sentCount: 0,
+    clipboards: { galaxy: demoClipboard(locale), iphone: demoClipboard(locale) },
+    locked: false,
+    notices: [],
+    offline: false,
+    cameraDenied: false,
+  };
+}
 
 export type WorldStore = ReturnType<typeof createWorld>;
 
-export function createWorld(firstDevice?: DeviceKind) {
-  const start = (): World => ({
-    ...emptyWorld(),
-    members: firstDevice ? [{ kind: firstDevice, name: deviceNames[firstDevice] }] : [],
-  });
-  let world = start();
+export function createWorld(options: WorldOptions) {
+  let world = startWorld(options);
   const listeners = new Set<() => void>();
-  const update = (change: Partial<World>) => {
+  const update = (change: Patch) => {
     world = { ...world, ...change };
     for (const listener of listeners) listener();
   };
   const renew = (replaced = false) => update({ offer: newOffer(world.offer.serial + 1, replaced) });
   const add = (kind: DeviceKind, undoUntil: number | null) =>
     update({
-      members: [...world.members, { kind, name: deviceNames[kind] }],
+      members: [...world.members, member(kind)],
       newest: { kind, undoUntil },
       joining: null,
       ended: null,
@@ -96,7 +141,7 @@ export function createWorld(firstDevice?: DeviceKind) {
       return () => listeners.delete(listener);
     },
     update,
-    reset: () => update(start()),
+    reset: () => update(startWorld(options)),
     renew,
 
     enter(kind: DeviceKind, entry: Extract<StartEntry, { kind: "code" | "key" }>) {
@@ -106,7 +151,7 @@ export function createWorld(firstDevice?: DeviceKind) {
         if (entry.key !== DEMO_KEY) return fail("keyRejected");
         if (world.members.length > 0) return fail("keyUsed");
         update({
-          members: [{ kind, name: deviceNames[kind] }],
+          members: [member(kind)],
           offer: newOffer(world.offer.serial),
         });
         return null;
@@ -144,17 +189,11 @@ export function createWorld(firstDevice?: DeviceKind) {
     },
     rename: (kind: DeviceKind, name: string) =>
       update({
-        members: world.members.map((member) =>
-          member.kind === kind ? { ...member, name } : member,
-        ),
+        members: world.members.map((other) => (other.kind === kind ? { ...other, name } : other)),
       }),
-    greet: (kind: DeviceKind) =>
-      update({
-        greetings: [{ id: world.greetings.length, from: nameOf(world, kind) }, ...world.greetings],
-        newest: null,
-      }),
+    ...createItemActions(() => world, update),
   };
 }
 
 export const nameOf = (world: World, kind: DeviceKind) =>
-  world.members.find((member) => member.kind === kind)?.name ?? deviceNames[kind];
+  world.members.find((other) => other.kind === kind)?.name ?? deviceNames[kind];

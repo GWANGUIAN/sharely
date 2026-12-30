@@ -18,3 +18,7 @@ export { readStartEntry, type StartEntry } from "./pairing/start-entry.ts";
 export { type StartFailure, StartScreen, type StartScreenProps } from "./pairing/start-screen.tsx";
 export { GetApp, type GetAppProps, InstallGuide } from "./pairing/web-visit.tsx";
 export { shareHint } from "./share-hint.ts";
+export { Composer, type ComposerProps, type Recipient } from "./timeline/composer.tsx";
+export type { Delivery, Entry, EntryKind, FailureReason } from "./timeline/entry.ts";
+export type { EntryRowActions } from "./timeline/entry-row.tsx";
+export { Timeline, type TimelineProps } from "./timeline/timeline.tsx";

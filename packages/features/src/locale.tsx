@@ -12,3 +12,6 @@ export function useText(): Translate {
   const locale = useContext(LocaleContext);
   return useMemo(() => translator(locale), [locale]);
 }
+
+/** For dates and sizes. */
+export const useLocale = () => useContext(LocaleContext);

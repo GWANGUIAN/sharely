@@ -54,14 +54,14 @@ export function ToastProvider({ label, closeLabel, children }: ToastProviderProp
         ))}
         <Primitive.Viewport
           label={`${label} ({hotkey})`}
-          className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2.5 outline-none sm:left-auto sm:w-96"
+          className="fixed inset-x-4 bottom-[calc(16px+var(--toast-lift,0px))] z-50 flex flex-col gap-2.5 outline-none sm:left-auto sm:w-96"
         />
       </Primitive.Provider>
     </ToastContext>
   );
 }
 
-/** Returns a function that shows a toast. */
+/** Returns a function that shows a toast. Set `--toast-lift` on the root to clear a bottom bar. */
 export function useToast(): ShowToast {
   const show = useContext(ToastContext);
   if (!show) throw new Error("useToast needs a ToastProvider above it");

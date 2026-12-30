@@ -1,12 +1,12 @@
 /**
  * Walks through the prototype flows in a running Storybook and saves a picture of each step.
- * Usage: node scripts/walk-flows.mjs <output folder> [http://localhost:6006]
+ * Usage: node scripts/walk-flows.mjs <output folder> [http://localhost:6006] [flow names]
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 
-const [folder, origin = "http://localhost:6006"] = process.argv.slice(2);
+const [folder, origin = "http://localhost:6006", ...only] = process.argv.slice(2);
 if (!folder) throw new Error("Give an output folder");
 await mkdir(folder, { recursive: true });
 
@@ -89,11 +89,66 @@ const flows = {
     await second.getByText("연결됐어요").waitFor();
     await shot(page, "code-2-connected");
   },
+  async timeline() {
+    const page = await open("flows-2-timeline--few");
+    const pc = page.frameLocator('iframe[title="DESKTOP-7Q2"]');
+    const phone = page.frameLocator('iframe[title="Galaxy S20+"]');
+    await phone.getByRole("button", { name: "클립보드 보내기" }).click();
+    await pc.getByText("서울시 마포구 월드컵북로 12, 3층").waitFor();
+    await shot(page, "timeline-1-few");
+    await page.getByText("인터넷 끊기").click();
+    await pc.getByLabel("보낼 내용").fill("오프라인에서 보낸 글");
+    await page.keyboard.press("Enter");
+    await pc.getByText("연결되면 보내요").waitFor();
+    await shot(page, "timeline-2-offline");
+    await pc.getByRole("button", { name: "다시 확인" }).click();
+    await phone.getByText("오프라인에서 보낸 글").waitFor();
+    await page.getByText("폰 화면 잠그기").click();
+    await pc.getByLabel("보낼 내용").fill("알림으로 온 글");
+    await page.keyboard.press("Enter");
+    await phone.getByText("눌러서 복사").waitFor();
+    await shot(page, "timeline-3-notification");
+    await phone.getByText("눌러서 복사").click();
+    await phone.getByRole("button", { name: "복사됨: 알림으로 온 글" }).waitFor();
+    await shot(page, "timeline-4-opened");
+  },
+  async files() {
+    const page = await open("flows-2-timeline--every-state");
+    const pc = page.frameLocator('iframe[title="DESKTOP-7Q2"]');
+    await pc.getByRole("button", { name: "이어서 하기" }).click();
+    await pc.getByText("36%").waitFor({ state: "detached" });
+    await pc.getByRole("button", { name: "받기" }).click();
+    await pc.getByText(/받는 중/).waitFor();
+    await shot(page, "files-moving");
+  },
+  /** Time to the first screen, and the longest frame while 1,000 items scroll by. */
+  async thousand() {
+    const page = await open("flows-device--device", { args: "kind:windows;scene:many" });
+    await page.getByText("오늘", { exact: true }).waitFor();
+    const { rows, longest } = await page.evaluate(async () => {
+      let longest = 0;
+      let before = performance.now();
+      const count = () => document.querySelectorAll("li").length;
+      for (let frame = 0; frame < 2000 && count() < 1000; frame++) {
+        window.scrollBy(0, 400);
+        await new Promise(requestAnimationFrame);
+        const now = performance.now();
+        longest = Math.max(longest, now - before);
+        before = now;
+      }
+      return { rows: count(), longest: Math.round(longest) };
+    });
+    console.log(`     1,000 items: ${rows} rows drawn at the end, longest frame ${longest}ms`);
+  },
   async widths() {
     const screens = [
       ["first-pc", "flows-device--device", "kind:windows"],
       ["phone", "flows-device--device", "kind:galaxy"],
       ["add-device", "flows-device--device", "kind:windows;firstDevice:windows"],
+      ["few-pc", "flows-device--device", "kind:windows;scene:few"],
+      ["few-phone", "flows-device--device", "kind:galaxy;scene:few"],
+      ["states", "flows-device--device", "kind:windows;scene:states"],
+      ["empty", "flows-device--device", "kind:galaxy;scene:empty"],
       ["android-web", "flows-web-visit--android", ""],
       ["iphone-web", "flows-web-visit--iphone", ""],
     ];
@@ -113,9 +168,10 @@ const flows = {
   },
 };
 
+const chosen = Object.keys(flows).filter((name) => only.length === 0 || only.includes(name));
 try {
-  const results = await Promise.allSettled(Object.values(flows).map((walk) => walk()));
-  for (const [index, name] of Object.keys(flows).entries()) {
+  const results = await Promise.allSettled(chosen.map((name) => flows[name]()));
+  for (const [index, name] of chosen.entries()) {
     const result = results[index];
     console.log(result.status === "fulfilled" ? `ok   ${name}` : `FAIL ${name}: ${result.reason}`);
     if (result.status === "rejected") process.exitCode = 1;
