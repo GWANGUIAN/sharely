@@ -1,0 +1,14 @@
+body {
+  font: 14px system-ui;
+  margin: 24px;
+  color: #e8eefc;
+  background: #0b1220;
+}
+h1 {
+  font-size: 18px;
+}
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
