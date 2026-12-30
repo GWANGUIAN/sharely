@@ -31,18 +31,19 @@ gh secret set 이름 --env production
 | [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☑ (값 등록됨. 권한은 첫 자동 배포에서 확인) |
 | [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S15 전 | ☐ |
 | [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☑ (S14 때 다시 연결) |
-| [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ |
+| [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ (FCM 등록 끝, 7번과 8번 남음) |
 | [M-10](#m-10-android-배포-서명키) | Android 배포 서명키 | S14 전 | ☐ |
 | [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
 | [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
 | [M-13](#m-13-업데이트-서명키) | 업데이트 서명키 | S16 전 | ☐ |
-| [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ (S08 몫은 끝, 백업 확인 필요) |
+| [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ (등록 끝, 백업 확인 필요) |
 | [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
 | [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☑ |
 | [M-18](#m-18-macos-서명-인증서) | macOS 서명 인증서 | S12 중, S16 전 | 만들기 완료, GitHub 등록 남음 |
 | [M-19](#m-19-windows-앱-직접-확인) | Windows 앱 직접 확인 | S16 전 | ☐ |
-| [M-20](#m-20-macos-앱-직접-확인) | macOS 앱 직접 확인 | S16 전 | ☐ |
+| [M-20](#m-20-맥북-배포-러너) | 맥북 배포 러너 | S16 중, 배포할 때마다 | ☐ (`ci-runner` 계정은 있음) |
+| [M-21](#m-21-macos-앱-직접-확인) | macOS 앱 직접 확인 | S16 전 | ☐ |
 
 ---
 
@@ -139,14 +140,16 @@ adb devices
 **확인:** 기기 옆에 `device`가 나옵니다. `unauthorized`면 폰 화면의 허용 창을 확인합니다. 테스트 중에는 화면에 개인 알림이 보이지 않게 방해 금지를 켜 두면 좋습니다.
 
 ## M-09 Firebase와 FCM
+**진행 상태(2026-12-31):** 프로젝트 `sharely-5943f`, Android 앱, `google-services.json`, preview와 운영의 `FCM_SERVICE_ACCOUNT` 등록까지 끝났습니다. 남은 것은 7번과 8번입니다.
+
 1. [Firebase 콘솔](https://console.firebase.google.com/)에 로그인합니다.
 2. 프로젝트를 만듭니다. 이름은 `Sharely`, Google Analytics는 **끕니다**.
 3. Android 앱 추가 → 패키지 이름 `app.sharely.android`, 별칭 `Sharely Android`. 패키지 이름은 나중에 바꿀 수 없습니다.
 4. `google-services.json`을 받아 `apps/android/android/app/`에 둡니다. 커밋되지 않도록 제외되어 있습니다.
 5. [서비스 계정 페이지](https://console.firebase.google.com/project/_/settings/serviceaccounts/adminsdk) → **Generate New Private Key** → **Generate Key**. 받은 JSON은 이 프로젝트의 관리 권한이 있으므로 저장소 밖에 둡니다.
-6. relay에 등록합니다. 파일 위치는 실제 경로로 바꿉니다.
+6. relay에 등록합니다. 파일 위치는 실제 경로로, `<환경>`은 `preview`나 `production`으로 바꿉니다. 환경을 빼면 어디에도 쓰지 않는 로컬용 이름에 등록하려 합니다.
 ```powershell
-Get-Content "$HOME\.sharely\fcm-service-account.json" -Raw | pnpm --filter @sharely/relay exec wrangler secret put FCM_SERVICE_ACCOUNT
+Get-Content "$HOME\.sharely\fcm-service-account.json" -Raw | pnpm --filter @sharely/relay remote secret put FCM_SERVICE_ACCOUNT --env <환경>
 ```
 7. CI용으로 `google-services.json`도 등록합니다.
 ```powershell
@@ -156,7 +159,7 @@ Get-Content apps\android\android\app\google-services.json -Raw | gh secret set G
 
 2~4는 Claude가 진행합니다. 5의 키 생성과 6은 사용자가 합니다.
 
-**확인:** S13에서 테스트 푸시가 폰에 도착합니다.
+**확인:** S13에서 테스트 푸시가 폰에 도착합니다. 등록된 이름은 `pnpm --filter @sharely/relay remote secret list --env <환경>`으로 봅니다.
 
 ## M-10 Android 배포 서명키
 **이 키를 잃으면 기존 사용자에게 업데이트를 줄 수 없습니다.** 반드시 두 곳 이상에 백업하세요.
@@ -241,7 +244,13 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env production
 
 VAPID 키가 바뀌면 모든 아이폰에서 알림을 다시 켜야 하고, `REGISTRATION_KEY_PEPPER`가 바뀌면 쓰지 않은 등록키가 무효가 됩니다.
 
-**S08 몫은 끝났습니다.** 다시 만들 때는 `pnpm --filter "@sharely/relay" secrets production`을 실행합니다. `REGISTRATION_KEY_PEPPER`는 이 PC의 `~/.sharely/relay-production.pepper`에도 있고 등록키를 발급할 때 씁니다. Cloudflare에서는 다시 볼 수 없으므로 **이 파일을 비밀번호 관리자에 백업**해 주세요.
+아래 명령은 **없는 값만** 만들고 있는 값은 그대로 둡니다.
+```powershell
+pnpm --filter @sharely/relay secrets production
+```
+일부러 새 값으로 바꾸려면 `pnpm --filter @sharely/relay remote secret delete <이름> --env <환경>`으로 지운 뒤 다시 실행합니다.
+
+**세 값 모두 preview와 운영에 등록했습니다(2026-12-31).** `REGISTRATION_KEY_PEPPER`는 이 PC의 `~/.sharely/relay-production.pepper`에도 있고 등록키를 발급할 때 씁니다. Cloudflare에서는 다시 볼 수 없으므로 **이 파일을 비밀번호 관리자에 백업**해 주세요.
 
 ## M-15 GitHub 환경과 보호 규칙
 2026-12-30에 적용했습니다. 관리자도 예외가 아니므로 `main`은 PR과 CI를 거쳐야만 바뀝니다.
@@ -284,7 +293,26 @@ sh apps/desktop/scripts/create-certificate.sh
 3. **비밀번호 관리자:** 비밀번호를 복사한 뒤 붙여 넣은 칸에서 `Ctrl+Shift+C`를 눌러도 값이 전송되지 않는지 봅니다. 시험용 비밀번호로 합니다.
 4. **SmartScreen:** 다른 PC에서 설치 파일을 내려받아 열면 "Windows의 PC 보호" 화면이 뜰 수 있습니다. `추가 정보` → `실행`을 누릅니다. 서명하지 않은 앱이라 나오는 화면입니다.
 
-## M-20 macOS 앱 직접 확인
+## M-20 맥북 배포 러너
+배포의 macOS 작업을 맥북에서 실행하기 위한 준비입니다([결정 0008](decisions/0008-mac-runner.md)). **맥북에서** 합니다. 표준 계정 `ci-runner`는 이미 있으므로 새로 만들지 않습니다.
+
+**S16 전에 한 번**
+
+1. 다른 계정이 본인 홈 폴더를 읽지 못하게 합니다.
+
+```bash
+chmod 700 ~
+```
+
+2. 본인 계정에서 `gh auth status`로 저장소 주인으로 로그인했는지 봅니다. `ci-runner`에서는 GitHub이나 Claude에 로그인하지 않습니다.
+
+**배포할 때마다** (러너 스크립트는 S16에서 만듭니다)
+
+1. 전원을 연결하고, 태그를 올리기 **전에** 최신 `main`에서 러너를 켭니다. 관리자 암호는 직접 입력합니다.
+2. 작업이 끝날 때까지 덮개를 닫지 않습니다. 하나를 마치면 러너가 스스로 꺼집니다.
+3. 러너가 켜진 동안에는 외부 PR의 실행을 승인하지 않고, tether-cat의 러너를 함께 켜지 않습니다.
+
+## M-21 macOS 앱 직접 확인
 자동 측정이 대신할 수 없는 항목입니다. 다르게 나오면 Claude에게 알려 주세요.
 
 1. **Windows와 주고받기:** Mac과 Windows 앱을 한 공간에 연결하고 텍스트, 이미지, 파일을 양쪽에서 한 번씩 보냅니다.

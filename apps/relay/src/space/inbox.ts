@@ -46,7 +46,7 @@ export class SpaceInbox {
   ): Promise<Outcome<{ itemId: string }>> {
     const { store, now, limits } = this.#space;
     const hash = await sha256(secret);
-    if (!store.hasInboxToken(hash)) return fail("UNAUTHORIZED");
+    if (store.inboxTokenOwner(hash) === null) return fail("UNAUTHORIZED");
     if (store.current().roster.inbox === null) return fail("INBOX_OFF");
     const bytes = await readUpTo(body, CHUNK_BYTES);
     if (bytes === null) return fail("FILE_TOO_LARGE");
@@ -54,7 +54,8 @@ export class SpaceInbox {
     const spaceId = String(store.getState("space_id"));
     // Read again: the devices may have changed the key while the content was coming in.
     const inbox = store.current().roster.inbox;
-    if (inbox === null || !store.hasInboxToken(hash)) return fail("INBOX_OFF");
+    const owner = store.inboxTokenOwner(hash);
+    if (inbox === null || owner === null) return fail("INBOX_OFF");
     const createdAt = now();
     const sealed = await sealForInbox(
       {
@@ -73,7 +74,7 @@ export class SpaceInbox {
       const stored = await this.#files.storeSealed(spaceId, item.blobId, bytes.length, chunk);
       if (!stored.ok) return stored;
     }
-    this.#items.putSealed(item);
+    this.#items.putSealed(item, owner);
     return { ok: true, value: { itemId: item.itemId } };
   }
 }

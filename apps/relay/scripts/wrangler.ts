@@ -8,14 +8,17 @@ import {
   WRANGLER,
 } from "@sharely/admin";
 
-/** Runs wrangler in this package on the account of Sharely, and on no other. */
+/**
+ * Runs wrangler in this package on the account of Sharely, and on no other. Returns what it printed
+ * if `isCaptured`.
+ */
 export function wrangler(
   account: Account,
   args: readonly string[],
-  options: { input?: string; env?: Record<string, string> } = {},
-): void {
+  options: { input?: string; env?: Record<string, string>; isCaptured?: boolean } = {},
+): string {
   const isCi = Boolean(process.env.CI);
-  const { status } = spawnSync(
+  const { status, stdout } = spawnSync(
     process.execPath,
     [WRANGLER, ...args, ...(isCi ? [] : ["--profile", "default"])],
     {
@@ -25,11 +28,17 @@ export function wrangler(
         ...options.env,
         CLOUDFLARE_ACCOUNT_ID: account.id,
       },
-      stdio: [options.input === undefined ? "inherit" : "pipe", "inherit", "inherit"],
+      encoding: "utf8",
+      stdio: [
+        options.input === undefined ? "inherit" : "pipe",
+        options.isCaptured ? "pipe" : "inherit",
+        "inherit",
+      ],
       ...(options.input === undefined ? {} : { input: options.input }),
     },
   );
   if (status !== 0) throw new Error(`wrangler ${args[0]} failed`);
+  return stdout ?? "";
 }
 
 export function readEnvironment(): Environment {

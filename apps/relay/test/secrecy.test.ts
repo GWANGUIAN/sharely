@@ -11,6 +11,7 @@ import {
 import { inboxTokenResponse, toBase64Url, toUtf8 } from "@sharely/protocol";
 import { invite, join, requestText, unwrap, VirtualDevice } from "@sharely/testing";
 import { expect, it, vi } from "vitest";
+import { fakePushServices, phoneAddress } from "./fake-push.ts";
 import { createRegistrationKey, createRelay, spaceOf } from "./kit.ts";
 
 const MARKER = "a very private sentence";
@@ -57,6 +58,10 @@ it("keeps content and secrets out of storage and logs", async () => {
     join(createRelay(), { code: invitation.code }),
     invitation.admit(),
   ]);
+  const { pushes, tokenRequests } = fakePushServices();
+  await guest.connect();
+  await guest.request("PUT", "/push", JSON.stringify(phoneAddress()));
+  guest.disconnect();
   const open = await invite(host);
   await host.sendText(MARKER, [guest.id]);
   await host.sendFile(`${MARKER}.txt`, toUtf8(MARKER));
@@ -99,7 +104,13 @@ it("keeps content and secrets out of storage and logs", async () => {
     pepper: env.REGISTRATION_KEY_PEPPER,
     signingKey: env.SESSION_SIGNING_KEY,
   };
+  await vi.waitFor(() => expect(pushes.length).toBeGreaterThan(0));
+  await vi.waitFor(() => expect(logs.join("\n")).toContain('"push"'));
+  const sent = pushes.map(({ url, headers, body }) =>
+    [url, JSON.stringify([...headers]), new TextDecoder().decode(body)].join("\n"),
+  );
   const places = {
+    pushes: [...sent, ...tokenRequests].join("\n"),
     space: await dump(spaceOf(host)),
     pairing: await dump(env.PAIRINGS.getByName(open.pairingId)),
     database: await dumpDatabase(),
@@ -119,8 +130,12 @@ it("keeps content and secrets out of storage and logs", async () => {
       expect(text.includes(secret), `${name} in ${place}`).toBe(false);
     }
   }
+  // The push services do not even learn which devices and spaces there are.
+  for (const personal of [host.spaceId, host.id, guest.id, host.device.name, guest.device.name]) {
+    expect(places.pushes.includes(personal), personal).toBe(false);
+  }
   // Nor what tells who someone is.
-  for (const personal of [host.spaceId, host.id, host.device.name, "10."]) {
+  for (const personal of [host.spaceId, host.id, host.device.name, "10.", "c".repeat(22)]) {
     expect(places.logs.includes(`"${personal}`), personal).toBe(false);
   }
 });

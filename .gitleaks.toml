@@ -4,3 +4,9 @@ useDefault = true
 [[allowlists]]
 description = "Made-up keys that every implementation must be able to use. See packages/crypto/vectors/README.md."
 paths = ['''^packages/crypto/vectors/v\d+\.json$''']
+
+[[allowlists]]
+description = "The browser of the example in RFC 8291, appendix A. The standard publishes it."
+condition = "AND"
+paths = ['''^apps/relay/test/push-encryption\.test\.ts$''']
+regexes = ['''^BTBZMqHH6r4Tts7J_aSIgg$''']

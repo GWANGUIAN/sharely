@@ -4,10 +4,12 @@ import { parseJson } from "./content.ts";
 import { type ProtocolError, protocolError } from "./errors.ts";
 import {
   binary,
+  binaryOf,
   count,
   hash,
   id,
   keyEnvelopeSchema,
+  publicKey,
   randomValue,
   sealed,
   signedRosterSchema,
@@ -88,6 +90,34 @@ export type InboxTokensResponse = z.infer<typeof inboxTokensResponse>;
 
 /** `POST /v1/inbox` */
 export const inboxResponse = z.object({ itemId: id });
+
+/** `PUT /v1/spaces/:space/push`. Where the relay can wake this device. A device has one address. */
+export const pushAddressSchema = z.discriminatedUnion("kind", [
+  /** The Firebase installation ID that the Android app gets in `onRegistered`. */
+  z.object({
+    kind: z.literal("fcm"),
+    installationId: z.string().check(z.regex(/^[\w-]{10,64}$/)),
+  }),
+  /** `PushSubscription.toJSON()` of a browser, with its two keys. */
+  z.object({
+    kind: z.literal("web-push"),
+    endpoint: z.string().check(z.maxLength(1024)),
+    p256dh: publicKey,
+    auth: binaryOf(16),
+  }),
+]);
+export type PushAddress = z.infer<typeof pushAddressSchema>;
+
+/** `GET /v1/push/key`. What a browser needs as `applicationServerKey`. */
+export const pushKeyResponse = z.object({ publicKey });
+export type PushKeyResponse = z.infer<typeof pushKeyResponse>;
+
+/**
+ * All that a push ever says: something is waiting, and this is the newest of it. The device fetches
+ * and opens it itself. FCM only carries text, so the version is text as well.
+ */
+export const pushMessageSchema = z.object({ v: z.literal("1"), itemId: id });
+export type PushMessage = z.infer<typeof pushMessageSchema>;
 
 /** Reads a request or response body. */
 export function parseBody<Body>(

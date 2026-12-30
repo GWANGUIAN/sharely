@@ -164,7 +164,7 @@ PR: [#20](https://github.com/GWANGUIAN/sharely/pull/20) · 2026-12-31, macOS 26.
 
 **확인하지 못한 것**
 - macOS 27. 문서와 SDK로 확인한 규칙에 맞춰 만들었지만 실행해 보지 못했습니다.
-- 알림, 메뉴 막대, 로그인할 때 시작, 여러 데스크톱은 사용자가 확인합니다([M-20](../manual-tasks.md#m-20-macos-앱-직접-확인)).
+- 알림, 메뉴 막대, 로그인할 때 시작, 여러 데스크톱은 사용자가 확인합니다([M-21](../manual-tasks.md#m-21-macos-앱-직접-확인)).
 - 나머지는 [측정 결과](../research/macos-app-result.md#확인하지-못한-것)에 있습니다.
 
 **제안**
