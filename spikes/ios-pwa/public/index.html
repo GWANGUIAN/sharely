@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sharely Spike</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <style>
+      body { font: 16px system-ui; margin: 60px 16px 40px; }
+      * { touch-action: manipulation; }
+      button, input { font: inherit; display: block; width: 100%; min-height: 44px; margin: 6px 0; box-sizing: border-box; }
+      pre { white-space: pre-wrap; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <strong id="context"></strong>
+    <button type="button" data-test="storage-write">Storage write</button>
+    <button type="button" data-test="storage-read">Storage read</button>
+    <button type="button" data-test="clip-read">Clip read</button>
+    <button type="button" data-test="clip-read-timer">Clip read no tap</button>
+    <button type="button" data-test="clip-write">Clip write</button>
+    <button type="button" data-test="clip-write-timer">Clip write no tap</button>
+    <button type="button" data-test="clip-write-fetch">Clip write after fetch</button>
+    <button type="button" data-test="clip-write-promise">Clip write promise</button>
+    <button type="button" data-test="push-subscribe">Push subscribe</button>
+    <button type="button" data-test="push-send">Push send</button>
+    <button type="button" data-test="share-text">Share text</button>
+    <button type="button" data-test="share-image">Share image</button>
+    <button type="button" data-test="share-file">Share file</button>
+    <label>Code <input id="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="6" /></label>
+    <pre id="log"></pre>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
