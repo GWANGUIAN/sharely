@@ -31,6 +31,10 @@ macOS에서 단축키와 권한 흐름을 먼저 검증한 뒤 같은 품질의 
 ## S04에서 넘어온 것
 - 단축키 화면은 Windows 표기(`Ctrl`, `Alt`)만 있습니다. `⌘`, `⌥` 표기와 macOS용 함께 누를 키 선택지를 정합니다. 관련 코드: `packages/features/src/shortcuts/shortcut.ts`
 
+## S10에서 넘어온 것
+- 단축키 화면은 여전히 Windows 표기만 있습니다. `Modifier`는 `Ctrl`, `Alt`, `Shift`이고 저장된 설정도 이 값만 받으므로 `Meta`를 함께 추가합니다.
+- S11에서 만든 어댑터의 macOS 구현을 채웁니다. 목록은 [공용 화면](../architecture/features.md#앱이-구현할-어댑터)에 있습니다.
+
 ## 작업
 1. **먼저 검증:** `⌘+Shift+C/V`를 Safari, Chrome, 메모, VS Code, 터미널, Finder, 카카오톡 등에서 50회 측정. 각 앱의 기존 단축키와 겹치는지 기록
 2. 변경 번호(`changeCount`)로 복사 완료 판단, 여러 형식 복원

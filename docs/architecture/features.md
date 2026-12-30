@@ -1,0 +1,69 @@
+# 공용 화면
+
+`@sharely/features`는 모든 앱이 함께 쓰는 화면과 상태입니다. 앱은 OS 기능을 구현한 **어댑터**를 넘기고 화면 하나를 그립니다.
+
+## 진입점
+```tsx
+import { openApp, SharelyApp, ShortcutHud, ShortcutItems } from "@sharely/features";
+
+const app = await openApp(ports); // 연결이 없어도 열립니다. 실패는 화면으로 나타납니다.
+
+<SharelyApp app={app} slots={{ titleBar, viewfinder, settings }} />
+<ShortcutHud app={app} />   // 단축키 결과 표시
+<ShortcutItems app={app} /> // 빠른 패널
+```
+
+| 공개한 것 | 쓰는 곳 |
+|---|---|
+| `openApp`, `AppCore`, `AppPhase` | 앱 시작. `AppCore.close()`로 끝냄 |
+| `SharelyApp` | 첫 실행부터 설정까지 전체 화면. 문구, 토스트, 배경을 포함 |
+| `ShortcutHud`, `ShortcutItems` | PC의 작은 결과 표시와 빠른 패널. 상태는 `app`에 있으므로 **같은 `AppCore`가 필요** |
+| `slots` | `titleBar`(PC 상단바), `viewfinder`(카메라 화면), `settings`(설정 끝에 앱 전용 항목) |
+| `GetApp`, `InstallGuide` | 웹으로 접속한 Android와 PC, 설치 전 아이폰의 안내. `LocaleProvider`로 감싸서 씀 |
+| `sourceOfFile` | 웹의 `File`을 `FileSource`로 바꿈. `ref`가 없어 재시작 뒤 이어 올리지 못함 |
+| `readShortcut`, `acceleratorOf` | 누른 키를 단축키로 읽고 `HotkeyPort`의 이름으로 바꿈 |
+
+## 앱이 구현할 어댑터
+형식은 `AppPorts`(`packages/features/src/state/ports.ts`)이고, 각 약속은 `packages/platform/src`의 주석에 있습니다. `null`을 넘기면 그 기능에 딸린 화면이 나오지 않습니다.
+
+| 어댑터 | 없어도 됨 | 하는 일과 주의점 |
+|---|---|---|
+| `client` | | [클라이언트 SDK](client.md)의 어댑터. 데이터베이스, 비밀 저장소, 파일, 네트워크, 시계, 생명 주기 |
+| `preferences` | | 이 기기의 설정을 넣는 `DatabasePort`. **`client`의 데이터베이스와 따로 둡니다.** 연결을 끊으면 `client`의 것은 비워집니다 |
+| `device` | | 기기 종류와 운영체제가 부르는 이름 |
+| `capabilities` | | `autoShareOnCopy`, `backgroundClipboardWrite`, `push` |
+| `clipboard` | | 읽기, 쓰기, 복사 감시. 웹에서는 누른 동작 안에서만 쓸 수 있음 |
+| `opener` | | 링크(`http`, `https`만)와 받은 파일 열기. 프로그램은 묻지 않고 실행하지 않음 |
+| `notifications` | | 권한, 표시, 눌렀을 때의 항목 ID |
+| `scanner` | ○ | QR 읽기. `signal`이 취소되면 카메라를 끔 |
+| `shortcuts.hotkeys` | ○ | 등록에 실패하면 `taken`. `yieldTo`의 앱이 앞에 있으면 키를 그 앱에 넘김 |
+| `shortcuts.selection` | ○ | 선택한 내용 읽기와 바꿔 넣기. 시스템 클립보드는 그대로 둠 |
+| `shortcuts.apps` | ○ | 앞에 있는 앱과 실행 중인 앱의 이름 |
+| `shareIntake` | ○ | 공유 시트에서 받은 내용. 공간이 열리기 전에 온 것은 기다렸다가 보냄 |
+| `linkTitles` | ○ | 링크 제목 읽기. 아래 [링크 제목](#링크-제목) 참고 |
+| `updater` | ○ | 새 버전 확인과 설치 |
+| `languages` | | 시스템 언어. 원하는 순서대로 |
+
+`LifecyclePort`의 `resumed`와 `paused`는 **앱이 앞에 있는지**도 뜻합니다. 앞에 있으면 알림을 띄우지 않습니다. 창을 숨긴 채 절전에서 깨어나면 `resumed` 다음에 `paused`를 보내야 알림이 계속 옵니다.
+
+가짜 구현은 `@sharely/platform/fake`에 있고, 전부 조립한 예는 `apps/storybook/src/flows/demo-device.ts`입니다.
+
+## 안쪽 구조
+- `state/`: 화면 없는 상태. `client`를 구독하고 화면에 줄 값과 동작을 만듭니다. 단위 테스트는 여기에 있습니다.
+- `app/`, `home/`, `pairing/`, `timeline/`, `settings/`, `shortcuts/`: 표시. 상태의 값을 그리고 동작을 부릅니다.
+- `.tsx` 파일에서 `client`의 함수나 `WebSocket`, `fetch`, `crypto`, `indexedDB`를 쓰면 `biome.json`의 규칙이 실패시킵니다.
+- 항목 종류별 표시는 `timeline/`의 등록표에 한 줄씩 있습니다. 표에 없는 종류는 "업데이트가 필요한 항목"으로 나옵니다.
+- 목록은 화면 근처의 줄만 그립니다. 포커스가 있는 줄은 화면 밖이어도 남깁니다.
+
+## 링크 제목
+보내는 기기만 제목을 읽고, 받는 기기는 그 주소에 접속하지 않습니다. 설정에서 끌 수 있습니다. 어댑터는 쿠키 없이 페이지의 앞부분만 읽고, 내부 네트워크 주소는 이름을 푼 뒤와 이동한 뒤에도 거절해야 합니다. 한 번만 열 수 있는 링크는 제목을 읽는 것으로 소모될 수 있습니다.
+
+이미지 미리보기도 보내는 기기가 만듭니다. 가장 긴 변 160px의 WebP이며, WebP로 내보내지 못하는 Safari에서는 JPEG입니다. `data:` 주소로 표시하므로 CSP의 `img-src`에 `data:`가 필요합니다.
+
+## 확인 도구
+Storybook의 `Flows`가 가짜 서버에 실제 `client`를 붙여 모든 흐름을 테스트합니다. `apps/storybook`에서 실행합니다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `node scripts/walk-flows.mjs <폴더> [주소] [흐름]` | 실행 중인 Storybook에서 흐름을 끝까지 누르고 캡처. `thousand`는 1,000개 목록의 프레임 시간, `widths`는 375, 768, 1280px 한/영 |
+| `RELAY_KEY=<등록키> node scripts/walk-relay.mjs <폴더> [주소] [포트]` | 이 PC에서 켠 실제 중계 서버에 브라우저 두 개를 연결해 주고받기 |

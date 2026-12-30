@@ -54,6 +54,8 @@ await invitation.choose(pictures);  // 6자리일 때만. 맞는 그림이 없�
 const items = useSyncExternalStore(client.items.subscribe, client.items.get);
 ```
 
+`client.reconnect()`는 다음 시도를 기다리지 않고 바로 연결합니다. 오프라인 안내의 `다시 확인`이 씁니다.
+
 ### 보내고 받기
 ```ts
 await client.sendText("…", { targets: [deviceId], sourceApp: "Chrome" }); // 저장되면 항목 ID를 돌려줍니다

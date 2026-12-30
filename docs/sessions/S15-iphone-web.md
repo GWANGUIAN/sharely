@@ -57,6 +57,13 @@ Windows + iPhone · 브랜치 `feat/iphone-web`
 - 화면이 가려지면 타이머가 늦어지거나 멈춥니다. `visibilitychange`를 `resumed`로, `online` 이벤트를 `online`으로 넘깁니다.
 - `setShortcut`은 봉인 키만 켜고 끕니다. 전송 전용 토큰의 발급과 폐기는 `client`에 추가해야 합니다.
 
+## S10에서 넘어온 것
+- 화면은 `openApp(ports)`와 `<SharelyApp>`으로 그립니다. 구현할 어댑터 목록과 주의점은 [공용 화면](../architecture/features.md)에 있습니다.
+- 설치 전 안내(`InstallGuide`)와 앱 받기(`GetApp`)는 `LocaleProvider`로 감싸서 따로 그립니다.
+- 웹에서는 다른 사이트의 제목을 읽을 수 없으므로 `linkTitles`는 `null`입니다. `shortcuts`, `updater`도 `null`입니다.
+- 이미지 미리보기는 Safari에서 JPEG로 만듭니다. 실제 iPhone에서 HEIC 사진과 함께 확인합니다.
+- CSP의 `img-src`에 `data:`가 필요합니다.
+
 ## 작업
 1. 서버에서 Android 접속을 구분해 앱 코드 대신 APK 다운로드 화면만 응답. 정적 파일보다 Worker가 먼저 실행되도록 설정
 2. 캐시가 Android용과 아이폰용 응답을 섞지 않게 처리

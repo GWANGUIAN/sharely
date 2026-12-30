@@ -57,6 +57,13 @@ Windows + Galaxy S20+ · 브랜치 `feat/android-app`
 - `client`는 데이터베이스를 자기만 쓴다고 가정하고 상태를 메모리에 둡니다. 네이티브가 뒤에서 항목을 받으면 웹뷰의 `client`가 모르므로, 어느 쪽이 소유자인지와 넘겨주는 방법을 먼저 정합니다. 같은 기기가 두 번 연결하면 서버가 먼저 있던 쪽을 끊습니다(`replaced`).
 - `client`의 전송은 웹뷰가 살아 있을 때만 진행됩니다. 앱을 바꾸면 멈췄다가 `resumed`에서 이어집니다.
 
+## S10에서 넘어온 것
+- 화면은 `openApp(ports)`와 `<SharelyApp>`으로 그립니다. 구현할 어댑터 목록과 주의점은 [공용 화면](../architecture/features.md)에 있습니다.
+- `shortcuts`는 `null`, `shareIntake`와 `scanner`는 구현합니다. 카메라 화면은 `slots.viewfinder`에 넣습니다.
+- `backgroundClipboardWrite`가 켜져 있으면 받은 텍스트를 자동으로 복사하는 설정이 나옵니다.
+- 알림을 누르면 `NotificationPort.onOpen`에 항목 ID를 넘깁니다.
+- 모바일 데이터일 때 자동으로 받지 않는 기능은 없습니다. 지금은 크기로만 정합니다.
+
 ## 작업
 1. 공유 시트(텍스트, 파일 여러 개)와 텍스트 선택 메뉴. **앱 화면을 열지 않고** 작은 시트에서 기기를 고르고 전송
 2. 자주 보내는 기기를 공유 시트에 직접 표시
