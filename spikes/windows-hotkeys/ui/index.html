@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sharely Spike</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header id="bar">
+      <span id="title">Sharely Spike</span>
+      <div id="buttons">
+        <button type="button" id="minimize" aria-label="최소화"><svg aria-hidden="true" viewBox="0 0 10 10"><path d="M0 5h10" /></svg></button>
+        <button type="button" id="maximize" aria-label="최대화"><svg aria-hidden="true" viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z" /></svg></button>
+        <button type="button" id="close" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 10 10"><path d="M0 0l10 10M10 0L0 10" /></svg></button>
+      </div>
+    </header>
+    <main>
+      <p>다른 앱에서 글을 선택하고 <kbd id="copy-key"></kbd>, 붙여 넣을 곳에서 <kbd id="paste-key"></kbd>을 누르세요. 이 앱 안에만 저장되고 어디로도 보내지 않습니다.</p>
+      <label>함께 누를 키
+        <select id="modifiers">
+          <option value="ctrl,shift">Ctrl+Shift</option>
+          <option value="alt">Alt</option>
+          <option value="ctrl,alt">Ctrl+Alt</option>
+        </select>
+      </label>
+      <label>방식
+        <select id="mode">
+          <option value="register">RegisterHotKey</option>
+          <option value="hook">키보드 후크</option>
+        </select>
+      </label>
+      <label>양보할 앱(쉼표로 구분)
+        <input id="yield" placeholder="windowsterminal.exe, chrome.exe" />
+      </label>
+      <button type="button" id="apply">적용</button>
+      <p id="status" role="status"></p>
+      <ol id="log"></ol>
+    </main>
+  </body>
+</html>

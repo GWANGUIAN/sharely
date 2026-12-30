@@ -24,3 +24,5 @@
 
 ## 다시 검토할 조건
 S05에서 Tauri로 단축키, 상단바, 스냅 레이아웃 중 하나라도 품질을 맞출 수 없을 때 Electron과 비교합니다.
+
+**S05 결과:** 세 가지 모두 Tauri로 기준을 넘어 그대로 유지합니다. [측정 결과](../research/windows-hotkeys-result.md)

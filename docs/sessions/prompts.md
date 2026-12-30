@@ -311,6 +311,7 @@ Sharely S11 "Windows 앱" 세션을 진행해 줘.
 - docs/decisions/0004-desktop-hotkeys.md
 - docs/product/ux.md
 - docs/research/platform-feasibility.md
+- docs/research/windows-hotkeys-result.md
 
 목표: 단축키, 트레이, 자체 상단바를 갖춘 Windows 앱을 완성한다.
 
