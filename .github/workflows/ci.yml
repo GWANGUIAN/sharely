@@ -57,9 +57,13 @@ jobs:
         env:
           TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
 
-  # The part of the Windows app that only compiles on Windows, and its adapters against it.
-  windows:
-    runs-on: windows-latest
+  # The parts of the desktop app that only compile on one system, and its adapters against them.
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
