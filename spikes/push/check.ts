@@ -131,6 +131,8 @@ async function openWeb(relay: string): Promise<Receiver> {
     if (request.method === "POST") {
       const body = JSON.parse(await readText(request));
       if (path === "/arrived") arrivals.push(body);
+      if (path === "/opened") console.log(`page opened, permission: ${body.permission}`);
+      if (path === "/failed") console.log(`no subscription: ${body.reason}`);
       if (path === "/subscribe") {
         address = { kind: "web-push", endpoint: body.endpoint, ...body.keys };
       }
@@ -144,7 +146,7 @@ async function openWeb(relay: string): Promise<Receiver> {
     response.end(readFileSync(new URL(`web/${file}`, import.meta.url)));
   }).listen(WEB_PORT, "127.0.0.1");
   console.log(`open http://localhost:${WEB_PORT} and turn the notifications on`);
-  const found = await until(() => address, 5 * 60_000, "the subscription of the browser");
+  const found = await until(() => address, 60 * 60_000, "the subscription of the browser");
   return {
     address: found,
     close: () => Promise.resolve(),

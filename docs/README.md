@@ -12,7 +12,7 @@
 | 제품 | [방향과 범위](product/vision.md) · [UX 설계](product/ux.md) · [기기 연결](product/pairing.md) · [기기별 기능표](product/feature-matrix.md) |
 | 구조 | [전체 구조](architecture/overview.md) · [패키지](architecture/packages.md) · [디자인 시스템](architecture/design-system.md) · [프로토콜](architecture/protocol.md) · [보안](architecture/security.md) · [중계 서버](architecture/relay.md) · [클라이언트 SDK](architecture/client.md) · [공용 화면](architecture/features.md) · [코드 품질](architecture/code-quality.md) |
 | 결정 | [결정 기록](decisions/README.md) |
-| 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) · [Windows 단축키 측정](research/windows-hotkeys-result.md) · [Windows 앱 측정](research/windows-app-result.md) · [macOS 단축키 측정](research/macos-hotkeys-result.md) · [Android 클립보드 측정](research/mobile-result.md) · [아이폰 웹앱 측정](research/iphone-result.md) |
+| 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) · [Windows 단축키 측정](research/windows-hotkeys-result.md) · [Windows 앱 측정](research/windows-app-result.md) · [macOS 단축키 측정](research/macos-hotkeys-result.md) · [Android 클립보드 측정](research/mobile-result.md) · [아이폰 웹앱 측정](research/iphone-result.md) · [푸시 측정](research/push-result.md) |
 | 이미지 | [이미지 목록과 프롬프트](assets/image-prompts.md) |
 | 이전 앱 | [디자인 값과 교훈](reference/legacy-app.md) |
 | 진행 | [세션 문서](sessions/README.md) · [프롬프트 모음](sessions/prompts.md) · [직접 할 작업](manual-tasks.md) |
@@ -37,7 +37,7 @@
 | [S10 공용 화면](sessions/S10-features-ui.md) | 완료 | [#14](https://github.com/GWANGUIAN/sharely/pull/14), [#16 복구 코드](https://github.com/GWANGUIAN/sharely/pull/16) |
 | [S11 Windows 앱](sessions/S11-windows-app.md) | 완료 | [#18](https://github.com/GWANGUIAN/sharely/pull/18) |
 | [S12 macOS 앱](sessions/S12-macos-app.md) | 대기 | |
-| [S13 알림 서버](sessions/S13-push.md) | 대기 | |
+| [S13 알림 서버](sessions/S13-push.md) | 완료(iPhone 미검증) | @@PR@@ |
 | [S14 Android 앱](sessions/S14-android-app.md) | 대기 | |
 | [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 대기 | |
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 대기 | |

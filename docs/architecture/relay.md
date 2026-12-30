@@ -107,7 +107,7 @@ Cloudflare의 요청 제한은 접속 지점(데이터 센터)마다 따로 세�
 
 출처: [Workers 한도](https://developers.cloudflare.com/workers/platform/limits/), [Durable Objects 요금](https://developers.cloudflare.com/durable-objects/platform/pricing/), [R2 요금](https://developers.cloudflare.com/r2/pricing/). 한도를 넘으면 그날 요청이 실패합니다. 저장한 파일이 총량의 70%를 넘으면 `storage.nearly_full`을 기록하고, `pnpm admin usage`로도 볼 수 있습니다. R2 무료 용량은 **같은 계정의 다른 버킷과 함께** 씁니다.
 
-S08에서 잰 CPU 시간은 조각 업로드와 다운로드가 1~4ms, Durable Object가 0~6ms였습니다. Worker가 처음 깨어나는 요청 몇 개는 14~15ms로 10ms를 넘었지만 거부되지 않았습니다.
+S08에서 잰 CPU 시간은 조각 업로드와 다운로드가 1~4ms, Durable Object가 0~6ms였습니다. Worker가 처음 깨어나는 요청 몇 개는 14~15ms로 10ms를 넘었지만 거부되지 않았습니다. S13에서 잰 푸시 알람은 0~4ms였습니다.
 
 ## 보관하는 암호 관련 값
 | 값 | 이유 |
