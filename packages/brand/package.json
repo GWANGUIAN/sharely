@@ -7,7 +7,6 @@
     "./logo-mark-small.svg": "./logo-mark-small.svg",
     "./logo-paths": "./logo-paths.ts",
     "./icons/*": "./icons/*",
-    "./fonts.css": "./fonts.css",
     "./fonts/*": "./fonts/*"
   },
   "scripts": {

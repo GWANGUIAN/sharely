@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import zlib from "node:zlib";
-import { logoPaths } from "../logo-paths.ts";
+import { lockupPaths, logoPaths } from "../logo-paths.ts";
 import { build } from "./build.mjs";
 import { BRAND_DIR, ICNS_TYPES, ICONS_DIR, renderPixels } from "./lib.mjs";
 
@@ -216,6 +216,16 @@ function verify() {
   check(
     logo.includes(`d="${logoPaths.body}"`) && logo.includes(`d="${logoPaths.overlap}"`),
     "logo-paths.ts matches logo-mark.svg",
+  );
+  const lockup = read("logo-lockup.svg").toString();
+  const { viewBox, body, overlap, title, gradient } = lockupPaths;
+  check(
+    [
+      `viewBox="${viewBox}"`,
+      ...[body, overlap, title].map((d) => ` d="${d}"`),
+      `x1="${gradient.x1}" y1="${gradient.y1}" x2="${gradient.x2}" y2="${gradient.y2}"`,
+    ].every((part) => lockup.includes(part)),
+    "logo-paths.ts matches logo-lockup.svg",
   );
   return failed;
 }

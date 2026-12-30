@@ -3,11 +3,9 @@
 @theme static {
   --*: initial;
   --spacing: 4px;
-  --font-title: "KerisKedyuche", "IBM Plex Sans KR", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", "IBM Plex Sans KR", system-ui, sans-serif;
   --font-weight-normal: 400;
   --font-weight-semibold: 600;
-  --font-weight-bold: 700;
   --text-caption: 12px;
   --text-caption--line-height: 18px;
   --text-label: 14px;
@@ -72,6 +70,8 @@
   --color-warning-soft: #3a2d14;
   --color-coral-text: #f2a48f;
   --color-coral-soft: #3d241f;
+  --color-logo-title-from: #8fd3ff;
+  --color-logo-title-to: #39afff;
   --color-focus: #6bc4ff;
   --color-scrim: #05080cb8;
   --color-dot: #4aa9ff26;
@@ -127,6 +127,8 @@
   --color-warning-soft: #3a2d14;
   --color-coral-text: #f2a48f;
   --color-coral-soft: #3d241f;
+  --color-logo-title-from: #8fd3ff;
+  --color-logo-title-to: #39afff;
   --color-focus: #6bc4ff;
   --color-scrim: #05080cb8;
   --color-dot: #4aa9ff26;
@@ -178,6 +180,8 @@
   --color-warning-soft: #ffefcc;
   --color-coral-text: #9c3f27;
   --color-coral-soft: #fbe6df;
+  --color-logo-title-from: #39afff;
+  --color-logo-title-to: #1565c0;
   --color-focus: #0e5cad;
   --color-scrim: #0b1a2b73;
   --color-dot: #1976d229;

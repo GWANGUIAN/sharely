@@ -1,7 +1,6 @@
 /* The one stylesheet an app imports. Apps add `@source` for other packages that use classes. */
 @import "tailwindcss";
 @import "@sharely/tokens/theme.css";
-@import "@sharely/brand/fonts.css";
 @import "@fontsource/ibm-plex-sans/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-600.css";
 @import "@fontsource/ibm-plex-sans-kr/400.css";

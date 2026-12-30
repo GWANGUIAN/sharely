@@ -38,9 +38,7 @@ export function DialogContent({
             className,
           )}
         >
-          <Primitive.Title className="pr-10 font-bold font-title text-title">
-            {title}
-          </Primitive.Title>
+          <Primitive.Title className="pr-10 font-semibold text-title">{title}</Primitive.Title>
           {description && (
             <Primitive.Description className="mt-2 text-body text-muted">
               {description}

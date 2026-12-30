@@ -37,6 +37,9 @@ export interface SemanticColors {
   "warning-soft": string;
   "coral-text": string;
   "coral-soft": string;
+  /** Gradient of the product name in the logo, confirmed in S01. */
+  "logo-title-from": string;
+  "logo-title-to": string;
   focus: string;
   /** Behind dialogs. */
   scrim: string;
@@ -81,6 +84,8 @@ export const semanticColors: Record<ThemeName, SemanticColors> = {
     "warning-soft": amber[900],
     "coral-text": coral[300],
     "coral-soft": coral[900],
+    "logo-title-from": "#8FD3FF",
+    "logo-title-to": sky[400],
     focus: sky[300],
     scrim: "#05080CB8",
     dot: "#4AA9FF26",
@@ -107,6 +112,8 @@ export const semanticColors: Record<ThemeName, SemanticColors> = {
     "warning-soft": amber[100],
     "coral-text": coral[700],
     "coral-soft": coral[100],
+    "logo-title-from": sky[400],
+    "logo-title-to": "#1565C0",
     focus: sky[700],
     scrim: "#0B1A2B73",
     dot: "#1976D229",

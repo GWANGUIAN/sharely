@@ -1,11 +1,10 @@
 export const font = {
-  /** Titles only. */
-  title: '"KerisKedyuche", "IBM Plex Sans KR", system-ui, sans-serif',
+  /** Everything, titles included. The logo has its own lettering, drawn as a shape. */
   body: '"IBM Plex Sans", "IBM Plex Sans KR", system-ui, sans-serif',
 } as const;
 
-/** Only the weights that are bundled. Titles use `bold`, everything else `normal` or `semibold`. */
-export const fontWeight = { normal: "400", semibold: "600", bold: "700" } as const;
+/** Only the weights that are bundled. */
+export const fontWeight = { normal: "400", semibold: "600" } as const;
 
 /** Font size and line height. */
 export const text = {

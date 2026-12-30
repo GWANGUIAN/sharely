@@ -44,7 +44,7 @@ export const Brand = meta.story({
     const text = sampleText(globals);
     return (
       <Card tone="brand" className="max-w-110">
-        <h3 className="font-bold font-title text-title">{text.connectTitle}</h3>
+        <h3 className="font-semibold text-title">{text.connectTitle}</h3>
         <p className="mt-2 max-w-72 text-body text-on-brand-card-muted">{text.connectBody}</p>
         <Button variant="primary" className="mt-5">
           {text.addDevice}
