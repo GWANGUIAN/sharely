@@ -33,6 +33,10 @@ Windows · 브랜치 `feat/protocol-crypto`
 - 공용 tsconfig(`base.json`)에는 DOM과 Node 타입이 없어 전역 `crypto`의 타입도 없습니다. DOM 전체를 켜지 말고 WebCrypto에 필요한 타입만 넣는 방법을 정합니다.
 - `core`의 `Result`, `protocol`의 `checkVersion`, `crypto`의 `equalBytes`는 최소 예시입니다. 설계에 맞게 바꿔도 됩니다.
 
+## S04에서 넘어온 것
+- QR은 이미 연결된 기기만 보여 줍니다. 새 기기가 QR을 보여 주는 절차는 만들지 않아도 됩니다.
+- 복구 코드는 등록키와 같은 칸에 입력하므로 `SRCV-` 같은 구분할 수 있는 접두어가 필요합니다. 프로토타입의 형식 검사는 `packages/features/src/pairing/start-entry.ts`에 있습니다.
+
 ## 작업
 1. `core`: 항목, 기기, 공간, 받는 대상, 만료, 한도, 보호된 내용 정책
 2. `protocol`: 메시지 스키마, 버전 협상, 오류 코드, 64KB 기준

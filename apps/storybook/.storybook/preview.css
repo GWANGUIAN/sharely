@@ -1,1 +1,3 @@
 @import "@sharely/ui/styles.css";
+@source "../../../packages/features/src";
+@source "../src";
