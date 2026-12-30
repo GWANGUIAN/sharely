@@ -4,12 +4,14 @@ export { type ClockPort, systemClock } from "./clock.ts";
 export { createEmitter } from "./emitter.ts";
 export { createFakeClipboard, type FakeClipboard } from "./fake/clipboard.ts";
 export {
+  createFakeApps,
   createFakeFile,
   createFakeFiles,
   createFakeHotkeys,
   createFakeScanner,
   createFakeSelection,
   createFakeShareIntake,
+  type FakeApps,
   type FakeFile,
   type FakeFiles,
   type FakeHotkeys,
@@ -19,10 +21,13 @@ export {
 export { createFakeDatabase, createFakeSecureStore, type FakeDatabase } from "./fake/storage.ts";
 export {
   createFakeLifecycle,
+  createFakeLinkTitles,
   createFakeNotifications,
+  createFakeOpener,
   createFakeUpdater,
   type FakeLifecycle,
   type FakeNotifications,
+  type FakeOpener,
 } from "./fake/system.ts";
 export type * from "./input.ts";
 export {

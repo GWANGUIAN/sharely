@@ -5,8 +5,10 @@ import type {
   AvailableUpdate,
   LifecycleEvent,
   LifecyclePort,
+  LinkTitlePort,
   NotificationPermission,
   NotificationPort,
+  OpenerPort,
   UpdaterPort,
 } from "../system.ts";
 
@@ -50,6 +52,25 @@ export interface FakeLifecycle extends LifecyclePort {
 }
 
 export const createFakeLifecycle = (): FakeLifecycle => createEmitter<LifecycleEvent>();
+
+export interface FakeOpener extends OpenerPort {
+  /** Links and files, oldest first. */
+  readonly opened: readonly string[];
+}
+
+export function createFakeOpener(): FakeOpener {
+  const opened: string[] = [];
+  const open = async (target: string) => {
+    opened.push(target);
+    return ok(undefined);
+  };
+  return { opened, openLink: open, openFile: open };
+}
+
+/** Knows the titles of these addresses. */
+export const createFakeLinkTitles = (titles: Record<string, string> = {}): LinkTitlePort => ({
+  titleOf: async (url) => titles[url] ?? null,
+});
 
 export function createFakeUpdater(
   update: Result<AvailableUpdate | null, "unavailable"> = ok(null),

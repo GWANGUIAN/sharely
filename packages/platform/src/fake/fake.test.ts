@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createFakeClipboard } from "./clipboard.ts";
-import { createFakeFile, createFakeFiles, createFakeHotkeys } from "./input.ts";
+import { createFakeApps, createFakeFile, createFakeFiles, createFakeHotkeys } from "./input.ts";
 import { createFakeDatabase, createFakeSecureStore } from "./storage.ts";
 import { createFakeLifecycle, createFakeNotifications } from "./system.ts";
 
@@ -96,4 +96,30 @@ test("lifecycle: stops after unsubscribing", () => {
   stop();
   lifecycle.emit("offline");
   expect(events).toEqual(["resumed"]);
+});
+
+test("hotkeys: leaves the keys to an app that keeps its own", async () => {
+  const apps = createFakeApps();
+  const hotkeys = createFakeHotkeys([], apps);
+  let presses = 0;
+  await hotkeys.register("Alt+KeyC", () => {
+    presses += 1;
+  });
+  hotkeys.yieldTo(["Chrome"]);
+  apps.front = { name: "Chrome", isElevated: false };
+  expect(hotkeys.press("Alt+KeyC")).toBe(false);
+  apps.front = { name: "Notepad", isElevated: false };
+  expect(hotkeys.press("Alt+KeyC")).toBe(true);
+  expect(presses).toBe(1);
+});
+
+test("clipboard: tells about copies until nobody listens", async () => {
+  const clipboard = createFakeClipboard();
+  const heard: boolean[] = [];
+  const stop = clipboard.watch(({ isProtected }) => heard.push(isProtected));
+  clipboard.copy("one");
+  clipboard.copy("two", { isProtected: true });
+  stop();
+  clipboard.copy("three");
+  expect(heard).toEqual([false, true]);
 });

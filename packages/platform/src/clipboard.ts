@@ -1,4 +1,5 @@
 import type { Result } from "@sharely/core";
+import type { Unsubscribe } from "./input.ts";
 
 export type ClipboardContent =
   { kind: "text"; text: string } | { kind: "image"; mime: string; bytes: Uint8Array };
@@ -14,4 +15,9 @@ export type ClipboardError = "empty" | "denied" | "unsupported";
 export interface ClipboardPort {
   read(): Promise<Result<ClipboardSnapshot, ClipboardError>>;
   write(content: ClipboardContent): Promise<Result<void, ClipboardError>>;
+  /**
+   * Tells about copies in any app. May include what `write` put there. Never calls the listener
+   * where `autoShareOnCopy` is false.
+   */
+  watch(listener: (snapshot: ClipboardSnapshot) => void): Unsubscribe;
 }
