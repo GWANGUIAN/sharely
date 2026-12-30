@@ -33,6 +33,7 @@
 | 의존 규칙 | `scripts/check-dependencies.mjs`, `turbo boundaries` |
 | 번역 누락 | `en`의 타입이 `ko`의 모든 키를 요구하고, 테스트가 빈 문구를 찾음 |
 | `core`, `protocol`, `crypto`의 DOM, Node 사용 | `config-typescript/base.json`에 두 환경의 타입이 없어 타입 검사에서 실패 |
+| 대비, 색상 코드, 번들, 접근성 | [디자인 시스템의 자동 검사](design-system.md#자동-검사). Storybook 테스트에는 `playwright install chromium`이 필요 |
 | 비밀값 | gitleaks가 전체 커밋 기록을 검사. GitHub의 푸시 차단도 켜져 있음 |
 
 ## 성능 기준

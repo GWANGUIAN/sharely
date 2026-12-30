@@ -116,6 +116,7 @@ Sharely S04 "UX 프로토타입" 세션을 진행해 줘.
 
 먼저 CLAUDE.md와 docs/sessions/S04-ux-prototype.md를 읽고, 이어서 아래 문서를 읽어 줘.
 - docs/product/ux.md
+- docs/architecture/design-system.md
 - docs/product/pairing.md
 - docs/product/feature-matrix.md
 

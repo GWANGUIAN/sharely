@@ -9,7 +9,7 @@ apps/
   landing/     소개 페이지
   storybook/   디자인 시스템 문서와 UX 프로토타입
 packages/
-  tokens/      색, 글꼴, 간격, 모서리, 움직임 값
+  tokens/      색, 글꼴, 간격, 모서리, 움직임 값과 Tailwind 테마 CSS
   ui/          Radix 기반 컴포넌트. 제품 로직 없음
   brand/       로고, 아이콘, 삽화
   i18n/        ko, en 문구와 형식
@@ -54,6 +54,8 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 패키지는 빌드하지 않고 `src/index.ts`를 그대로 공개합니다. 앱의 번들러가 함께 변환합니다. 패키지는 `exports`에 적힌 진입점만 공개합니다.
 
 relay가 단축어용 봉인(암호화만)을 해야 한다면 `@sharely/crypto/seal`처럼 별도 진입점만 허용합니다.
+
+`ui`는 `@sharely/ui/styles.css`도 공개합니다. 사용 규칙은 [디자인 시스템](design-system.md)에 있습니다.
 
 ## 플랫폼 인터페이스
 OS마다 다른 기능은 `platform`에 약속만 두고 앱이 구현을 넣습니다.
