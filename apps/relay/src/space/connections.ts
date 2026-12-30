@@ -5,11 +5,14 @@ import { CLOSE } from "../config.ts";
 export type ConnectionState =
   | { step: "challenged"; challenge: string }
   | { step: "checking" }
-  | { step: "ready"; deviceId: string }
+  /** `heardAt` is the time of its last message, without the pings. */
+  | { step: "ready"; deviceId: string; heardAt: number }
   | { step: "closed" };
 
 const BURST = 300;
 const PER_SECOND = 20;
+/** Apps ping every 30 seconds and give up after 10 more. */
+const SILENT_MS = 45_000;
 
 /** The WebSockets of one space. */
 export class Connections {
@@ -47,6 +50,26 @@ export class Connections {
 
   online(): string[] {
     return [...new Set([...this.ready()].map(({ deviceId }) => deviceId))];
+  }
+
+  /** The object need not be awake for pings, but Cloudflare remembers the last one. */
+  heard(socket: WebSocket, deviceId: string, now: number) {
+    this.setState(socket, { step: "ready", deviceId, heardAt: now });
+  }
+
+  /**
+   * How long this device may still count as connected without another sign of life, or null when it
+   * is not. A phone that froze the app or lost its network can stay connected for many minutes.
+   */
+  trustedUntil(deviceId: string, now: number): number | null {
+    let heardAt = 0;
+    for (const { socket, deviceId: owner } of this.ready()) {
+      if (owner !== deviceId) continue;
+      const state = this.stateOf(socket);
+      const pingAt = this.#ctx.getWebSocketAutoResponseTimestamp(socket)?.getTime() ?? 0;
+      heardAt = Math.max(heardAt, pingAt, state.step === "ready" ? state.heardAt : 0);
+    }
+    return heardAt + SILENT_MS > now ? now + SILENT_MS : null;
   }
 
   send(socket: WebSocket, message: ServerMessage) {
