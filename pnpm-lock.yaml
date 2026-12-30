@@ -511,9 +511,15 @@ importers:
       '@sharely/crypto':
         specifier: workspace:*
         version: link:../crypto
+      '@sharely/platform':
+        specifier: workspace:*
+        version: link:../platform
       '@sharely/protocol':
         specifier: workspace:*
         version: link:../protocol
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@sharely/config-typescript':
         specifier: workspace:*
@@ -521,9 +527,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/tokens:
     devDependencies:

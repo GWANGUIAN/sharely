@@ -2,7 +2,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { sign } from "@sharely/crypto";
 import { authBytes, parseServerMessage } from "@sharely/protocol";
-import { RelayChannel, VirtualDevice } from "@sharely/testing";
+import { RelayChannel, unwrap, VirtualDevice } from "@sharely/testing";
 import { describe, expect, it, vi } from "vitest";
 import { createRegistrationKey, createRelay, createSpace, spaceOf } from "./kit.ts";
 
@@ -44,7 +44,8 @@ describe("registration keys", () => {
     const { transport } = createRelay();
     const roster = { body: "AAAA", signature: "A".repeat(86) };
     const body = JSON.stringify({ registrationKey: key, roster, envelopes: [] });
-    const { status } = await transport.request({ method: "POST", path: "/v1/spaces", body });
+    const request = { method: "POST", path: "/v1/spaces", body } as const;
+    const { status } = unwrap(await transport.request(request));
     expect(status).toBe(400);
     await expect(create(key)).resolves.toBeDefined();
   });
@@ -116,12 +117,13 @@ describe("logging in", () => {
   it("refuses a token for another space", async () => {
     const [device, other] = [await createSpace(), await createSpace()];
     const { transport } = device.relay;
-    const { status } = await transport.request({
+    const answer = await transport.request({
       method: "POST",
       path: `/v1/spaces/${other.spaceId}/blobs`,
       headers: { Authorization: `Bearer ${device.token}` },
       body: JSON.stringify({ blobId: crypto.randomUUID(), size: 1 }),
     });
+    const { status } = unwrap(answer);
     expect(status).toBe(401);
   });
 });
@@ -139,7 +141,8 @@ describe("requests", () => {
   it("refuses web pages of other sites and answers our own", async () => {
     const { transport } = createRelay();
     const status = async (Origin: string) =>
-      (await transport.request({ method: "GET", path: "/healthz", headers: { Origin } })).status;
+      unwrap(await transport.request({ method: "GET", path: "/healthz", headers: { Origin } }))
+        .status;
     expect(await status("https://example.com")).toBe(401);
     expect(await status("https://app.sharely.stream")).toBe(200);
     expect(await status("http://localhost:5173")).toBe(200);
@@ -149,13 +152,15 @@ describe("requests", () => {
   it("refuses a body that is too large", async () => {
     const { transport } = createRelay();
     const body = "x".repeat(600 * 1024);
-    const { status } = await transport.request({ method: "POST", path: "/v1/spaces", body });
+    const request = { method: "POST", path: "/v1/spaces", body } as const;
+    const { status } = unwrap(await transport.request(request));
     expect(status).toBe(400);
   });
 
   it("reports its health", async () => {
     const { transport } = createRelay();
-    expect((await transport.request({ method: "GET", path: "/healthz" })).status).toBe(200);
+    const answer = unwrap(await transport.request({ method: "GET", path: "/healthz" }));
+    expect(answer.status).toBe(200);
     expect(env.VERSION.id).toBeDefined();
   });
 });

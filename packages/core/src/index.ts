@@ -1,4 +1,5 @@
 export { DEVICE_KINDS, DEVICE_NAME_LENGTH, type Device, type DeviceKind } from "./device.ts";
+export { safeFileName } from "./file-name.ts";
 export { type ItemHeader, isExpired, isTarget, type Targets } from "./item.ts";
 export {
   CHUNK_BYTES,

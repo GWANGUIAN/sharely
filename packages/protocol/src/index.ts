@@ -49,6 +49,7 @@ export {
   type RecoverRequest,
   recoverRequest,
 } from "./http.ts";
+export { createId } from "./id.ts";
 export {
   type ClientMessage,
   encodeMessage,

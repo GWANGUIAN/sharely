@@ -41,13 +41,20 @@ export interface FileSource {
   name: string;
   mime: string;
   size: number;
-  read(offset: number, length: number): Promise<Result<Uint8Array, FileError>>;
+  /** Tells whether the file is still the one that was picked. Null when the system does not say. */
+  modifiedAt: number | null;
+  /** Opens the same file again after a restart. Null when the system does not allow that. */
+  ref: string | null;
+  read(offset: number, length: number): Promise<Result<Uint8Array<ArrayBuffer>, FileError>>;
 }
 
 export type FileError = "missing" | "denied" | "full";
 
 export interface FileSink {
-  write(offset: number, bytes: Uint8Array): Promise<Result<void, FileError>>;
+  /** Continues this file after a restart. Once finished, `open` reads it. */
+  readonly ref: string;
+  /** Parts come in any order. What was written must still be there after a restart. */
+  write(offset: number, bytes: Uint8Array<ArrayBuffer>): Promise<Result<void, FileError>>;
   /** Makes the finished file visible to the person. */
   finish(): Promise<Result<void, FileError>>;
   discard(): Promise<void>;
@@ -55,5 +62,10 @@ export interface FileSink {
 
 export interface FilePort {
   pick(): Promise<readonly FileSource[]>;
+  /** `missing` when the file was moved or deleted. */
+  open(ref: string): Promise<Result<FileSource, FileError>>;
+  /** Takes a free name when there is a file with this one. `name` comes from another device. */
   create(file: { name: string; mime: string; size: number }): Promise<Result<FileSink, FileError>>;
+  /** `missing` when the unfinished file is gone, or was finished already. */
+  resume(ref: string): Promise<Result<FileSink, FileError>>;
 }

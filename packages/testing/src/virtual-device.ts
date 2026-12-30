@@ -28,6 +28,7 @@ import {
   type VerifiedRoster,
   verifyRosterChange,
 } from "@sharely/crypto";
+import type { TransportPort, TransportRequest } from "@sharely/platform";
 import {
   authBytes,
   type Bytes,
@@ -46,15 +47,10 @@ import {
   type SyncEvent,
   type UnknownContent,
 } from "@sharely/protocol";
-import {
-  RelayChannel,
-  RelayError,
-  type RelayRequest,
-  type RelayTransport,
-} from "./relay-transport.ts";
+import { RelayChannel, RelayError } from "./relay-channel.ts";
 
 export interface RelayAddress {
-  transport: RelayTransport;
+  transport: TransportPort;
   /** What devices sign to log in to this relay and no other. */
   audience: string;
 }
@@ -67,22 +63,22 @@ export function unwrap<Value>(result: Result<Value, unknown>): Value {
 }
 
 export async function requestJson<Body>(
-  transport: RelayTransport,
-  request: RelayRequest,
+  transport: TransportPort,
+  request: TransportRequest,
   schema: Parameters<typeof parseBody<Body>>[0],
 ): Promise<Body> {
   return unwrap(parseBody(schema, await requestText(transport, request)));
 }
 
 export async function requestText(
-  transport: RelayTransport,
-  request: RelayRequest,
+  transport: TransportPort,
+  request: TransportRequest,
 ): Promise<string> {
   return fromUtf8(await requestBytes(transport, request)) ?? "";
 }
 
-async function requestBytes(transport: RelayTransport, request: RelayRequest): Promise<Bytes> {
-  const { status, body } = await transport.request(request);
+async function requestBytes(transport: TransportPort, request: TransportRequest): Promise<Bytes> {
+  const { status, body } = unwrap(await transport.request(request));
   if (status < 300) return body;
   const { code } = JSON.parse(fromUtf8(body) ?? "{}");
   throw new RelayError(protocolError(code));
@@ -320,19 +316,23 @@ export class VirtualDevice {
 
   // HTTP
 
-  #signed(method: RelayRequest["method"], path: string, body?: string | Bytes): RelayRequest {
+  #signed(
+    method: TransportRequest["method"],
+    path: string,
+    body?: string | Bytes,
+  ): TransportRequest {
     const headers = { Authorization: `Bearer ${this.token}` };
     return body === undefined ? { method, path, headers } : { method, path, headers, body };
   }
 
   /** `path` continues the address of the space. */
-  request(method: RelayRequest["method"], path: string, body?: string | Bytes): Promise<Bytes> {
+  request(method: TransportRequest["method"], path: string, body?: string | Bytes): Promise<Bytes> {
     const full = `/v1/spaces/${this.spaceId}${path}`;
     return requestBytes(this.relay.transport, this.#signed(method, full, body));
   }
 
   requestJson<Body>(
-    method: RelayRequest["method"],
+    method: TransportRequest["method"],
     path: string,
     schema: Parameters<typeof parseBody<Body>>[0],
     body?: string,

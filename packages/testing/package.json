@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts/index.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -12,11 +13,12 @@
   "dependencies": {
     "@sharely/core": "workspace:*",
     "@sharely/crypto": "workspace:*",
-    "@sharely/protocol": "workspace:*"
+    "@sharely/platform": "workspace:*",
+    "@sharely/protocol": "workspace:*",
+    "vitest": "catalog:"
   },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

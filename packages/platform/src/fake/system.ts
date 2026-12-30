@@ -1,4 +1,5 @@
 import { err, ok, type Result } from "@sharely/core";
+import { createEmitter } from "../emitter.ts";
 import type {
   AppNotification,
   AvailableUpdate,
@@ -8,7 +9,6 @@ import type {
   NotificationPort,
   UpdaterPort,
 } from "../system.ts";
-import { createEmitter } from "./emitter.ts";
 
 export interface FakeNotifications extends NotificationPort {
   readonly visible: ReadonlyMap<string, AppNotification>;

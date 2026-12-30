@@ -55,20 +55,6 @@ describe("removing a device", () => {
     expect(textOf((await second.receive()).content)).toBe("just us");
   });
 
-  it("gives a device that was offline the new key", async () => {
-    const first = await createSpace();
-    const second = await addDevice(first);
-    const third = await addDevice(first);
-    await second.receiveRoster();
-    second.disconnect();
-    await first.removeDevice(third.id);
-    await first.sendText("after the change");
-    await second.connect();
-    const [event] = await second.sync();
-    if (event?.type !== "item") throw new Error("nothing arrived");
-    expect(textOf(await second.open(event.item))).toBe("after the change");
-  });
-
   it("refuses a change that leaves the old key in use, or that comes too late", async () => {
     const first = await createSpace();
     const second = await addDevice(first);

@@ -1,12 +1,12 @@
 import { CHUNK_BYTES } from "@sharely/core";
 import { sealForInbox } from "@sharely/crypto/seal";
-import type { InboxTokenResponse } from "@sharely/protocol";
+import { createId, type InboxTokenResponse } from "@sharely/protocol";
 import { INBOX_TOKENS } from "../config.ts";
 import { fail, type Outcome } from "../outcome.ts";
 import { randomToken, sha256 } from "../security/hash.ts";
 import type { SpaceContext } from "./context.ts";
 import type { SpaceFiles } from "./files.ts";
-import { inboxFileName, newId, readUpTo } from "./inbox-content.ts";
+import { inboxFileName, readUpTo } from "./inbox-content.ts";
 import type { SpaceItems } from "./items.ts";
 
 const SEALED_ERRORS = {
@@ -34,7 +34,7 @@ export class SpaceInbox {
     const hash = await sha256(secret);
     if (store.current().roster.inbox === null) return fail("INBOX_OFF");
     if (store.inboxTokens().length >= INBOX_TOKENS) return fail("QUOTA_EXCEEDED");
-    const tokenId = newId(now());
+    const tokenId = createId(now());
     store.addInboxToken({ tokenId, hash, createdBy, createdAt: now() });
     return { ok: true, value: { tokenId, token: `${spaceId}.${secret}` } };
   }
@@ -60,8 +60,8 @@ export class SpaceInbox {
       {
         spaceId,
         inboxKey: inbox.publicKey,
-        itemId: newId(createdAt),
-        blobId: newId(createdAt),
+        itemId: createId(createdAt),
+        blobId: createId(createdAt),
         createdAt,
         limits,
       },
