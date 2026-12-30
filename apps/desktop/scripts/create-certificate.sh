@@ -36,10 +36,12 @@ REQUEST
 # The openssl of the system: the files of newer versions cannot be opened by the keychain.
 openssl=/usr/bin/openssl
 "$openssl" rand -hex 24 > "$work/password.txt"
+# With one file for both, openssl wants the second password on its second line.
+cp "$work/password.txt" "$work/key-password.txt"
 "$openssl" req -x509 -newkey rsa:3072 -sha256 -days 10950 -config "$work/request.cnf" \
   -keyout "$work/key.pem" -out "$work/certificate.pem" -passout "file:$work/password.txt" 2>/dev/null
 "$openssl" pkcs12 -export -name "$name" -inkey "$work/key.pem" -in "$work/certificate.pem" \
-  -passin "file:$work/password.txt" -out "$work/sharely-signing.p12" \
+  -passin "file:$work/key-password.txt" -out "$work/sharely-signing.p12" \
   -passout "file:$work/password.txt"
 
 mkdir "$folder"
