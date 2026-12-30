@@ -51,7 +51,7 @@ for (const [i, theme] of ['dark', 'light'].entries()) {
   y += 205;
   const fg = uri('svg+xml', read(dark ? 'android-foreground.svg' : 'android-monochrome.svg'));
   // Circle mask of 72dp out of 108dp, plus the 66dp safe zone.
-  out += `<circle cx="${x0 + 97}" cy="${y + 95}" r="85" fill="${dark ? '#0B0F14' : '#d6e6f8'}"/>${image(fg, x0 + 97 - 127.5, y + 95 - 127.5, 255)}<circle cx="${x0 + 97}" cy="${y + 95}" r="77.9" fill="none" stroke="#f55"/>`;
+  out += `<circle cx="${x0 + 97}" cy="${y + 95}" r="85" fill="${dark ? '#FFFFFF' : '#d6e6f8'}"/>${image(fg, x0 + 97 - 127.5, y + 95 - 127.5, 255)}<circle cx="${x0 + 97}" cy="${y + 95}" r="77.9" fill="none" stroke="#f55"/>`;
   out += image(uri('svg+xml', read(dark ? 'logo-lockup-on-dark.svg' : 'logo-lockup.svg')), x0 + 215, y + 40, 480, 120);
 }
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${out}</svg>`;

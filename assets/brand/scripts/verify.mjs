@@ -117,7 +117,7 @@ function verify() {
   for (const [name, size] of Object.entries(pngs)) {
     const p = readPng(read(name));
     check(p.width === size && p.height === size, `${name} ${p.width}x${p.height}`);
-    if (/apple|pwa/.test(name)) {
+    if (/app-icon|apple|pwa/.test(name)) {
       const top = (10 * size + size / 2) * 4;
       check(p.data.readUInt32BE(top) === 0xffffffff, `${name} has a white background`);
     }
@@ -133,6 +133,10 @@ function verify() {
   for (const [name, sizes] of Object.entries(icos)) {
     const found = readIco(read(name)).map((e) => e.width);
     check([...found].sort((x, y) => x - y).join() === sizes.join(), `${name} layers ${found.join(', ')}`);
+  }
+  for (const e of readIco(read('app-icon.ico'))) {
+    const top = (e.width / 2) * 4; // middle of the first row
+    check(e.data.readUInt32BE(top) === 0xffffffff, `app-icon.ico ${e.width}px has a white background`);
   }
   check(readIco(read('app-icon.ico'))[0].width === 32, 'app-icon.ico starts with the 32px layer');
   const icns = read('app-icon.icns');

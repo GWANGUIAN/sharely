@@ -8,8 +8,7 @@ import {
   BRAND_DIR, ICONS_DIR, MARK_WIDTH, MARK_HEIGHT, readMark, placeMark, renderPixels, encodePng, encodeIco, encodeIcns,
 } from './lib.mjs';
 
-const BACKGROUND = '#0B0F14';
-const WEB_BACKGROUND = '#FFFFFF'; // web app icons, including the iPhone Home Screen
+const BACKGROUND = '#FFFFFF';
 const TITLE_ON_LIGHT = ['#39AFFF', '#1565C0'];
 const TITLE_ON_DARK = ['#8FD3FF', '#39AFFF'];
 const COLORS = {
@@ -43,9 +42,9 @@ function monoMark(mark, size, height, color) {
   return `<path fill="${color}" fill-rule="evenodd" d="${p.body}${p.overlap}"/><path fill="${color}" fill-opacity="${OVERLAP_ALPHA}" d="${p.overlap}"/>`;
 }
 
-function appIcon(size, background = BACKGROUND) {
+function appIcon(size) {
   const height = snap(size, size < 32 ? 0.8 : 0.66);
-  return svg(size, `<rect width="${size}" height="${size}" rx="${size * 0.225}" fill="${background}"/>${colorMark(markFor(size), size, height)}`);
+  return svg(size, `<rect width="${size}" height="${size}" rx="${size * 0.225}" fill="${BACKGROUND}"/>${colorMark(markFor(size), size, height)}`);
 }
 
 /** macOS grid: 824px plate inside a 1024px canvas. */
@@ -57,7 +56,7 @@ function macIcon(size) {
 }
 
 const fullBleed = (size, fraction) =>
-  svg(size, `<rect width="${size}" height="${size}" fill="${WEB_BACKGROUND}"/>${colorMark(large, size, snap(size, fraction))}`);
+  svg(size, `<rect width="${size}" height="${size}" fill="${BACKGROUND}"/>${colorMark(large, size, snap(size, fraction))}`);
 
 /** Adds a status sign and clears a gap around it so it stays readable. */
 function withStatus(size, inner, status, color) {
@@ -136,12 +135,12 @@ export function build() {
 
   files.set('app-icon.png', png(appIcon(1024), 1024));
   // Tauri recommends the 32px layer first.
-  files.set('app-icon.ico', ico([32, 16, 20, 24, 40, 48, 64, 256], (s) => appIcon(s)));
+  files.set('app-icon.ico', ico([32, 16, 20, 24, 40, 48, 64, 256], appIcon));
   files.set('app-icon.icns', encodeIcns((s) => renderPixels(macIcon(s), s)));
   files.set('favicon.ico', ico([16, 32, 48], (s) => svg(s, colorMark(markFor(s), s, s))));
   files.set('apple-touch-icon.png', png(fullBleed(180, 0.62), 180, { opaque: true }));
-  files.set('pwa-192.png', png(appIcon(192, WEB_BACKGROUND), 192));
-  files.set('pwa-512.png', png(appIcon(512, WEB_BACKGROUND), 512));
+  files.set('pwa-192.png', png(appIcon(192), 192));
+  files.set('pwa-512.png', png(appIcon(512), 512));
   files.set('pwa-maskable-512.png', png(fullBleed(512, 0.56), 512, { opaque: true }));
 
   for (const status of ['normal', 'paused', 'offline']) {
