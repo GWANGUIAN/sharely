@@ -9,8 +9,8 @@
 Windows + iPhone · 브랜치 `feat/iphone-web`
 
 ## 선행 조건
-- S06, S10, S13 병합
-- [M-07 iPhone](../manual-tasks.md#m-07-테스트용-iphone)
+- [S06b](S06b-spike-iphone.md), S10, S13 병합
+- [M-07 iPhone](../manual-tasks.md#m-07-테스트용-iphone). 없으면 시작하지 않습니다.
 
 ## 먼저 읽을 문서
 - [decisions/0006-iphone-web.md](../decisions/0006-iphone-web.md)
@@ -27,6 +27,16 @@ Windows + iPhone · 브랜치 `feat/iphone-web`
 **제외**
 
 - App Store 앱
+
+## S06에서 넘어온 것
+iPhone이 없어 확인하지 못했습니다. 만들기 전에 실제 iPhone에서 먼저 확인합니다. S06b에서 확인된 것은 건너뜁니다.
+
+- 홈 화면에 설치한 웹앱과 Safari의 저장 공간이 나뉘는지
+- 카메라 앱으로 찍은 QR이 어디서 열리는지, 웹앱 안 카메라가 동작하는지
+- 클립보드 읽기와 쓰기에 뜨는 시스템 확인
+- Web Push 수신과 눌렀을 때 이동(잠금 화면 포함)
+- 단축어를 공유 시트에 추가하는 과정(S06b에서 채택한 경우)
+- 길게 누르기와 문자 인증 코드 자동 완성
 
 ## 작업
 1. 서버에서 Android 접속을 구분해 앱 코드 대신 APK 다운로드 화면만 응답. 정적 파일보다 Worker가 먼저 실행되도록 설정

@@ -1,6 +1,6 @@
 # S07. 프로토콜, 암호화, 코어
 
-[← S06](S06-spike-mobile.md) · [세션 목록](README.md) · [S08 →](S08-relay.md)
+[← S06b](S06b-spike-iphone.md) · [세션 목록](README.md) · [S08 →](S08-relay.md)
 
 ## 목표
 모든 앱과 서버가 공유할 데이터 형식과 암호화를 순수 TypeScript로 확정한다.
@@ -10,7 +10,7 @@ Windows · 브랜치 `feat/protocol-crypto`
 
 ## 선행 조건
 - S02 병합
-- S06의 단축어 결론(없으면 확장 지점만 남김)
+- 단축어 결론은 [S06b](S06b-spike-iphone.md)로 미뤄졌습니다. 끝나지 않았으면 봉인 규격은 만들지 말고 확장 지점만 남깁니다.
 
 ## 먼저 읽을 문서
 - [architecture/protocol.md](../architecture/protocol.md)
@@ -36,6 +36,9 @@ Windows · 브랜치 `feat/protocol-crypto`
 ## S04에서 넘어온 것
 - QR은 이미 연결된 기기만 보여 줍니다. 새 기기가 QR을 보여 주는 절차는 만들지 않아도 됩니다.
 - 복구 코드는 등록키와 같은 칸에 입력하므로 `SRCV-` 같은 구분할 수 있는 접두어가 필요합니다. 프로토타입의 형식 검사는 `packages/features/src/pairing/start-entry.ts`에 있습니다.
+
+## S06에서 넘어온 것
+- Android는 자기가 클립보드에 쓴 내용도 새 복사로 감지합니다. 받은 항목을 다시 보내지 않도록 `core`의 보호된 내용 정책 옆에 반복 전송을 막는 규칙을 둡니다.
 
 ## 작업
 1. `core`: 항목, 기기, 공간, 받는 대상, 만료, 한도, 보호된 내용 정책
