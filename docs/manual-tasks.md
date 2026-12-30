@@ -1,0 +1,240 @@
+# 직접 할 작업
+
+로그인, 결제, 비밀값 입력처럼 사용자가 관여해야 하는 작업입니다. 대부분은 Claude에게 "M-05 진행해 줘"라고 하면 화면 이동과 설정까지 진행하고, 필요한 순간에 넘겨받습니다.
+
+## 역할 구분
+| Claude | 사용자 |
+|---|---|
+| 페이지 열기, 메뉴 이동, 설정값 채우기 | 로그인, 2단계 인증 |
+| 만들기/등록 버튼을 누르기 전에 내용 확인 요청 | 확인 답변 |
+| 파이프라인과 설정 파일 작성, 결과 확인 | **비밀번호, 토큰, 키 값 입력** |
+| | 결제 정보 입력과 약관 동의 |
+
+**비밀값은 대화창에 붙여 넣지 마세요.** 아래 명령을 실행하면 나오는 입력창에 직접 붙여 넣습니다. 화면에 값이 보이지 않고 명령 기록에도 남지 않습니다.
+
+```powershell
+gh secret set 이름 --env production
+```
+
+**브라우저:** Cloudflare 대시보드는 내장 브라우저에서 오류가 나므로 **사용자의 Chrome**(Claude 확장 프로그램 연결)에서 진행합니다. Firebase는 내장 브라우저로 진행합니다. 가능한 작업은 대시보드보다 CLI를 먼저 씁니다.
+
+메뉴 이름은 2026-12-30 공식 문서 기준이며 바뀔 수 있습니다.
+
+## 일정
+| ID | 작업 | 필요한 시점 | 상태 |
+|---|---|---|---|
+| [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☐ |
+| [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ |
+| [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☐ |
+| [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☐ |
+| [M-05](#m-05-r2-켜기) | R2 켜기 | S08 전 | ☐ |
+| [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☐ |
+| [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S06, S15 전 | ☐ |
+| [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☐ |
+| [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ |
+| [M-10](#m-10-android-배포-서명키) | Android 배포 서명키 | S14 전 | ☐ |
+| [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
+| [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
+| [M-13](#m-13-업데이트-서명키) | 업데이트 서명키 | S16 전 | ☐ |
+| [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ |
+| [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☐ |
+| [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
+
+---
+
+## M-01 커밋 이메일 설정
+GitHub 계정에 "개인 이메일이 든 푸시 차단"이 켜져 있어 개인 이메일로 만든 커밋은 푸시가 거부됩니다. 이 저장소에서만 noreply 주소를 쓰도록 설정합니다.
+
+```powershell
+git config --local user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
+```
+
+**확인:** `git config user.email` 결과가 `@users.noreply.github.com`으로 끝나면 됩니다. MacBook에서도 한 번 실행합니다.
+
+## M-02 Windows 개발 도구
+2026-12-30 확인 결과: Node 24와 pnpm 있음, Android Studio와 SDK 있음, Visual Studio 2022 폴더 있음, **Rust 없음**, `wrangler`는 전역 설치 없음(S02에서 프로젝트에 설치), Java는 PATH에 없음(Android Studio에 포함된 것을 사용).
+
+1. Rust 설치([안내](https://v2.tauri.app/start/prerequisites/)):
+```powershell
+winget install --id Rustlang.Rustup
+```
+2. Visual Studio Installer에서 **C++를 사용한 데스크톱 개발**이 선택되어 있는지 확인합니다.
+3. Android Studio를 업데이트합니다. Capacitor 9는 **2026.1.4 이상**과 Node 24 이상을 요구합니다.
+
+**확인:** 새 터미널에서 `rustc --version`이 나오면 됩니다. Claude가 설치를 대신하려면 먼저 허락을 구합니다.
+
+## M-03 이미지 생성
+[이미지 문서](assets/image-prompts.md)의 `A-01`부터 순서대로 만들고 `assets/brand/generated/`에 저장합니다. 로고와 아이콘(B-*)은 생성하지 않습니다. 연결된 이미지 도구가 있으면 Claude에게 맡길 수 있습니다.
+
+## M-04 Cloudflare CLI 확인
+이 PC에는 `default`와 `kano` 두 프로필이 있습니다. Sharely는 **`default`만** 씁니다.
+
+```powershell
+pnpm exec wrangler auth list
+```
+```powershell
+pnpm exec wrangler whoami
+```
+
+`sharely.stream`이 있는 계정이 나오면 됩니다. 이 폴더가 `kano`에 묶여 있거나 다른 계정이 나오면 Claude에게 알려 주세요. (S02 이후 실행할 수 있습니다.)
+
+## M-05 R2 켜기
+**사용자가 직접** 합니다. 무료 사용량이 포함되어 있지만 구독 결제 화면을 거칩니다.
+
+1. [R2 페이지](https://dash.cloudflare.com/?to=/:account/r2/overview)를 엽니다. 메뉴는 Storage & databases → R2 → Overview입니다.
+2. 안내에 따라 구독 추가를 마칩니다.
+
+무료 범위는 월 저장 10GB, 쓰기 100만, 읽기 1,000만이고 넘으면 요금이 청구됩니다. 서버에서 총량을 8GB로 제한할 예정입니다. 대시보드에서 사용량 알림도 켜 두는 것을 권합니다.
+
+**확인:** R2 페이지에 버킷 만들기 버튼이 보입니다. 버킷은 Claude가 CLI로 만듭니다.
+
+## M-06 Cloudflare API 토큰
+GitHub Actions가 배포할 때 씁니다.
+
+1. [API 토큰 페이지](https://dash.cloudflare.com/?to=/:account/api-tokens)를 엽니다.
+2. **Create Token** → 템플릿 **Edit Cloudflare Workers**를 고릅니다.
+3. 이름은 `sharely-github-actions`, 계정은 해당 계정 하나, 영역은 `sharely.stream` 하나로 제한합니다.
+4. S08에서 정한 권한 목록과 비교해 필요한 것(D1 등)만 더하고 쓰지 않는 것은 뺍니다.
+5. 요약을 확인하고 만듭니다. **값은 한 번만 보입니다.**
+6. 터미널에서 실행하고 값을 붙여 넣습니다.
+```powershell
+gh secret set CLOUDFLARE_API_TOKEN --env production
+```
+7. 계정 ID도 등록합니다. 대시보드에서 `Ctrl+K` → `Copy account ID`로 복사할 수 있습니다.
+```powershell
+gh secret set CLOUDFLARE_ACCOUNT_ID --env production
+```
+
+1~4는 Claude가 진행하고, 5에서 확인을 받은 뒤, 값 복사와 6~7은 사용자가 합니다. 먼저 [M-15](#m-15-github-환경과-보호-규칙)의 `production` 환경이 있어야 합니다.
+
+**도메인 연결:** 별도 작업이 없습니다. 배포 설정에 적으면 DNS와 인증서가 자동으로 만들어집니다. 단, `sharely.stream`, `app`, `relay`에 기존 CNAME 레코드가 있으면 실패하므로 S08에서 먼저 확인합니다.
+
+**확인:** Actions의 배포 작업이 성공합니다.
+
+## M-07 테스트용 iPhone
+S06과 S15에 iOS 16.4 이상인 실제 iPhone이 필요합니다. 홈 화면 설치, 알림, 카메라, 단축어는 실제 기기에서 확인해야 합니다. 직접 가진 기기가 없으면 지인에게 30분 정도 빌릴 일정을 잡아 주세요. 없으면 해당 항목은 "미검증"으로 남기고 진행합니다.
+
+## M-08 Android 폰 연결
+S20+는 2026-12-30에 연결된 것을 확인했습니다. 다시 연결할 때:
+
+1. 설정 → 개발자 옵션 → **USB 디버깅** 켜기
+2. 케이블 연결 → 폰에서 **USB 디버깅 허용**
+```powershell
+adb devices
+```
+
+**확인:** 기기 옆에 `device`가 나옵니다. `unauthorized`면 폰 화면의 허용 창을 확인합니다. 테스트 중에는 화면에 개인 알림이 보이지 않게 방해 금지를 켜 두면 좋습니다.
+
+## M-09 Firebase와 FCM
+1. [Firebase 콘솔](https://console.firebase.google.com/)에 로그인합니다.
+2. 프로젝트를 만듭니다. 이름은 `Sharely`, Google Analytics는 **끕니다**.
+3. Android 앱 추가 → 패키지 이름 `app.sharely.android`, 별칭 `Sharely Android`. 패키지 이름은 나중에 바꿀 수 없습니다.
+4. `google-services.json`을 받아 `apps/android/android/app/`에 둡니다. 커밋되지 않도록 제외되어 있습니다.
+5. [서비스 계정 페이지](https://console.firebase.google.com/project/_/settings/serviceaccounts/adminsdk) → **Generate New Private Key** → **Generate Key**. 받은 JSON은 이 프로젝트의 관리 권한이 있으므로 저장소 밖에 둡니다.
+6. relay에 등록합니다. 파일 위치는 실제 경로로 바꿉니다.
+```powershell
+Get-Content "$HOME\.sharely\fcm-service-account.json" -Raw | pnpm --filter @sharely/relay exec wrangler secret put FCM_SERVICE_ACCOUNT
+```
+7. CI용으로 `google-services.json`도 등록합니다.
+```powershell
+Get-Content apps\android\android\app\google-services.json -Raw | gh secret set GOOGLE_SERVICES_JSON --env production
+```
+8. 등록이 끝나면 5번 JSON을 비밀번호 관리자에 보관하고 폴더에서는 지웁니다.
+
+2~4는 Claude가 진행합니다. 5의 키 생성과 6은 사용자가 합니다.
+
+**확인:** S13에서 테스트 푸시가 폰에 도착합니다.
+
+## M-10 Android 배포 서명키
+**이 키를 잃으면 기존 사용자에게 업데이트를 줄 수 없습니다.** 반드시 두 곳 이상에 백업하세요.
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.sharely"
+```
+```powershell
+& "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$HOME\.sharely\sharely-release.jks" -alias sharely -keyalg RSA -keysize 4096 -validity 10000
+```
+
+비밀번호는 입력창에 직접 넣습니다. 이름과 조직 정보는 앱 서명에 공개로 남으므로 개인 정보 대신 `Sharely`를 씁니다.
+
+GitHub의 `production` 환경에 등록합니다.
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.sharely\sharely-release.jks")) | gh secret set ANDROID_KEYSTORE_BASE64 --env production
+```
+```powershell
+gh secret set ANDROID_KEYSTORE_PASSWORD --env production
+```
+```powershell
+gh secret set ANDROID_KEY_ALIAS --env production
+```
+```powershell
+gh secret set ANDROID_KEY_PASSWORD --env production
+```
+
+**기존 앱 사용자:** 예전 APK는 디버그 키로 서명되어 새 앱을 덮어 설치할 수 없습니다. 기존 앱을 먼저 삭제해야 합니다.
+
+**확인:** 키 파일과 비밀번호가 비밀번호 관리자와 별도 저장 장치에 있습니다.
+
+## M-11 구글 Android 개발자 등록
+2027년부터 직접 설치하는 APK에도 개발자 확인이 확대될 예정입니다. 미리 등록해 두면 지인이 복잡한 설치 절차를 거치지 않아도 됩니다.
+
+1. [안내 페이지](https://developer.android.com/developer-verification/guides)에서 Android Developer Console 가입으로 이동합니다.
+2. **Limited distribution**(무료, 최대 50대, 신분증 없음)을 고릅니다. 받는 사람은 초대를 수락해야 합니다.
+3. 패키지 `app.sharely.android`를 등록하고, [M-10](#m-10-android-배포-서명키) 키로 서명한 APK를 올려 소유를 증명합니다. APK는 S14에서 만듭니다.
+
+가입과 약관 동의는 사용자가, APK 준비와 화면 안내는 Claude가 합니다. 50대가 넘을 것 같으면 $25 전체 배포 계정으로 올릴 수 있지만 반대로는 내려갈 수 없습니다.
+
+**확인:** 콘솔에 패키지가 등록됨으로 표시됩니다. 한국 적용 날짜도 이때 다시 확인합니다.
+
+## M-12 맥북 준비
+S12는 맥북에서 Claude Code를 열어 진행합니다.
+
+```bash
+xcode-select --install
+```
+```bash
+curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh
+```
+1. [Node.js](https://nodejs.org/) 24 이상을 설치합니다.
+2. `gh auth login` 후 저장소를 받고 [M-01](#m-01-커밋-이메일-설정)을 실행합니다.
+3. S12 중 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 Sharely를 켭니다. 이 권한은 사용자가 직접 켭니다.
+4. 예전 Sharely가 설치되어 있으면 먼저 제거합니다.
+
+**유료 Apple 계정은 쓰지 않습니다.** 나중에 가입하면 추가할 값: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_API_ISSUER`, `APPLE_API_KEY`와 키 파일. [Tauri 안내](https://v2.tauri.app/distribute/sign/macos/)
+
+## M-13 업데이트 서명키
+PC 앱의 자동 업데이트가 진짜인지 확인하는 키입니다. **잃으면 설치된 앱을 자동으로 업데이트할 수 없습니다.**
+
+```powershell
+pnpm --filter @sharely/desktop tauri signer generate -w "$HOME\.sharely\updater.key"
+```
+```powershell
+Get-Content "$HOME\.sharely\updater.key" -Raw | gh secret set TAURI_SIGNING_PRIVATE_KEY --env production
+```
+```powershell
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env production
+```
+
+공개키(`updater.key.pub`)는 비밀이 아니며 Claude가 앱 설정에 넣습니다. 개인키와 비밀번호는 M-10과 같은 방식으로 백업합니다.
+
+## M-14 Web Push 키와 서버 비밀값
+외부 가입이 필요 없습니다. S08과 S13에서 Claude가 값을 **화면에 출력하지 않고** 만들어 등록하는 스크립트를 준비하고, 사용자가 실행합니다.
+
+| 이름 | 용도 | 시점 |
+|---|---|---|
+| `REGISTRATION_KEY_PEPPER` | 등록키 해시 | S08 |
+| `SESSION_SIGNING_KEY` | 접속 토큰 서명 | S08 |
+| `VAPID_PRIVATE_KEY` | Web Push 서명 | S13 |
+
+VAPID 키가 바뀌면 모든 아이폰에서 알림을 다시 켜야 하고, `REGISTRATION_KEY_PEPPER`가 바뀌면 쓰지 않은 등록키가 무효가 됩니다.
+
+## M-15 GitHub 환경과 보호 규칙
+S02에서 CI가 생긴 뒤 진행합니다.
+
+1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments)에서 `production`을 만들고 `main` 브랜치와 `v*` 태그에서만 쓸 수 있게 합니다.
+2. [규칙 설정](https://github.com/GWANGUIAN/sharely/settings/rules)에서 `main`에 PR 필수, CI 통과 필수, 강제 푸시 금지를 켭니다.
+
+Claude가 `gh`로 설정할 수 있으며, 적용 전에 내용을 확인받습니다.
+
+## M-16 예전 Google 인증 정보 정리
+이전 앱이 쓰던 Google Drive 로그인 정보는 새 버전에서 쓰지 않습니다. [Google Cloud 사용자 인증 정보](https://console.cloud.google.com/apis/credentials)에서 예전 OAuth 클라이언트를 삭제하는 것을 권합니다. 삭제하면 이미 설치된 이전 앱의 Google Drive 연동도 멈춥니다.

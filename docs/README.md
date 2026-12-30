@@ -1,0 +1,45 @@
+# Sharely 문서
+
+## 지금 할 일
+
+1. [직접 할 작업](manual-tasks.md)에서 S01 이전 항목을 확인합니다.
+2. [S01 문서](sessions/S01-brand-assets.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
+3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
+
+## 문서 지도
+
+| 영역 | 문서 |
+|---|---|
+| 제품 | [방향과 범위](product/vision.md) · [UX 설계](product/ux.md) · [기기 연결](product/pairing.md) · [기기별 기능표](product/feature-matrix.md) |
+| 구조 | [전체 구조](architecture/overview.md) · [패키지](architecture/packages.md) · [프로토콜](architecture/protocol.md) · [보안](architecture/security.md) · [중계 서버](architecture/relay.md) · [코드 품질](architecture/code-quality.md) |
+| 결정 | [결정 기록](decisions/README.md) |
+| 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) |
+| 이미지 | [이미지 목록과 프롬프트](assets/image-prompts.md) |
+| 이전 앱 | [디자인 값과 교훈](reference/legacy-app.md) |
+| 진행 | [세션 문서](sessions/README.md) · [직접 할 작업](manual-tasks.md) |
+
+내용이 서로 다르면 **결정 기록 → 구조/제품 문서 → 세션 문서** 순으로 우선합니다. 다른 점을 발견하면 같은 PR에서 고칩니다.
+
+## 진행표
+
+| 세션 | 상태 | PR |
+|---|---|---|
+| S00 초기화와 계획 | 완료 | |
+| [S01 이미지와 브랜드 자산](sessions/S01-brand-assets.md) | 대기 | |
+| [S02 모노레포와 CI](sessions/S02-monorepo.md) | 대기 | |
+| [S03 디자인 시스템](sessions/S03-design-system.md) | 대기 | |
+| [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 대기 | |
+| [S05 Windows 단축키와 상단바 검증](sessions/S05-spike-windows.md) | 대기 | |
+| [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 대기 | |
+| [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 대기 | |
+| [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 대기 | |
+| [S09 클라이언트 SDK와 파일 전송](sessions/S09-client-sdk.md) | 대기 | |
+| [S10 공용 화면](sessions/S10-features-ui.md) | 대기 | |
+| [S11 Windows 앱](sessions/S11-windows-app.md) | 대기 | |
+| [S12 macOS 앱](sessions/S12-macos-app.md) | 대기 | |
+| [S13 알림 서버](sessions/S13-push.md) | 대기 | |
+| [S14 Android 앱](sessions/S14-android-app.md) | 대기 | |
+| [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 대기 | |
+| [S16 배포와 자동 업데이트](sessions/S16-release.md) | 대기 | |
+| [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 대기 | |
+| [S18 전체 점검과 1.0](sessions/S18-launch.md) | 대기 | |

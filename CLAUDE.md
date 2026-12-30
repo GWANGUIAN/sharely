@@ -1,0 +1,46 @@
+# Sharely 작업 규칙
+
+모든 세션이 따르는 공통 규칙입니다. 시작할 때 이 파일, [docs/README.md](docs/README.md), 해당 [세션 문서](docs/sessions/README.md)를 읽습니다.
+
+## 제품 한 줄 요약
+여러 기기 사이에서 클립보드와 파일을 네트워크에 관계없이 공유한다. 계정 없이 등록키로 시작하고, 내용은 종단간 암호화한다.
+
+## 도메인과 식별자
+- `sharely.stream` 랜딩 / `app.sharely.stream` 아이폰 웹앱 / `relay.sharely.stream` 중계 서버
+- 철자는 항상 **sharely**. Android `app.sharely.android`, 데스크톱 `app.sharely.desktop`, 패키지 `@sharely/*`
+
+## 구조 규칙
+- 의존 방향: `apps → features → client, ui → core, protocol, crypto`. 거꾸로 가져오지 않는다.
+- `core`, `protocol`, `crypto`는 DOM, Node, Tauri, Capacitor를 모른다.
+- OS 기능은 `@sharely/platform` 인터페이스로만 쓰고, 구현은 각 앱에 둔다.
+- 외부에서 들어온 데이터(네트워크, 저장소, 네이티브 브리지, QR)는 경계에서 스키마로 검증한다.
+- 자세한 내용: [패키지](docs/architecture/packages.md), [코드 품질](docs/architecture/code-quality.md)
+
+## 코드 규칙
+- TypeScript strict. `any`, 이유 없는 `as`, 빈 `catch` 금지. 실패는 타입이 있는 오류로 다룬다.
+- 화면 문구는 전부 `@sharely/i18n`(ko, en)에 둔다. 색과 간격은 토큰만 쓴다.
+- 고정 시간 대기로 상태를 추측하지 않는다. 이벤트나 변경 번호를 확인한다.
+- 로직 변경에는 테스트를 함께 넣는다. 버그 수정은 재현 테스트부터 쓴다.
+
+## 보안 규칙
+- 공개 저장소다. 비밀값, 개인 이메일, 실제 클립보드 내용을 커밋하거나 로그에 남기지 않는다.
+- 평문, 키, 등록키, 연결 코드는 서버 로그와 오류 메시지에 넣지 않는다.
+- 비밀값은 사용자가 `gh secret set`, `wrangler secret put` 입력창에 직접 넣는다. 대화에 붙여 넣게 하지 않는다.
+- 암호 방식 변경은 [보안 설계](docs/architecture/security.md)와 결정 문서를 먼저 고친다.
+
+## 도구
+- Cloudflare는 **`default` 프로필**만 쓴다. 이 PC에는 다른 프로필도 있으므로 배포 전에 `wrangler auth list`와 `wrangler whoami`로 확인한다.
+- Cloudflare 대시보드는 내장 브라우저에서 오류가 나므로 사용자의 Chrome에서 연다. Firebase는 내장 브라우저로 가능하다.
+- Android 테스트 기기: Galaxy S20+ (SM-G986N, Android 13). `adb devices`로 확인한다.
+- macOS 작업은 MacBook에서 한다.
+- 라이브러리와 플랫폼 제한은 기억에 의존하지 말고 공식 문서로 확인한다.
+
+## Git
+- 세션마다 `main`에서 새 브랜치, PR 하나. 병합은 사용자가 한다.
+- 커밋은 Conventional Commits. 커밋 이메일은 GitHub noreply 주소를 쓴다(개인 이메일이 든 푸시는 GitHub가 거부한다). [설정 방법](docs/manual-tasks.md#m-01-커밋-이메일-설정)
+
+## 세션을 끝낼 때
+1. 완료 기준을 하나씩 실제로 확인하고, 못 한 것은 못 했다고 적는다.
+2. 계획과 달라진 점을 관련 문서와 다음 세션 문서에 반영한다.
+3. 세션 문서의 "세션 결과"와 [진행표](docs/README.md#진행표)를 갱신한다.
+4. PR을 열고 사용자가 할 일을 알려 준다.

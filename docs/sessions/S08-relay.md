@@ -1,0 +1,92 @@
+# S08. 중계 서버와 기기 연결
+
+[← S07](S07-protocol-crypto.md) · [세션 목록](README.md) · [S09 →](S09-client-sdk.md)
+
+## 목표
+등록키로 공간을 만들고 기기를 연결해 암호화된 항목과 파일을 전달하는 서버를 배포한다.
+
+## 작업 환경
+Windows · 브랜치 `feat/relay`
+
+## 선행 조건
+- S07 병합
+- [M-04 CLI](../manual-tasks.md#m-04-cloudflare-cli-확인), [M-05 R2](../manual-tasks.md#m-05-r2-켜기), [M-15 환경](../manual-tasks.md#m-15-github-환경과-보호-규칙)
+- 작업 중 [M-06 토큰](../manual-tasks.md#m-06-cloudflare-api-토큰)
+
+## 먼저 읽을 문서
+- [architecture/relay.md](../architecture/relay.md)
+- [architecture/protocol.md](../architecture/protocol.md)
+- [architecture/security.md](../architecture/security.md)
+- [product/pairing.md](../product/pairing.md)
+
+## 범위
+**포함**
+
+- `apps/relay`, `tools/admin`
+- 미리보기와 운영 배포, `relay.sharely.stream`
+
+**제외**
+
+- 푸시 전송(S13)
+- 앱 화면
+
+## 작업
+1. Durable Objects와 Workers 최신 문서와 관련 스킬 확인
+2. `SpaceObject`: 휴면 WebSocket, 서명 인증, 순번, 재동기화, 수신 확인 묶음 저장, 알람 만료
+3. `PairingObject`: 연결 절차 중계, 2분 만료, 5회 제한
+4. R2 조각 업로드/다운로드, 이어받기, 한도, 삭제
+5. 등록키 발급/폐기 도구. 해시만 저장하고 발급 때 한 번만 표시
+6. 요청 제한, 출처 제한, 본문 크기 제한, 오류 코드
+7. 기기 해제와 공간 키 교체 전달
+8. 기존 DNS 레코드를 확인한 뒤 사용자 지정 도메인 연결
+9. 배포 워크플로: 병합 시 D1 변경 → 배포 → 상태 확인 → 실패 시 되돌리기
+
+## 완료 기준
+- [ ] 가상 기기 두 대가 운영 서버로 연결부터 텍스트와 파일 전달까지 완료
+- [ ] 등록키가 없거나 폐기, 만료, 사용 초과면 공간 생성 실패
+- [ ] 해제된 기기는 즉시 연결이 끊기고 다시 들어올 수 없음
+- [ ] 서버 저장소와 로그 어디에도 평문과 비밀값 없음
+- [ ] 휴면 상태에서 깨어나도 연결과 순번 유지
+
+## 검증 방법
+- Workers 런타임에서 통합 테스트
+- 운영 배포 후 가상 기기로 실제 확인하고 테스트 공간 삭제
+- 로그를 직접 검색해 민감한 값이 없는지 확인
+
+## 위험과 대안
+- 무료 CPU 10ms 초과 → 조각을 해석 없이 흘려보내고 측정
+- 다른 Cloudflare 계정에 배포 → 배포 전 `whoami`와 계정 ID 비교를 스크립트에 포함
+
+## 다음 세션에 넘길 것
+- 확정된 API와 한도
+- 등록키 발급 방법
+- 운영/미리보기 주소
+
+## 복사용 프롬프트
+
+```text
+Sharely S08 "중계 서버와 기기 연결" 세션을 진행해 줘.
+
+먼저 CLAUDE.md와 docs/sessions/S08-relay.md를 읽고, 이어서 아래 문서를 읽어 줘.
+- docs/architecture/relay.md
+- docs/architecture/protocol.md
+- docs/architecture/security.md
+- docs/product/pairing.md
+
+목표: 등록키로 공간을 만들고 기기를 연결해 암호화된 항목과 파일을 전달하는 서버를 배포한다.
+
+이번 세션에서 특히 중요한 점:
+Cloudflare는 반드시 default 프로필의 계정만 사용하고, sharely.stream이 있는 계정인지 확인한 뒤 배포해 줘. 운영 자원을 만들거나 도메인을 연결하기 전에는 무엇을 만들지 요약해서 확인받아 줘. 토큰 값은 내가 직접 입력할게.
+
+진행 방법:
+1. 선행 조건이 끝났는지 실제로 확인하고, 빠진 것이 있으면 먼저 알려 줘.
+2. 저장소의 현재 코드와 문서를 비교하고, 달라진 라이브러리와 플랫폼 제한은 공식 문서로 다시 확인해 줘.
+3. 짧은 구현 계획을 세운 뒤 최신 main에서 `feat/relay` 브랜치를 만들어 진행해 줘.
+4. 세션 문서의 "제외" 항목은 하지 말고, 필요해 보이면 제안만 해 줘.
+5. 완료 기준을 하나씩 실제로 검증해 줘. 확인하지 못한 것은 이유와 함께 그대로 적어 줘.
+6. 세션 문서의 "세션 결과", docs/README.md의 진행표, 바뀐 설계 문서와 다음 세션 문서를 갱신해 줘.
+7. PR을 열고 내가 직접 할 일을 정리해 줘. 병합은 내가 할게.
+```
+
+## 세션 결과
+_세션이 끝나면 작성합니다: 완료한 것, 계획과 달라진 것, 확인하지 못한 것, PR 링크._
