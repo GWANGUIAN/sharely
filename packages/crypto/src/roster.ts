@@ -3,6 +3,7 @@ import {
   checkRosterChange,
   type Device,
   err,
+  type Inbox,
   ok,
   RECOVERY_SIGNER,
   type RecoveryKeys,
@@ -62,6 +63,7 @@ export async function createRoster(
     keyCheck: await keyCheckOf(key),
     devices: [creator],
     recovery: null,
+    inbox: null,
     signerId: creator.deviceId,
   };
   return signRoster(roster, keys);
@@ -70,11 +72,14 @@ export async function createRoster(
 export interface RosterChange {
   devices?: readonly Device[];
   recovery?: RecoveryKeys | null;
+  /** From `createInbox`, or null to turn the shortcut off. */
+  inbox?: Inbox | null;
 }
 
 /**
  * Signs the roster that follows `current`. To remove a device or replace the recovery code, pass a
  * key from `nextSpaceKey`; otherwise pass the current key.
+ * An inbox does not survive a new key: pass a new one, or null.
  */
 export async function changeRoster(
   current: VerifiedRoster,

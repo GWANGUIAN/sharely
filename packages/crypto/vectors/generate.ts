@@ -8,6 +8,7 @@ import {
   chunkBytes,
   encodeContent,
   encodeSecret,
+  inboxItemBytes,
   itemBytes,
   rosterBytes,
   toBase64Url,
@@ -26,12 +27,14 @@ import {
 } from "../src/device-keys.ts";
 import { sealChunk } from "../src/file.ts";
 import { hpkeSeal } from "../src/hpke.ts";
+import { createInbox } from "../src/inbox.ts";
 import { itemKey, sealItem } from "../src/item.ts";
 import { encodePairingLink } from "../src/pairing/link.ts";
 import { picturesOf } from "../src/pairing/pictures.ts";
 import { codeTranscript, commitmentTo, qrKeys, qrTranscript } from "../src/pairing/transcript.ts";
 import { encrypt, hmac, sha256 } from "../src/primitives.ts";
 import { recoverySecrets } from "../src/recovery.ts";
+import { sealForInbox } from "../src/seal.ts";
 import { keyCheckOf, sealSpaceKey } from "../src/space-key.ts";
 import { unwrap, uuid } from "../src/test-kit.ts";
 
@@ -62,6 +65,7 @@ async function stableSignature(keys: DeviceKeys, signKey: string, data: Bytes, b
 
 const host = await party("host", "컴퓨터 🖥️", 1, "windows");
 const guest = await party("guest", "phone", 2, "android");
+const inboxOwner = await party("inbox", "inbox", 5, "windows");
 const recovery = await party("recovery", "recovery", 3, "windows");
 const ephemeral = await party("ephemeral", "ephemeral", 4, "windows");
 
@@ -161,6 +165,8 @@ async function rosterVector(roster: Roster, signer: typeof host, before: unknown
   };
 }
 
+const inbox = await createInbox(spaceKey, fixed(7), inboxOwner.keys.agree);
+
 const firstRoster = await rosterVector(
   {
     spaceId,
@@ -170,6 +176,7 @@ const firstRoster = await rosterVector(
     keyCheck,
     devices: [host.device],
     recovery: null,
+    inbox: null,
     signerId: host.device.deviceId,
   },
   host,
@@ -182,10 +189,38 @@ const secondRoster = await rosterVector(
     previous: firstRoster.hash,
     devices: [host.device, guest.device],
     recovery: { signKey: recovery.device.signKey, agreeKey: recovery.device.agreeKey },
+    inbox,
   },
   host,
   old.rosters?.[1]?.signed.signature,
 );
+
+const inboxTarget = {
+  spaceId,
+  inboxKey: inbox.publicKey,
+  itemId: uuid(500),
+  blobId: uuid(501),
+  createdAt: header.createdAt,
+};
+/** Gives the file key, then the nonce of its chunk. */
+const fileRandom = (length: number) => counting(length === 32 ? 32 : 8, length);
+
+async function inboxVector(name: string, mime: string, fileName: string, bytes: Bytes) {
+  const content = { mime, name: fileName, bytes };
+  const agree = ephemeral.keys.agree;
+  const sealed = unwrap(await sealForInbox(inboxTarget, content, fileRandom, agree));
+  return {
+    name,
+    content: { mime, name: fileName, bytes: text(bytes) },
+    info: text(inboxItemBytes(spaceId, sealed.item)),
+    item: sealed.item,
+    chunk: sealed.chunk && text(sealed.chunk),
+  };
+}
+const inboxItems = [
+  await inboxVector("text", "text/plain", "unused", toUtf8("단축어에서 보냄 📱")),
+  await inboxVector("image", "image/png", "사진.png", counting(0, 20)),
+];
 
 const auth = {
   audience: "relay.sharely.stream",
@@ -234,10 +269,9 @@ const bundle = encodeSecret({
 const vectors = {
   description: "Made-up keys and contents. See README.md.",
   parties: Object.fromEntries(
-    Object.entries({ host, guest, recovery, ephemeral }).map(([role, { device, exported }]) => [
-      role,
-      { device, keys: exported },
-    ]),
+    Object.entries({ host, guest, recovery, ephemeral, inbox: inboxOwner }).map(
+      ([role, { device, exported }]) => [role, { device, keys: exported }],
+    ),
   ),
   canonicalBytes: {
     purpose: "example",
@@ -262,6 +296,13 @@ const vectors = {
   },
   keyEnvelope: { recipient: "guest", ephemeral: "ephemeral", envelope },
   rosters: [firstRoster, secondRoster],
+  inbox: {
+    ephemeral: "ephemeral",
+    wrapNonce: text(counting(7, 12)),
+    fileKey: text(fileRandom(32)),
+    chunkNonce: text(fileRandom(12)),
+    items: inboxItems,
+  },
   auth: authentication,
   pairing: {
     pairingId,

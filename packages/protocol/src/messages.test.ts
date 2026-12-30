@@ -85,6 +85,15 @@ test("keeps the number of an unknown event but refuses a broken known one", () =
   expect(parseServerMessage(batch({ type: "item", seq: 7 }))).toEqual(invalid);
 });
 
+test("delivers items sealed by the relay but never accepts them from a device", () => {
+  const { itemId, createdAt, expiresAt, blobId } = item;
+  const sealed = { itemId, createdAt, expiresAt, blobId, inboxKey: bytes(65), sealed: bytes(90) };
+  const delivered = { type: "item.new" as const, seq: 1, item: sealed };
+  expect(parseServerMessage(encodeMessage(delivered))).toEqual({ ok: true, value: delivered });
+  const put = JSON.stringify({ v: 1, type: "item.put", item: sealed });
+  expect(parseClientMessage(put)).toEqual(invalid);
+});
+
 test("reads an unknown error code as UNKNOWN", () => {
   expect(parseServerMessage('{"v":1,"type":"error","code":"NEW","retryable":true}')).toEqual({
     ok: true,

@@ -39,7 +39,7 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 | `client` | `core`, `protocol`, `crypto`, `platform` |
 | `features` | `client`, `platform`, `core`, `ui`, `i18n` |
 | `apps/desktop, android, web` | `features` 이하 전부 |
-| `apps/relay` | `core`, `protocol` (**`crypto`의 복호화 기능 사용 금지**) |
+| `apps/relay` | `core`, `protocol`, `crypto`(**`@sharely/crypto/seal`만**) |
 | `apps/landing` | `ui`, `tokens`, `brand`, `i18n` |
 | `apps/storybook` | `features`, `ui`, `tokens`, `brand`, `i18n` |
 | `testing` | `core`, `protocol`, `crypto`, `platform` |
@@ -55,7 +55,7 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 
 relay는 `crypto`의 기본 진입점을 가져오지 않습니다. 서명할 바이트를 만드는 함수(`authBytes`, `rosterBytes`)는 `protocol`에, 명단 규칙(`checkFirstRoster`, `checkRosterChange`)은 `core`에 있으므로 서명 검증만 WebCrypto로 직접 부릅니다.
 
-relay는 단축어용 봉인(암호화만)에 `@sharely/crypto/seal` 진입점만 씁니다. 이 진입점은 아직 없으며, 만들 때 의존 규칙에 추가합니다.
+relay는 단축어용 봉인(암호화만)에 `@sharely/crypto/seal` 진입점만 씁니다. 여는 함수가 있는 기본 진입점을 `apps/relay`에서 가져오면 `biome.json`의 `noRestrictedImports`가 실패시킵니다.
 
 `ui`는 `@sharely/ui/styles.css`도 공개합니다. 사용 규칙은 [디자인 시스템](design-system.md)에 있습니다.
 

@@ -19,6 +19,7 @@ const first: Roster = {
   keyCheck: "check-1",
   devices: [device("a")],
   recovery: null,
+  inbox: null,
   signerId: "a",
 };
 const two: Roster = {
@@ -79,6 +80,22 @@ test("lets the recovery key bring in a device", () => {
     devices: [device("c")],
   });
   expect(checkRosterChange(covered, recovered).ok).toBe(true);
+});
+
+test("needs a new inbox key, or none, with a new space key", () => {
+  const inbox = { publicKey: "inbox-1", wrappedPrivateKey: "wrapped-1" };
+  const open: Roster = { ...two, inbox };
+  expect(checkRosterChange(two, next({ inbox })).ok).toBe(true);
+  expect(checkRosterChange(open, next({ inbox: null })).ok).toBe(true);
+  const rewrapped = { ...inbox, wrappedPrivateKey: "wrapped-2" };
+  expect(errorOf(checkRosterChange(open, next({ ...rotated, inbox: rewrapped })))).toBe(
+    "inbox-not-rotated",
+  );
+  const fresh = { ...inbox, publicKey: "inbox-2" };
+  expect(checkRosterChange(open, next({ ...rotated, inbox: fresh })).ok).toBe(true);
+  expect(checkRosterChange(open, next({ ...rotated, inbox: null })).ok).toBe(true);
+  const deviceKey = { ...inbox, publicKey: "a-agree" };
+  expect(errorOf(checkRosterChange(two, next({ inbox: deviceKey })))).toBe("invalid-devices");
 });
 
 test("limits the number of devices", () => {

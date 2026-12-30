@@ -1,5 +1,6 @@
 import type { Device, ItemHeader } from "@sharely/core";
 import { type Bytes, concatBytes, toUtf8 } from "./bytes.ts";
+import type { InboxItem } from "./schema.ts";
 
 export type Field = string | number | Uint8Array | readonly Field[];
 
@@ -43,6 +44,19 @@ export function itemBytes(spaceId: string, header: ItemHeader): Bytes {
     header.senderId,
     header.targets === "all" ? ["all"] : ["list", header.targets],
     header.epoch,
+    header.createdAt,
+    header.expiresAt,
+    optional(header.blobId),
+  );
+}
+
+/** Bound to what the relay seals. */
+export function inboxItemBytes(spaceId: string, header: Omit<InboxItem, "sealed">): Bytes {
+  return canonicalBytes(
+    "inbox-item",
+    spaceId,
+    header.itemId,
+    header.inboxKey,
     header.createdAt,
     header.expiresAt,
     optional(header.blobId),

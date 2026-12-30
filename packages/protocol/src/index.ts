@@ -12,6 +12,7 @@ export {
   chunkBytes,
   deviceFields,
   type Field,
+  inboxItemBytes,
   itemBytes,
   rosterBytes,
 } from "./canonical.ts";
@@ -37,6 +38,8 @@ export {
 export { readRoster } from "./roster.ts";
 export {
   type EncryptedItem,
+  type InboxItem,
+  inboxItemSchema,
   itemSchema,
   type KeyEnvelope,
   keyEnvelopeSchema,

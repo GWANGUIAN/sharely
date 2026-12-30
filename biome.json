@@ -19,6 +19,25 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["apps/relay/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@sharely/crypto": "The relay must not be able to decrypt. Use @sharely/crypto/seal."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "css": {
     "parser": {
       "tailwindDirectives": true

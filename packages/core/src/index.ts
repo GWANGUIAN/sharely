@@ -15,6 +15,7 @@ export { err, ok, type Result } from "./result.ts";
 export {
   checkFirstRoster,
   checkRosterChange,
+  type Inbox,
   RECOVERY_SIGNER,
   type RecoveryKeys,
   type Roster,

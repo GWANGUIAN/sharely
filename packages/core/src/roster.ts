@@ -10,6 +10,13 @@ export interface RecoveryKeys {
   agreeKey: string;
 }
 
+/** Key pair that the relay seals content from the iPhone shortcut with. */
+export interface Inbox {
+  publicKey: string;
+  /** Encrypted under the space key, so only devices of the space can use it. */
+  wrappedPrivateKey: string;
+}
+
 /** The signed list of devices in a space. Only this list decides who gets the space key. */
 export interface Roster {
   spaceId: string;
@@ -22,6 +29,8 @@ export interface Roster {
   keyCheck: string;
   devices: readonly Device[];
   recovery: RecoveryKeys | null;
+  /** Null while the shortcut is off. */
+  inbox: Inbox | null;
   /** A device ID or `RECOVERY_SIGNER`. */
   signerId: string;
 }
@@ -35,19 +44,21 @@ export type RosterError =
   | "device-keys-changed"
   | "wrong-epoch"
   | "key-not-rotated"
-  | "key-check-mismatch";
+  | "key-check-mismatch"
+  | "inbox-not-rotated";
 
 const sameKeys = (a: RecoveryKeys, b: RecoveryKeys) =>
   a.signKey === b.signKey && a.agreeKey === b.agreeKey;
 
 function hasValidDevices(roster: Roster, maxDevices: number): boolean {
-  const { devices, recovery } = roster;
+  const { devices, recovery, inbox } = roster;
   if (devices.length === 0 || devices.length > maxDevices) return false;
   if (devices.some(({ deviceId }) => deviceId === RECOVERY_SIGNER)) return false;
   const ids = new Set(devices.map(({ deviceId }) => deviceId));
   const holders = recovery ? [...devices, recovery] : devices;
-  const keys = new Set(holders.flatMap(({ signKey, agreeKey }) => [signKey, agreeKey]));
-  return ids.size === devices.length && keys.size === holders.length * 2;
+  const keys = holders.flatMap(({ signKey, agreeKey }) => [signKey, agreeKey]);
+  if (inbox) keys.push(inbox.publicKey);
+  return ids.size === devices.length && new Set(keys).size === keys.length;
 }
 
 /** Checks the first roster of a space. The caller still has to check the signature. */
@@ -95,6 +106,10 @@ export function checkRosterChange(
   const rotated = next.epoch !== current.epoch;
   if ((removed || recoveryReplaced) && !rotated) return err("key-not-rotated");
   if (rotated === (next.keyCheck === current.keyCheck)) return err("key-check-mismatch");
+  // A removed device knows the old inbox key. Also, the new space key cannot unwrap it.
+  if (rotated && next.inbox !== null && next.inbox.publicKey === current.inbox?.publicKey) {
+    return err("inbox-not-rotated");
+  }
   return ok(undefined);
 }
 

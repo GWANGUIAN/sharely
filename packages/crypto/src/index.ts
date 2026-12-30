@@ -10,6 +10,7 @@ export {
   verifySignature,
 } from "./device-keys.ts";
 export { createFile, openChunk, sealChunk } from "./file.ts";
+export { createInbox, type OpenInboxItemError, openInboxItem } from "./inbox.ts";
 export { type NewItem, type OpenItemError, openItem, sealItem } from "./item.ts";
 export {
   type GuestOptions,

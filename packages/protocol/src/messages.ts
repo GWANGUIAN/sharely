@@ -7,6 +7,7 @@ import {
   deviceSchema,
   hash,
   id,
+  inboxItemSchema,
   itemSchema,
   keyEnvelopeSchema,
   randomValue,
@@ -20,6 +21,8 @@ const message = <Type extends string, Shape extends z.core.$ZodShape>(type: Type
   z.object({ type: z.literal(type), ...shape });
 
 const seq = count;
+/** What the server delivers: `inboxKey` tells the second kind. Devices can only send the first. */
+const deliveredItem = z.union([itemSchema, inboxItemSchema]);
 
 const clientMessage = z.discriminatedUnion("type", [
   message("auth", { spaceId: id, deviceId: id, signature }),
@@ -32,7 +35,7 @@ const clientMessage = z.discriminatedUnion("type", [
 ]);
 
 const syncEvent = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("item"), seq, item: itemSchema }),
+  z.object({ type: z.literal("item"), seq, item: deliveredItem }),
   z.object({ type: z.literal("deleted"), seq, itemId: id }),
 ]);
 /** An event of a newer version. Its `seq` still counts, so that syncing can move on. */
@@ -54,7 +57,7 @@ const serverMessage = z.discriminatedUnion("type", [
     events: z.array(z.union([syncEvent, unknownEvent])),
     hasMore: z.boolean(),
   }),
-  message("item.new", { seq, item: itemSchema }),
+  message("item.new", { seq, item: deliveredItem }),
   message("item.stored", { seq, itemId: id }),
   message("item.delivered", { itemId: id, deviceIds: z.array(id) }),
   message("item.deleted", { seq, itemId: id }),

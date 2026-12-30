@@ -49,6 +49,7 @@ Windows + iPhone · 브랜치 `feat/iphone-web`
 ## S07에서 넘어온 것
 - 기기 키는 `generateDeviceKeys({ extractable: false })`로 만들어 IndexedDB에 `CryptoKeyPair` 그대로 저장합니다. 공간 키는 자기 교환 키로 봉인해(`sealSpaceKey`) 저장합니다.
 - 꺼낼 수 없는 키를 IndexedDB에 넣고 다시 읽는 것은 **확인하지 않았습니다**. 실제 iOS에서 앱을 껐다 켠 뒤에도 서명과 키 교환이 되는지 먼저 확인합니다.
+- 단축어 켜기는 `createInbox`로 만든 키를 넣은 명단을, 끄기는 `inbox: null`인 명단을 올리는 것입니다. 받은 항목은 `openInboxItem`으로 열고 "단축어로 받음"을 표시합니다.
 
 ## 작업
 1. 서버에서 Android 접속을 구분해 앱 코드 대신 APK 다운로드 화면만 응답. 정적 파일보다 Worker가 먼저 실행되도록 설정

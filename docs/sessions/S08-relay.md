@@ -53,7 +53,8 @@ Windows · 브랜치 `feat/relay`
 
 ## S07에서 넘어온 것
 - 실시간과 연결 절차의 메시지는 `@sharely/protocol`의 `parseClientMessage`, `parsePairingMessage`, `encodeMessage`를 씁니다. HTTP 본문(공간 만들기, 연결 시작, 코드로 찾기, 파일 업로드, 복구 묶음)의 스키마는 없으므로 여기서 정해 `protocol`에 추가합니다.
-- 단축어용 봉인(`@sharely/crypto/seal`)은 아직 없습니다. 단축어 주소보다 먼저 만듭니다.
+- 단축어 주소에서는 지금 명단의 `inbox.publicKey`로 `@sharely/crypto/seal`의 `sealForInbox`를 부릅니다. `inbox`가 `null`이면 꺼진 것이므로 거부합니다. 결과의 `item`은 모든 기기에 전달하고, `chunk`가 있으면 `item.blobId`의 0번 조각으로 저장합니다.
+- `sealForInbox`는 8MiB까지 받습니다. Workers의 메모리와 CPU 한도에 맞는 실제 한도를 정합니다.
 - 봉인 말고는 `crypto`를 가져오지 않습니다. 서명 검증에 필요한 함수가 어디에 있는지는 [패키지](../architecture/packages.md#의존-규칙)에 있습니다. 서명은 `r‖s` 64바이트라 Workers의 WebCrypto에 그대로 넣습니다.
 - [보관해야 하는 암호 관련 값](../architecture/relay.md#보관하는-암호-관련-값)과 `EPOCH_OUTDATED`, `REVISION_CONFLICT` 거부를 구현합니다.
 - 연결 순서: 기존 기기가 새 기기를 넣은 `roster.put`을 저장한 **뒤에** `pair.welcome`을 보냅니다. 새 기기가 마지막 확인에서 거절하면 `pair.abort`를 전달하고, 기존 기기는 새 명단으로 그 기기를 뺍니다.

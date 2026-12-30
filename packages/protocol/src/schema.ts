@@ -55,6 +55,8 @@ export const rosterSchema = z.object({
   keyCheck: hash,
   devices: z.array(deviceSchema).check(z.minLength(1), z.maxLength(100)),
   recovery: z.nullable(z.object({ signKey: publicKey, agreeKey: publicKey })),
+  /** The wrapped key is a PKCS #8 file of about 140 bytes with a nonce and a tag. */
+  inbox: z.nullable(z.object({ publicKey, wrappedPrivateKey: binary(60, 512) })),
   signerId,
 });
 
@@ -77,3 +79,17 @@ export const itemSchema = z.object({
   ciphertext,
 });
 export type EncryptedItem = z.infer<typeof itemSchema>;
+
+/**
+ * Content from the iPhone shortcut, sealed by the relay for every device. It names an inbox key
+ * instead of a sender, so it can never pass for an item of a device.
+ */
+export const inboxItemSchema = z.object({
+  itemId: id,
+  inboxKey: publicKey,
+  createdAt: count,
+  expiresAt: count,
+  blobId: z.nullable(id),
+  sealed,
+});
+export type InboxItem = z.infer<typeof inboxItemSchema>;
