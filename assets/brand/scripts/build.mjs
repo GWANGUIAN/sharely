@@ -1,14 +1,17 @@
 // Builds every icon from ../logo-mark.svg and ../logo-mark-small.svg.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import opentype from 'opentype.js';
+import { decompress } from 'wawoff2';
 import {
-  ICONS_DIR, MARK_WIDTH, MARK_HEIGHT, readMark, placeMark, renderPixels, encodePng, encodeIco, encodeIcns,
+  BRAND_DIR, ICONS_DIR, MARK_WIDTH, MARK_HEIGHT, readMark, placeMark, renderPixels, encodePng, encodeIco, encodeIcns,
 } from './lib.mjs';
 
 const BACKGROUND = '#0B0F14';
+const WEB_BACKGROUND = '#FFFFFF'; // web app icons, including the iPhone Home Screen
+const TITLE_ON_LIGHT = ['#39AFFF', '#1565C0'];
+const TITLE_ON_DARK = ['#8FD3FF', '#39AFFF'];
 const COLORS = {
   brand: null, // colours stored in the master files
   light: { body: '#1E88E5', overlap: '#0D5CA6' }, // light Windows taskbar
@@ -40,9 +43,9 @@ function monoMark(mark, size, height, color) {
   return `<path fill="${color}" fill-rule="evenodd" d="${p.body}${p.overlap}"/><path fill="${color}" fill-opacity="${OVERLAP_ALPHA}" d="${p.overlap}"/>`;
 }
 
-function appIcon(size) {
+function appIcon(size, background = BACKGROUND) {
   const height = snap(size, size < 32 ? 0.8 : 0.66);
-  return svg(size, `<rect width="${size}" height="${size}" rx="${size * 0.225}" fill="${BACKGROUND}"/>${colorMark(markFor(size), size, height)}`);
+  return svg(size, `<rect width="${size}" height="${size}" rx="${size * 0.225}" fill="${background}"/>${colorMark(markFor(size), size, height)}`);
 }
 
 /** macOS grid: 824px plate inside a 1024px canvas. */
@@ -54,7 +57,7 @@ function macIcon(size) {
 }
 
 const fullBleed = (size, fraction) =>
-  svg(size, `<rect width="${size}" height="${size}" fill="${BACKGROUND}"/>${colorMark(large, size, snap(size, fraction))}`);
+  svg(size, `<rect width="${size}" height="${size}" fill="${WEB_BACKGROUND}"/>${colorMark(large, size, snap(size, fraction))}`);
 
 /** Adds a status sign and clears a gap around it so it stays readable. */
 function withStatus(size, inner, status, color) {
@@ -94,20 +97,26 @@ function trayIcon(size, theme, status) {
 const trayTemplate = (size, status) =>
   withStatus(size, monoMark(markFor(size), size, snap(size, 16 / 18), '#000'), status, '#000');
 
-function lockup(textColor) {
-  const require = createRequire(import.meta.url);
-  const file = fs.readFileSync(require.resolve('@fontsource/outfit/files/outfit-latin-600-normal.woff'));
-  const font = opentype.parse(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+const titleFont = await loadFont('KERISKEDU_B.woff2');
+
+async function loadFont(file) {
+  const ttf = Buffer.from(await decompress(fs.readFileSync(path.join(BRAND_DIR, 'fonts', file))));
+  return opentype.parse(ttf.buffer.slice(ttf.byteOffset, ttf.byteOffset + ttf.byteLength));
+}
+
+/** Logo with the "Sharely" title, filled with a diagonal gradient. */
+function lockup([from, to]) {
   const height = 160;
   const width = (MARK_WIDTH / MARK_HEIGHT) * height;
   const p = placeMark(large, height, width / 2, height / 2);
-  const fontSize = 156;
-  const capHeight = (font.tables.os2.sCapHeight / font.unitsPerEm) * fontSize;
-  const text = font.getPath('Sharely', width + 36, height / 2 + capHeight / 2, fontSize);
+  const fontSize = 158;
+  const capHeight = (titleFont.tables.os2.sCapHeight / titleFont.unitsPerEm) * fontSize;
+  const text = titleFont.getPath('Sharely', width + 30, height / 2 + capHeight / 2, fontSize);
   const box = text.getBoundingBox();
   const right = Math.ceil(box.x2);
   const bottom = Math.ceil(Math.max(height, box.y2));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${right} ${bottom}" role="img" aria-label="Sharely"><path fill="${large.body.fill}" d="${p.body}"/><path fill="${large.overlap.fill}" d="${p.overlap}"/><path fill="${textColor}" d="${text.toPathData(2)}"/></svg>`;
+  const gradient = `<linearGradient id="title" gradientUnits="userSpaceOnUse" x1="${Math.floor(box.x1)}" y1="0" x2="${right}" y2="${height}"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${right} ${bottom}" role="img" aria-label="Sharely">${gradient}<path fill="${large.body.fill}" d="${p.body}"/><path fill="${large.overlap.fill}" d="${p.overlap}"/><path fill="url(#title)" d="${text.toPathData(2)}"/></svg>`;
 }
 
 export function build() {
@@ -116,8 +125,8 @@ export function build() {
   const ico = (sizes, make) => encodeIco(sizes.map((s) => renderPixels(make(s), s)));
   const addSvg = (name, content) => files.set(name, Buffer.from(`${content}\n`));
 
-  addSvg('logo-lockup.svg', lockup(BACKGROUND));
-  addSvg('logo-lockup-on-dark.svg', lockup('#E8EEF7'));
+  addSvg('logo-lockup.svg', lockup(TITLE_ON_LIGHT));
+  addSvg('logo-lockup-on-dark.svg', lockup(TITLE_ON_DARK));
   addSvg('logo-mono-black.svg', svg(1024, monoMark(large, 1024, MARK_HEIGHT, '#000')));
   addSvg('logo-mono-white.svg', svg(1024, monoMark(large, 1024, MARK_HEIGHT, '#FFF')));
   addSvg('android-foreground.svg', svg(108, colorMark(large, 108, 52)));
@@ -127,12 +136,12 @@ export function build() {
 
   files.set('app-icon.png', png(appIcon(1024), 1024));
   // Tauri recommends the 32px layer first.
-  files.set('app-icon.ico', ico([32, 16, 20, 24, 40, 48, 64, 256], appIcon));
+  files.set('app-icon.ico', ico([32, 16, 20, 24, 40, 48, 64, 256], (s) => appIcon(s)));
   files.set('app-icon.icns', encodeIcns((s) => renderPixels(macIcon(s), s)));
   files.set('favicon.ico', ico([16, 32, 48], (s) => svg(s, colorMark(markFor(s), s, s))));
   files.set('apple-touch-icon.png', png(fullBleed(180, 0.62), 180, { opaque: true }));
-  files.set('pwa-192.png', png(appIcon(192), 192));
-  files.set('pwa-512.png', png(appIcon(512), 512));
+  files.set('pwa-192.png', png(appIcon(192, WEB_BACKGROUND), 192));
+  files.set('pwa-512.png', png(appIcon(512, WEB_BACKGROUND), 512));
   files.set('pwa-maskable-512.png', png(fullBleed(512, 0.56), 512, { opaque: true }));
 
   for (const status of ['normal', 'paused', 'offline']) {

@@ -8,20 +8,17 @@ importers:
 
   .:
     devDependencies:
-      '@fontsource/outfit':
-        specifier: 5.3.1
-        version: 5.3.1
       '@resvg/resvg-js':
         specifier: 2.6.2
         version: 2.6.2
       opentype.js:
         specifier: 2.0.2
         version: 2.0.2
+      wawoff2:
+        specifier: 2.0.1
+        version: 2.0.1
 
 packages:
-
-  '@fontsource/outfit@5.3.1':
-    resolution: {integrity: sha512-lawNhYEgHNDe6Bm99TPkCOa/rzVN19NAbU5NlM4wo04xpNBI1tguR2kdlRR0v8AldQbgBPyZN5Z9DequdfbVxA==}
 
   '@resvg/resvg-js-android-arm-eabi@2.6.2':
     resolution: {integrity: sha512-FrJibrAk6v29eabIPgcTUMPXiEz8ssrAk7TXxsiZzww9UTQ1Z5KAbFJs+Z0Ez+VZTYgnE5IQJqBcoSiMebtPHA==}
@@ -99,13 +96,18 @@ packages:
     resolution: {integrity: sha512-xBaJish5OeGmniDj9cW5PRa/PtmuVU3ziqrbr5xJj901ZDN4TosrVaNZpEiLZAxdfnhAe7uQ7QFWfjPe9d9K2Q==}
     engines: {node: '>= 10'}
 
+  argparse@2.0.1:
+    resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
+
   opentype.js@2.0.2:
     resolution: {integrity: sha512-LliKRkSHBh8+muxnIv+d+C09WDH8KOJWttdsbRDpekgfSet0KkhbVVFPci+W8D+ijV52VhPvTipL+6FuYL0F+w==}
     hasBin: true
 
-snapshots:
+  wawoff2@2.0.1:
+    resolution: {integrity: sha512-r0CEmvpH63r4T15ebFqeOjGqU4+EgTx4I510NtK35EMciSdcTxCw3Byy3JnBonz7iyIFZ0AbVo0bbFpEVuhCYA==}
+    hasBin: true
 
-  '@fontsource/outfit@5.3.1': {}
+snapshots:
 
   '@resvg/resvg-js-android-arm-eabi@2.6.2':
     optional: true
@@ -158,4 +160,10 @@ snapshots:
       '@resvg/resvg-js-win32-ia32-msvc': 2.6.2
       '@resvg/resvg-js-win32-x64-msvc': 2.6.2
 
+  argparse@2.0.1: {}
+
   opentype.js@2.0.2: {}
+
+  wawoff2@2.0.1:
+    dependencies:
+      argparse: 2.0.1

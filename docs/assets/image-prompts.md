@@ -56,7 +56,7 @@ S02에서 `packages/brand`로 옮깁니다.
 | ID | 파일명 | 크기 | 용도 |
 |---|---|---|---|
 | B-01 | `logo-mark.svg`, `logo-mark-small.svg` | 벡터 | 모든 아이콘의 원본. `assets/brand/source/app_icon_1024.png`를 따라 그림. small은 24px 이하와 `favicon.svg`, 알림 아이콘용 |
-| B-02 | `logo-lockup.svg`, `logo-lockup-on-dark.svg` | 벡터 | 로고 + "Sharely" 글자(Outfit 600, 외곽선 변환). 밝은/어두운 배경용 |
+| B-02 | `logo-lockup.svg`, `logo-lockup-on-dark.svg` | 벡터 | 로고 + "Sharely" 글자(케리스 케듀체 Bold, 외곽선 변환). 글자는 그라데이션: 밝은 배경 `#39AFFF` → `#1565C0`, 어두운 배경 `#8FD3FF` → `#39AFFF` |
 | B-03 | `logo-mono-black.svg`, `logo-mono-white.svg` | 벡터 | 단색. 겹친 면은 투명도로 구분 |
 | B-04 | `app-icon.png` | 1024×1024 | 데스크톱 기본 아이콘. 어두운 둥근 사각형 배경 |
 | B-05 | `app-icon.ico` | 16, 20, 24, 32, 40, 48, 64, 256 | Windows. 기존 파일은 48px 하나뿐이라 흐림 |
@@ -65,8 +65,8 @@ S02에서 `packages/brand`로 옮깁니다.
 | B-08 | `trayTemplate.png`, `@2x` | 18, 36 | macOS 메뉴 막대. 검정 + 투명 |
 | B-09 | `android-foreground.svg`, `android-monochrome.svg` | 108dp, 안전 영역 66dp | Android 적응형 아이콘과 테마 아이콘. 배경 레이어는 단색 `#0B0F14` |
 | B-10 | `android-notification.svg` | 24dp | Android 알림. 흰색 + 투명 |
-| B-11 | `apple-touch-icon.png` | 180×180 | 아이폰 홈 화면. **투명 금지** |
-| B-12 | `pwa-192.png`, `pwa-512.png`, `pwa-maskable-512.png` | 표기대로 | 웹앱 매니페스트 |
+| B-11 | `apple-touch-icon.png` | 180×180 | 아이폰 홈 화면. 흰 배경, **투명 금지** |
+| B-12 | `pwa-192.png`, `pwa-512.png`, `pwa-maskable-512.png` | 표기대로 | 웹앱 매니페스트. 흰 배경 |
 | B-13 | `favicon.svg`, `favicon.ico` | 벡터, 16/32/48 | 웹 |
 | B-14 | `tray-paused.ico`, `tray-offline.ico`(각 `-light`), `trayPausedTemplate.png`, `trayOfflineTemplate.png`(각 `@2x`) | B-07, B-08과 동일 | 회색 로고 + 일시정지 막대 / × 표시 |
 

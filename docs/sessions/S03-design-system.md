@@ -31,7 +31,7 @@ Windows · 브랜치 `feat/design-system`
 ## 작업
 1. 토큰을 원시값 → 의미 → 컴포넌트 3단계로 정의. 색, 글꼴, 간격, 모서리, 그림자, 움직임. 로고 색은 S01에서 확정한 `#39AFFF`, 겹친 면 `#2899F3`
 2. `accent` 위 글자 대비 문제를 해결하고 모든 조합의 대비를 자동 검사
-3. Outfit, IBM Plex Sans, IBM Plex Sans KR을 직접 제공. 필요한 굵기만, 한글은 나눠 불러오기
+3. 제목용 케리스 케듀체(`KerisKedyuche` 400/700, S01의 `fonts/`), 본문용 IBM Plex Sans, IBM Plex Sans KR을 외부 CDN 없이 직접 제공. 라이선스 파일도 함께 포함. 필요한 굵기만, 한글은 나눠 불러오기
 4. 컴포넌트: Button, IconButton, Input, Textarea, OtpInput, KeyCombo, Select, Switch, Checkbox, Radio, Slider, Tabs, Chip, Badge, Card, ListRow, Dialog, Sheet, Popover, DropdownMenu, ContextMenu, Tooltip, Toast, Progress, Skeleton, EmptyState, Avatar(기기 아이콘), ScrollArea, QrCode, DotBackground
 5. 공통 상태(기본, 호버, 포커스, 누름, 비활성, 로딩, 오류) 구현
 6. 움직임 줄이기, 고대비 모드, 키보드 조작 지원

@@ -117,6 +117,10 @@ function verify() {
   for (const [name, size] of Object.entries(pngs)) {
     const p = readPng(read(name));
     check(p.width === size && p.height === size, `${name} ${p.width}x${p.height}`);
+    if (/apple|pwa/.test(name)) {
+      const top = (10 * size + size / 2) * 4;
+      check(p.data.readUInt32BE(top) === 0xffffffff, `${name} has a white background`);
+    }
     if (/apple|maskable/.test(name)) check(p.channels === 3, `${name} has no alpha channel`);
     if (/Template/.test(name)) {
       let black = true;
@@ -158,7 +162,7 @@ function verify() {
     const dp = reach(renderPixels(read(name).toString(), 1080)) * 108;
     check(dp <= 33, `${name} reaches ${dp.toFixed(1)}dp (safe zone 33dp)`);
   }
-  const mask = reach(readPng(read('pwa-maskable-512.png')), [0x0b, 0x0f, 0x14]);
+  const mask = reach(readPng(read('pwa-maskable-512.png')), [0xff, 0xff, 0xff]);
   check(mask <= 0.4, `pwa-maskable-512.png reaches ${(mask * 100).toFixed(1)}% (safe zone 40%)`);
   return failed;
 }

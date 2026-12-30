@@ -44,7 +44,7 @@ for (const [i, theme] of ['dark', 'light'].entries()) {
   }
   y += 145;
   x = x0 + 12;
-  for (const n of ['app-icon.png', 'apple-touch-icon.png', 'pwa-maskable-512.png']) {
+  for (const n of ['app-icon.png', 'apple-touch-icon.png', 'pwa-512.png']) {
     out += label(n, x, y + 14, ink) + image(uri('png', read(n)), x, y + 24, 170);
     x += 190;
   }
