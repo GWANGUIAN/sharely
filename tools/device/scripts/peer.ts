@@ -1,4 +1,6 @@
-// One virtual device in its own process, for measure.ts. It takes orders and reports what happens.
+// One virtual device in its own process. It takes orders and reports what happens: as messages for
+// measure.ts, or as lines of JSON for the measuring tool of the Windows app.
+import { createInterface } from "node:readline";
 import { openClient, type SharelyClient } from "@sharely/client";
 import { systemClock } from "@sharely/platform";
 import { createFaultyNetwork } from "@sharely/testing";
@@ -10,12 +12,23 @@ export type Order =
   | { do: "send-file"; path: string }
   /** Breaks every connection and request at once. */
   | { do: "cut" }
-  | { do: "memory" };
+  | { do: "memory" }
+  | { do: "quit" };
 
 export type Report =
   | { type: "ready" }
   | { type: "text"; text: string; at: number }
-  | { type: "file"; step: string; transferred: number; ref: string | null; at: number }
+  | {
+      type: "file";
+      name: string;
+      isReceived: boolean;
+      step: string;
+      transferred: number;
+      ref: string | null;
+      at: number;
+    }
+  /** Another device has what this one sent. */
+  | { type: "delivered" }
   | {
       type: "memory";
       startBytes: number;
@@ -25,7 +38,10 @@ export type Report =
     };
 
 const [, , folder = "", address = ""] = process.argv;
-const report = (message: Report) => process.send?.(message);
+const report = (message: Report) => {
+  if (process.send) process.send(message);
+  else console.log(JSON.stringify(message));
+};
 
 const relay = relayAt(address);
 const network = createFaultyNetwork(relay.transport, {
@@ -56,17 +72,23 @@ const told = new Set<string>();
 client.items.subscribe(() => {
   const at = Date.now();
   for (const { itemId, body, state, direction } of client.items.get()) {
+    if (state.step === "sent" && state.deliveredTo.length > 0 && !told.has(itemId)) {
+      told.add(itemId);
+      report({ type: "delivered" });
+    }
     if (body.kind === "text" && direction === "received" && !told.has(itemId)) {
       told.add(itemId);
       report({ type: "text", text: body.text, at });
-    } else if (body.kind === "file") {
+    } else if (body.kind === "file" || body.kind === "image") {
       const transferred = "transferred" in state ? state.transferred : 0;
-      report({ type: "file", step: state.step, transferred, ref: body.ref, at });
+      const isReceived = direction === "received";
+      const { name, ref } = body;
+      report({ type: "file", name, isReceived, step: state.step, transferred, ref, at });
     }
   }
 });
 
-process.on("message", async (order: Order) => {
+async function follow(order: Order) {
   switch (order.do) {
     case "send-text": {
       const sent = await client.sendText(order.text);
@@ -92,8 +114,17 @@ process.on("message", async (order: Order) => {
         peakBuffers,
         usedBuffers: process.memoryUsage().arrayBuffers,
       });
+      return;
+    case "quit":
+      process.exit();
   }
-});
+}
+if (process.send) process.on("message", follow);
+else {
+  createInterface({ input: process.stdin })
+    .on("line", (line) => void follow(JSON.parse(line)))
+    .on("close", () => process.exit());
+}
 const settings = await client.updateSettings({ autoDownloadBytes: Number.MAX_SAFE_INTEGER });
 if (!settings.ok) throw new Error(settings.error);
 client.start();

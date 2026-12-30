@@ -1,0 +1,16 @@
+@import "@sharely/ui/styles.css";
+@source "../../../packages/features/src";
+@source "./";
+
+@layer base {
+  /* The window frame is ours: nothing outside of what scrolls may move. */
+  body {
+    overflow: hidden;
+  }
+
+  /* The windows over other apps show only what is drawn in them. */
+  html:has(> .overlay),
+  .overlay {
+    background-color: transparent;
+  }
+}

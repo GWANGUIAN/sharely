@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Sharely Dev",
+  "identifier": "app.sharely.desktop.dev",
+  "app": {
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'unsafe-inline'",
+        "connect-src": "ipc: http://ipc.localhost ws://localhost:1420 https://relay.sharely.stream wss://relay.sharely.stream http://localhost:8787 ws://localhost:8787"
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "@sharely/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "installer": "tauri build",
+    "build": "vite build",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sharely/brand": "workspace:*",
+    "@sharely/client": "workspace:*",
+    "@sharely/core": "workspace:*",
+    "@sharely/features": "workspace:*",
+    "@sharely/i18n": "workspace:*",
+    "@sharely/platform": "workspace:*",
+    "@sharely/tokens": "workspace:*",
+    "@sharely/ui": "workspace:*",
+    "@tauri-apps/api": "2.13.0",
+    "lucide-react": "1.96.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@sharely/config-typescript": "workspace:*",
+    "@sharely/testing": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

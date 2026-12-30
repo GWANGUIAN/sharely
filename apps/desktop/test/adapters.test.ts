@@ -1,0 +1,207 @@
+import { createFakeFile } from "@sharely/platform";
+import { expect, test } from "vitest";
+import * as z from "zod/mini";
+import { createClipboard } from "../src/adapters/clipboard.ts";
+import { createShortcuts } from "../src/adapters/shortcuts.ts";
+import { createDatabase } from "../src/adapters/storage.ts";
+import { createFileDrops, createLinkTitles } from "../src/adapters/system.ts";
+import { openDesktopSettings } from "../src/desktop-settings.ts";
+import { type NativeEvent, parseNativeEvent } from "../src/native/events.ts";
+import { decodeFrame, encodeFrame, type Frame } from "../src/native/frame.ts";
+import { createNative, nothing, system } from "../src/native/native.ts";
+import { linkOverlays } from "../src/overlay-link.ts";
+
+type Answer = (request: Record<string, unknown>, blobs: Frame["blobs"]) => Frame | Promise<Frame>;
+const done: Frame = { body: { ok: null }, blobs: [] };
+const text = (value: string) => new TextEncoder().encode(value);
+
+/** Rust, as the tests want it to answer. */
+function fakeNative(answer: Answer = () => done) {
+  const requests: Record<string, unknown>[] = [];
+  const listeners = new Set<(event: NativeEvent) => void>();
+  const native = createNative(
+    async (_, bytes) => {
+      const frame = decodeFrame(bytes);
+      const body = z.parse(z.record(z.string(), z.unknown()), frame?.body);
+      requests.push(body);
+      return encodeFrame(await answer(body, frame?.blobs ?? []));
+    },
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  );
+  const emit = (event: NativeEvent) => {
+    for (const listener of listeners) listener(event);
+  };
+  return { native, requests, emit };
+}
+
+test("a frame keeps its bytes, and a broken one is refused", () => {
+  const frame = { body: { a: "한글" }, blobs: [Uint8Array.of(0, 255), new Uint8Array()] };
+  const bytes = encodeFrame(frame);
+  expect(decodeFrame(bytes)).toEqual(frame);
+  for (let end = 0; end < bytes.length; end++) expect(decodeFrame(bytes.slice(0, end))).toBeNull();
+  expect(decodeFrame(new Uint8Array([...bytes, 0]))).toBeNull();
+});
+
+test("an answer of another shape is a bug, a refusal is not", async () => {
+  const strange = fakeNative(() => ({ body: { ok: 1 }, blobs: [] }));
+  const request = { ...system({ do: "x" }), answer: nothing };
+  await expect(strange.native.call(request)).rejects.toThrow("bad answer to x");
+  const refusing = fakeNative(() => ({ body: { error: "taken" }, blobs: [] }));
+  expect(await refusing.native.call(request)).toEqual({ ok: false, error: "taken" });
+});
+
+test("events of another shape are ignored", () => {
+  const event = { type: "copied", text: "a", isProtected: false };
+  expect(parseNativeEvent(event)).toEqual(event);
+  for (const bad of [null, {}, { type: "copied" }, { type: "lifecycle", event: "x" }]) {
+    expect(parseNativeEvent(bad)).toBeNull();
+  }
+});
+
+test("a shortcut calls back until it is released", async () => {
+  const { native, requests, emit } = fakeNative((request) =>
+    request.accelerator === "Alt+KeyV" ? { body: { error: "taken" }, blobs: [] } : done,
+  );
+  const { hotkeys } = createShortcuts(native, async () => undefined);
+  let presses = 0;
+  const copy = await hotkeys.register("Alt+KeyC", () => {
+    presses += 1;
+  });
+  const paste = await hotkeys.register("Alt+KeyV", () => expect.unreachable());
+  expect(paste).toEqual({ ok: false, error: "taken" });
+  emit({ type: "hotkey", id: 1 });
+  emit({ type: "hotkey", id: 2 });
+  expect(presses).toBe(1);
+  if (copy.ok) copy.value();
+  emit({ type: "hotkey", id: 1 });
+  expect(presses).toBe(1);
+  expect(requests.at(-1)).toEqual({ do: "hotkey-release", id: 1 });
+});
+
+test("pasting waits until the panel has given the focus back", async () => {
+  const steps: string[] = [];
+  let finish: () => void = () => undefined;
+  const { native } = fakeNative(async (request) => {
+    if (request.do === "overlays") {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    }
+    steps.push(String(request.do));
+    return done;
+  });
+  const link = linkOverlays(native);
+  const state = { locale: "en", hud: null, panel: null } as const;
+  link.follow({
+    state: { get: () => state, subscribe: () => () => undefined },
+    act: () => undefined,
+    close: () => undefined,
+  });
+  const { selection } = createShortcuts(native, link.settled);
+  const pasted = selection.replace({ kind: "text", text: "a" });
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(steps).toEqual([]);
+  finish();
+  expect(await pasted).toEqual({ ok: true, value: undefined });
+  expect(steps).toEqual(["overlays", "selection-replace"]);
+});
+
+test("a selection comes with its bytes and its mark", async () => {
+  const { native } = fakeNative(() => ({
+    body: { ok: { content: { kind: "text" }, isProtected: true } },
+    blobs: [text("비밀")],
+  }));
+  const { selection } = createShortcuts(native, async () => undefined);
+  expect(await selection.read()).toEqual({
+    ok: true,
+    value: { content: { kind: "text", text: "비밀" }, isProtected: true },
+  });
+});
+
+test("only files with a place on this computer can be pasted", async () => {
+  const { native, requests } = fakeNative();
+  const clipboard = createClipboard(native);
+  const file = (ref: string | null) => createFakeFile("a", "", new Uint8Array(), ref);
+  const nowhere = await clipboard.write({ kind: "files", files: [file("1"), file(null)] });
+  expect(nowhere).toEqual({ ok: false, error: "unsupported" });
+  expect(requests).toEqual([]);
+  await clipboard.write({ kind: "files", files: [file("1"), file("2")] });
+  expect(requests).toEqual([
+    { do: "clipboard-write", content: { kind: "files", refs: ["1", "2"] } },
+  ]);
+});
+
+test("copies are watched only while someone listens", () => {
+  const { native, requests, emit } = fakeNative();
+  const clipboard = createClipboard(native);
+  const heard: unknown[] = [];
+  const stop = clipboard.watch(({ content }) => heard.push(content));
+  const stopOther = clipboard.watch(() => undefined);
+  emit({ type: "copied", text: "a", isProtected: false });
+  stop();
+  stopOther();
+  emit({ type: "copied", text: "b", isProtected: false });
+  expect(heard).toEqual([{ kind: "text", text: "a" }]);
+  expect(requests).toEqual([
+    { do: "clipboard-watch", on: true },
+    { do: "clipboard-watch", on: false },
+  ]);
+});
+
+test("a read sees what was written just before it", async () => {
+  const steps: unknown[] = [];
+  const { native } = fakeNative(async (request) => {
+    if (request.do === "write") await new Promise((resolve) => setImmediate(resolve));
+    steps.push(request.do);
+    return request.do === "get" ? { body: { ok: false }, blobs: [] } : done;
+  });
+  const database = createDatabase(native, "client");
+  const write = database.write([{ type: "put", key: "a", value: text("1") }]);
+  expect(await database.get("a")).toEqual({ ok: true, value: null });
+  await write;
+  expect(steps).toEqual(["write", "get"]);
+});
+
+test("a title that takes too long is given up", async () => {
+  const { native } = fakeNative(() => new Promise(() => undefined));
+  const abort = new AbortController();
+  const title = createLinkTitles(native).titleOf("https://example.com", abort.signal);
+  abort.abort();
+  expect(await title).toBeNull();
+});
+
+test("dropped files can be read", async () => {
+  const { native, emit } = fakeNative((request) =>
+    request.do === "file-read" ? { body: { ok: null }, blobs: [text("hi")] } : done,
+  );
+  const names: string[] = [];
+  createFileDrops(native).subscribe(async (event) => {
+    if (event.kind !== "dropped") return void names.push(event.kind);
+    const read = await event.files[0]?.read(0, 2);
+    names.push(read?.ok ? new TextDecoder().decode(read.value) : "failed");
+  });
+  const info = { name: "a.txt", mime: "text/plain", size: 2, modifiedAt: null, ref: "1" };
+  emit({ type: "files-over" });
+  emit({ type: "files-dropped", files: [info] });
+  await expect.poll(() => names).toEqual(["over", "hi"]);
+});
+
+test("settings of the window survive, and damaged ones fall back", async () => {
+  const saved = new Map<string, Uint8Array<ArrayBuffer>>();
+  const { native } = fakeNative((request, blobs) => {
+    if (request.do === "write" && blobs[0]) saved.set("desktop", blobs[0]);
+    if (request.do !== "get") return done;
+    const value = saved.get("desktop");
+    return { body: { ok: value !== undefined }, blobs: value ? [value] : [] };
+  });
+  const open = () => openDesktopSettings(createDatabase(native, "preferences"));
+  const settings = await open();
+  expect(settings.get()).toEqual({ keepRunning: true, toldAboutTray: false });
+  await settings.change({ keepRunning: false });
+  expect((await open()).get()).toEqual({ keepRunning: false, toldAboutTray: false });
+  saved.set("desktop", text("{"));
+  expect((await open()).get().keepRunning).toBe(true);
+});

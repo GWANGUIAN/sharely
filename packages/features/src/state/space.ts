@@ -117,11 +117,7 @@ export class Space {
       client.connection.subscribe(isTrying.invalidate),
       status.subscribe(this.#checkRemoved),
       watchArrivals({ ...parts, copy: (id) => this.#write(id) }),
-      this.#clipboard.watch((snapshot) => {
-        if (!ports.capabilities.autoShareOnCopy || !preferences.get().autoShare) return;
-        if (snapshot.content.kind !== "text") return;
-        void this.sending.share(snapshot, { trigger: "automatic" });
-      }),
+      this.#shareCopies(),
       lifecycle.subscribe((event) => {
         if (event === "paused") this.removing.finish();
         if (event === "resumed") void this.#readPermission();
@@ -132,6 +128,30 @@ export class Space {
       () => void this.shortcuts?.close(),
       () => this.#cancelArrival(),
     );
+  }
+
+  /** Looks at what is copied in other apps only while the person wants that to be sent. */
+  #shareCopies(): Unsubscribe {
+    const { ports, preferences } = this.#parts;
+    if (!ports.capabilities.autoShareOnCopy) return () => undefined;
+    let stop: Unsubscribe | null = null;
+    const follow = () => {
+      const { autoShare } = preferences.get();
+      if (autoShare === (stop !== null)) return;
+      stop?.();
+      stop = autoShare
+        ? this.#clipboard.watch((snapshot) => {
+            if (snapshot.content.kind !== "text") return;
+            void this.sending.share(snapshot, { trigger: "automatic" });
+          })
+        : null;
+    };
+    const unsubscribe = preferences.subscribe(follow);
+    follow();
+    return () => {
+      unsubscribe();
+      stop?.();
+    };
   }
 
   start() {

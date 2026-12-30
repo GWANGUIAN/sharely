@@ -1,0 +1,76 @@
+import type { AppPorts } from "@sharely/features";
+import { createEmitter, type LifecycleEvent, systemClock } from "@sharely/platform";
+import * as z from "zod/mini";
+import { createClipboard } from "./adapters/clipboard.ts";
+import { createFiles } from "./adapters/files.ts";
+import { createShortcuts } from "./adapters/shortcuts.ts";
+import { createDatabase, createSecureStore } from "./adapters/storage.ts";
+import {
+  createFileDrops,
+  createLifecycle,
+  createLinkTitles,
+  createNotifications,
+  createOpener,
+} from "./adapters/system.ts";
+import { type Native, system } from "./native/native.ts";
+import { chosenRelay } from "./relay.ts";
+
+const started = z.object({
+  deviceName: z.nullable(z.string()),
+  isMaximized: z.boolean(),
+  isInFront: z.boolean(),
+});
+export type Started = z.infer<typeof started>;
+
+/** Tells Rust that a page begins, so that nothing of an earlier one is left. */
+export async function start(native: Native): Promise<Started> {
+  const answer = await native.call({ ...system({ do: "start" }), answer: started });
+  if (!answer.ok) throw new Error(`the app cannot start: ${answer.error}`);
+  return answer.value.value;
+}
+
+export interface PortsOptions {
+  deviceName: string | null;
+  languages: readonly string[];
+  focusIsBack: () => Promise<void>;
+}
+
+export function createPorts(native: Native, options: PortsOptions) {
+  const own = createEmitter<LifecycleEvent>();
+  const fromSystem = createLifecycle(native);
+  const lifecycle = {
+    subscribe(listener: (event: LifecycleEvent) => void) {
+      const stops = [own.subscribe(listener), fromSystem.subscribe(listener)];
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
+  };
+  const ports: AppPorts = {
+    client: {
+      relay: chosenRelay(),
+      clock: systemClock,
+      random: Math.random,
+      database: createDatabase(native, "client"),
+      secureStore: createSecureStore(native),
+      files: createFiles(native),
+      lifecycle,
+      // Only what kind of problem it was. The rest could say something about the content.
+      onProblem: ({ kind }) => console.warn("problem:", kind),
+    },
+    preferences: createDatabase(native, "preferences"),
+    device: { name: options.deviceName ?? "PC", kind: "windows" },
+    capabilities: { autoShareOnCopy: true, backgroundClipboardWrite: true, push: "none" },
+    clipboard: createClipboard(native),
+    opener: createOpener(native),
+    notifications: createNotifications(native),
+    scanner: null,
+    shortcuts: createShortcuts(native, options.focusIsBack),
+    shareIntake: null,
+    fileDrops: createFileDrops(native),
+    linkTitles: createLinkTitles(native),
+    updater: null,
+    languages: options.languages,
+  };
+  return { ports, tellLifecycle: own.emit };
+}

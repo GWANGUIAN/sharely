@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlays",
+  "description": "The small windows over other apps. They only show what the main window sends.",
+  "windows": ["hud", "panel"],
+  "permissions": [
+    "allow-overlay-state",
+    "allow-overlay-layout",
+    "allow-overlay-action",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}
