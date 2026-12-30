@@ -30,7 +30,15 @@ fi
 mkdir -p "$MEASURE_WORK"
 touch "$MEASURE_WORK/results.jsonl"
 before=$(wc -l < "$MEASURE_WORK/results.jsonl")
-open -n -W --env "MEASURE_PEER=$MEASURE_PEER" --env "MEASURE_WORK=$MEASURE_WORK" \
-  --env "MEASURE_NODE=$(command -v node)" \
-  --env "MEASURE_RELAY=${MEASURE_RELAY:-https://relay.sharely.stream}" "$app" --args "$@" || true
+# The other device runs here: macOS would ask whether the app may read the folder of the project.
+repo="$crate/../../.."
+cp "$repo/packages/brand/icons/app-icon.png" "$MEASURE_WORK/picture.png"
+rm -f "$MEASURE_WORK/peer-orders" "$MEASURE_WORK/peer-reports"
+mkfifo "$MEASURE_WORK/peer-orders" "$MEASURE_WORK/peer-reports"
+node "$repo/tools/device/scripts/peer.ts" "$MEASURE_PEER" \
+  "${MEASURE_RELAY:-https://relay.sharely.stream}" \
+  < "$MEASURE_WORK/peer-orders" > "$MEASURE_WORK/peer-reports" &
+peer=$!
+trap 'kill "$peer" 2> /dev/null || true' EXIT
+open -n -W --env "MEASURE_WORK=$MEASURE_WORK" "$app" --args "$@" || true
 tail -n "+$((before + 1))" "$MEASURE_WORK/results.jsonl"

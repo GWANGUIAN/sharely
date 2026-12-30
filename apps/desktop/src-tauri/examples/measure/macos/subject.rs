@@ -1,9 +1,9 @@
 //! The real apps under test, each with a window of its own that holds test text only.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread::sleep;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::kit::*;
 use super::{text, work};
@@ -37,6 +37,20 @@ pub fn page(name: &str, body: &str) -> Outcome<String> {
     );
     std::fs::write(&path, html).map_err(|error| error.to_string())?;
     Ok(format!("file://{}", path.display()))
+}
+
+/// The main process of the instance with this profile. The user may have the same app open.
+fn started_with(profile: &Path) -> Option<i32> {
+    let output = Command::new("/bin/ps")
+        .args(["-axo", "pid=,command="])
+        .output()
+        .ok()?;
+    let list = String::from_utf8_lossy(&output.stdout);
+    let argument = format!("--user-data-dir={}", profile.display());
+    let line = list
+        .lines()
+        .find(|line| line.contains(&argument) && !line.contains("--type="))?;
+    line.split_whitespace().next()?.parse().ok()
 }
 
 const FIELD: &str = "<textarea id=t autofocus rows=20 cols=60></textarea>";
@@ -113,8 +127,15 @@ impl Subject {
                 open(&["-b", bundle])?;
             }
         }
+        // The user may have the same app open, and nothing puts a new instance in front.
+        let is_own = ["chrome", "edge", "vscode"].contains(&name);
+        let mut asked = Instant::now();
         let pid = wait_for(40_000, "the window of the app", || {
             let front = front();
+            if is_own && asked.elapsed() > Duration::from_secs(2) {
+                asked = Instant::now();
+                bring_to_front(started_with(&work().join(name))?);
+            }
             (front.bundle == bundle && title(front.pid).contains(&window)).then_some(front.pid)
         })?;
         let subject = Self {
@@ -187,7 +208,7 @@ impl Subject {
         let is_ours = |line: &str| {
             let line = line.trim();
             line.is_empty()
-                || ["ready", "unread", "srly", "DECOY"]
+                || ["ready", "unread", "srly", "한srly", "DECOY"]
                     .iter()
                     .any(|w| line.starts_with(w))
         };

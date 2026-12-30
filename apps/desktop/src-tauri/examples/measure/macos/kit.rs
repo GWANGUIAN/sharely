@@ -33,6 +33,7 @@ unsafe extern "C" {
     static kAXTrustedCheckOptionPrompt: Ref;
     fn AXUIElementCreateApplication(pid: i32) -> Ref;
     fn AXUIElementCopyAttributeValue(element: Ref, name: Ref, out: *mut Ref) -> i32;
+    fn AXUIElementSetAttributeValue(element: Ref, name: Ref, value: Ref) -> i32;
     fn AXUIElementSetMessagingTimeout(element: Ref, seconds: f32) -> i32;
     fn CGEventSourceCreate(state: i32) -> Ref;
     fn CGEventCreateKeyboardEvent(source: Ref, key: u16, down: bool) -> Ref;
@@ -77,7 +78,7 @@ unsafe extern "C" {
     fn CFMachPortCreateRunLoopSource(allocator: Ref, port: Ref, order: isize) -> Ref;
     fn CFRunLoopGetCurrent() -> Ref;
     fn CFRunLoopAddSource(run_loop: Ref, source: Ref, mode: Ref);
-    pub fn CFRunLoopRun();
+    fn CFRunLoopRun();
     static kCFRunLoopCommonModes: Ref;
 }
 
@@ -161,6 +162,18 @@ pub fn watch_user() -> Outcome {
         Ok(true) => Ok(()),
         _ => Err("cannot watch for input of the user".into()),
     }
+}
+
+/// Starts only when the user has let go of everything for a while.
+pub fn wait_for_calm() -> Outcome {
+    for _ in 0..60 {
+        STOPPED.store(false, Ordering::SeqCst);
+        sleep(Duration::from_secs(4));
+        if !STOPPED.load(Ordering::SeqCst) {
+            return Ok(());
+        }
+    }
+    Err("the user is busy".into())
 }
 
 pub fn check_user() -> Outcome {
@@ -415,6 +428,12 @@ pub fn menu_conflicts(pid: i32) -> Vec<Value> {
 pub struct Front {
     pub pid: i32,
     pub bundle: String,
+}
+
+/// An app that is not in front may not ask for it itself, but this permission allows it.
+pub fn bring_to_front(pid: i32) {
+    let name = cf_string(c"AXFrontmost");
+    unsafe { AXUIElementSetAttributeValue(app_element(pid).0, name.0, kCFBooleanTrue) };
 }
 
 /// Only up to date while the main thread runs its loop.

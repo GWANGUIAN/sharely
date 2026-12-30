@@ -1,8 +1,8 @@
 //! `tools/device/scripts/peer.ts` with a device that is in the space already.
 
+use std::fs::{File, OpenOptions};
 use std::io::{BufRead, Write};
 use std::path::Path;
-use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -10,32 +10,20 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 
 use super::kit::Outcome;
+use super::work;
 
 pub struct Peer {
-    child: Child,
-    input: ChildStdin,
+    input: File,
     reports: mpsc::Receiver<Value>,
 }
 
 impl Peer {
     pub fn start() -> Outcome<Self> {
-        let setting = |name: &str| std::env::var(name).map_err(|_| format!("{name} is missing"));
-        let script = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../tools/device/scripts/peer.ts"
-        );
-        let mut child = Command::new(setting("MEASURE_NODE")?)
-            .args([
-                script,
-                &setting("MEASURE_PEER")?,
-                &setting("MEASURE_RELAY")?,
-            ])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .map_err(|error| error.to_string())?;
-        let output = child.stdout.take().ok_or("no output")?;
-        let input = child.stdin.take().ok_or("no input")?;
+        // `run.sh` has started it. Opening a pipe waits for the other side.
+        let pipe = |name: &str| work().join(name);
+        let input = OpenOptions::new().write(true).open(pipe("peer-orders"));
+        let input = input.map_err(|error| error.to_string())?;
+        let output = File::open(pipe("peer-reports")).map_err(|error| error.to_string())?;
         let (sender, reports) = mpsc::channel();
         std::thread::spawn(move || {
             let lines = std::io::BufReader::new(output).lines();
@@ -47,11 +35,7 @@ impl Peer {
                 }
             }
         });
-        let peer = Self {
-            child,
-            input,
-            reports,
-        };
+        let peer = Self { input, reports };
         peer.next(20_000, |report| report["type"] == "ready")
             .ok_or("the other device did not connect")?;
         // Older items are told first.
@@ -83,16 +67,41 @@ impl Peer {
         report["text"].as_str().map(str::to_owned)
     }
 
+    /// The names of new files, in order, once they are complete. Every change of the list tells about
+    /// all files again, so the older ones have to be told apart.
+    pub fn next_files(&self, count: usize) -> Vec<String> {
+        let mut new = vec![];
+        let mut names = vec![];
+        while names.len() < count {
+            let Some(report) = self.next(15_000, |report| report["type"] == "file") else {
+                break;
+            };
+            let id = &report["id"];
+            if report["isNew"] == true && report["isReceived"] == true {
+                new.push(id.clone());
+            }
+            if report["step"] == "received" && new.contains(id) {
+                new.retain(|known| known != id);
+                names.push(report["name"].as_str().unwrap_or_default().to_owned());
+            }
+        }
+        names.sort();
+        names
+    }
+
     pub fn drain(&self) -> Vec<Value> {
         self.reports.try_iter().collect()
     }
 
-    /// Whether anything arrived that this device did not send itself.
-    pub fn got_something(&self) -> bool {
+    /// What arrived that this device did not send itself, without its content.
+    pub fn new_things(&self) -> Vec<String> {
         let is_new = |report: &Value| {
             report["type"] == "text" || (report["isReceived"] == true && report["isNew"] == true)
         };
-        self.drain().iter().any(is_new)
+        let reports = self.drain();
+        let new = reports.iter().filter(|report| is_new(report));
+        new.map(|report| format!("a {} was sent, step {}", report["type"], report["step"]))
+            .collect()
     }
 
     pub fn send_text(&mut self, text: &str) -> Outcome {
@@ -117,12 +126,5 @@ impl Peer {
 impl Drop for Peer {
     fn drop(&mut self) {
         self.order(json!({ "do": "quit" }));
-        for _ in 0..100 {
-            if matches!(self.child.try_wait(), Ok(Some(_))) {
-                return;
-            }
-            sleep(Duration::from_millis(20));
-        }
-        let _ = self.child.kill();
     }
 }

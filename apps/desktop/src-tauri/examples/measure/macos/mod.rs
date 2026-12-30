@@ -35,7 +35,6 @@ fn work() -> PathBuf {
 }
 
 pub fn main() {
-    let (sender, on_main) = mpsc::channel();
     // The main thread has to run its loop, or the system does not tell which app is in front.
     std::thread::spawn(move || {
         let ended = std::panic::catch_unwind(run).unwrap_or_else(|_| json!({ "error": "panic" }));
@@ -47,11 +46,10 @@ pub fn main() {
         if let Ok(mut file) = file {
             let _ = writeln!(file, "{ended}");
         }
-        let _ = sender.send(());
         std::process::exit(i32::from(!ended["error"].is_null()));
     });
-    unsafe { CFRunLoopRun() };
-    let _ = on_main.recv();
+    let marker = objc2::MainThreadMarker::new().expect("main runs on the main thread");
+    objc2_app_kit::NSApplication::sharedApplication(marker).run();
 }
 
 fn run() -> Value {
@@ -65,9 +63,10 @@ fn run() -> Value {
     if suite == "permission" {
         return json!({ "suite": suite });
     }
+    let is_calm = watch_user().and_then(|()| wait_for_calm());
     let users = snapshot();
     let start = Instant::now();
-    let result = watch_user().and_then(|()| match suite {
+    let result = is_calm.and_then(|()| match suite {
         "core" if app == "finder" => finder(count),
         "core" => core(app, count),
         "held" => held(app, count),
@@ -106,13 +105,12 @@ fn text(content: &str) -> Items {
 fn picture(kind: &str, size: u32) -> Outcome<PathBuf> {
     let path = work().join(format!("image-{size}.{kind}"));
     if !path.exists() {
-        let source = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../packages/brand/icons/app-icon.png"
-        );
+        let source = work().join("picture.png");
         let size = size.to_string();
         let status = Command::new("/usr/bin/sips")
-            .args(["-s", "format", kind, "-z", &size, &size, source, "--out"])
+            .args(["-s", "format", kind, "-z", &size, &size])
+            .arg(source)
+            .arg("--out")
             .arg(&path)
             .stdout(std::process::Stdio::null())
             .status()
@@ -293,12 +291,7 @@ fn changed(name: &str, count: usize) -> Outcome<Value> {
             peer.drain();
             shortcut(subject, C, SHORTCUT, &text("DECOY"), index)?;
             sleep(Duration::from_millis(NOTHING_MS));
-            let sent = peer.got_something();
-            former.add(if sent {
-                vec!["it was sent".into()]
-            } else {
-                vec![]
-            });
+            former.add(peer.new_things());
         }
         result["former"] = former.json();
         Ok(result)
@@ -330,10 +323,7 @@ fn core_with(subject: &Subject, peer: &mut Peer, keys: u64, count: usize) -> Out
         shortcut(subject, C, keys, &before, index)?;
         sleep(Duration::from_millis(NOTHING_MS));
         let mut problems = vec![];
-        if peer.got_something() {
-            none.stale += 1;
-            problems.push("something was sent".into());
-        }
+        problems.extend(peer.new_things());
         aftermath(subject.pid, &before, kind, &mut problems);
         none.add(problems);
 
@@ -402,16 +392,8 @@ fn finder(count: usize) -> Outcome<Value> {
         guard(&from)?;
         let start = Instant::now();
         press(C, SHORTCUT, index);
-        let mut names = vec![];
-        while names.len() < 3 {
-            let is_done = |report: &Value| report["type"] == "file" && report["step"] == "received";
-            match peer.next(15_000, is_done) {
-                Some(report) => names.push(report["name"].as_str().unwrap_or_default().to_owned()),
-                None => break,
-            }
-        }
+        let names = peer.next_files(3);
         copy.since("arrived", start);
-        names.sort();
         let mut problems = vec![];
         if names.iter().any(|name| name.starts_with("old")) {
             copy.stale += 1;
@@ -430,10 +412,7 @@ fn finder(count: usize) -> Outcome<Value> {
         press(C, SHORTCUT, index);
         sleep(Duration::from_millis(NOTHING_MS));
         let mut problems = vec![];
-        if peer.got_something() {
-            none.stale += 1;
-            problems.push("something was sent".into());
-        }
+        problems.extend(peer.new_things());
         aftermath(pid, &before, kind, &mut problems);
         none.add(problems);
     }
@@ -561,13 +540,15 @@ fn hangul(name: &str, count: usize) -> Outcome<Value> {
     })
 }
 
-/// Opens the quick panel, and pastes the newest item with Return.
+/// Opens the quick panel, and pastes with Return. It starts on the second item, because the newest
+/// one has its own shortcut.
 fn panel(name: &str, count: usize) -> Outcome<Value> {
     with(name, |subject, peer| {
         let [mut paste, mut cancel] = [(); 2].map(|()| Tally::default());
         for index in 0..count {
             let wanted = format!("srly panel {} {index:03}", std::process::id());
             peer.send_text(&wanted)?;
+            peer.send_text(&format!("srly newer {index:03}"))?;
             subject.clear()?;
             let clipboard = text("DECOY");
             write(&clipboard);
@@ -610,9 +591,9 @@ fn panel(name: &str, count: usize) -> Outcome<Value> {
 fn image(name: &str, count: usize) -> Outcome<Value> {
     let body = format!(
         "<div id=t contenteditable style='min-height:300px'></div><script>\
-         onpaste=async e=>{{e.preventDefault();const f=[...e.clipboardData.files][0];\
+         addEventListener('paste',async e=>{{e.preventDefault();const f=[...e.clipboardData.files][0];\
          const s=f?(await createImageBitmap(f)).width:'none';n=(self.n||0)+1;\
-         document.title=`{TITLE} ${{n}} ${{s}}`}}</script>"
+         document.title=`{TITLE} ${{n}} ${{s}}`}})</script>"
     );
     let mut peer = Peer::start()?;
     let subject = Subject::open_with(name, &page("image.html", &body)?)?;
@@ -632,7 +613,8 @@ fn image(name: &str, count: usize) -> Outcome<Value> {
             settled(count_before, QUIET_MS)?;
             let mut problems = vec![];
             if is_there.is_err() {
-                problems.push("the picture did not arrive".into());
+                // The number of pastes, and the width of the picture or "none".
+                problems.push(format!("the page says {:?}", title(subject.pid)));
             }
             aftermath(subject.pid, &clipboard, "text", &mut problems);
             tally.add(problems);
@@ -660,22 +642,14 @@ fn yielding(name: &str, count: usize) -> Outcome<Value> {
             }
             shortcut(subject, C, SHORTCUT, &text("DECOY"), index)?;
             sleep(Duration::from_millis(NOTHING_MS));
-            let sent = peer.got_something();
-            tally.add(if sent {
-                vec!["it was sent".into()]
-            } else {
-                vec![]
-            });
+            tally.add(peer.new_things());
         }
         Ok(json!({ "kept": tally.json() }))
     })
 }
 
 fn activate(pid: i32) -> Outcome {
-    use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication};
-    let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid);
-    let app = app.ok_or("the app is gone")?;
-    app.activateWithOptions(NSApplicationActivationOptions::empty());
+    bring_to_front(pid);
     wait_for(3_000, "the app in front", || {
         (front().pid == pid).then_some(())
     })
@@ -693,12 +667,7 @@ fn private(count: usize) -> Outcome<Value> {
             (CONCEALED, vec![]),
         ]));
         sleep(Duration::from_millis(NOTHING_MS));
-        let sent = peer.got_something();
-        tally.add(if sent {
-            vec!["it was sent".into()]
-        } else {
-            vec![]
-        });
+        tally.add(peer.new_things());
     }
     Ok(json!({ "kept": tally.json() }))
 }
@@ -744,9 +713,7 @@ fn password(count: usize) -> Outcome<Value> {
             shortcut(&subject, C, SHORTCUT, &clipboard, index)?;
             sleep(Duration::from_millis(NOTHING_MS));
             let mut problems = vec![];
-            if peer.got_something() {
-                problems.push("something was sent".into());
-            }
+            problems.extend(peer.new_things());
             aftermath(subject.pid, &clipboard, "text", &mut problems);
             copy.add(problems);
 
