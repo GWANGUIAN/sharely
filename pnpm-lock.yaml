@@ -246,6 +246,10 @@ importers:
   packages/config-typescript: {}
 
   packages/core:
+    dependencies:
+      '@sharely/features':
+        specifier: workspace:*
+        version: link:../features
     devDependencies:
       '@sharely/config-typescript':
         specifier: workspace:*
