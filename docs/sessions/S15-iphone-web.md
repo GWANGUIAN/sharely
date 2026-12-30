@@ -38,6 +38,10 @@ iPhone이 없어 확인하지 못했습니다. 만들기 전에 실제 iPhone에
 - 단축어를 공유 시트에 추가하는 과정(S06b에서 채택한 경우)
 - 길게 누르기와 문자 인증 코드 자동 완성
 
+## S07에서 넘어온 것
+- 기기 키는 `generateDeviceKeys({ extractable: false })`로 만들어 IndexedDB에 `CryptoKeyPair` 그대로 저장합니다. 공간 키는 자기 교환 키로 봉인해(`sealSpaceKey`) 저장합니다.
+- 꺼낼 수 없는 키를 IndexedDB에 넣고 다시 읽는 것은 **확인하지 않았습니다**. 실제 iOS에서 앱을 껐다 켠 뒤에도 서명과 키 교환이 되는지 먼저 확인합니다.
+
 ## 작업
 1. 서버에서 Android 접속을 구분해 앱 코드 대신 APK 다운로드 화면만 응답. 정적 파일보다 Worker가 먼저 실행되도록 설정
 2. 캐시가 Android용과 아이폰용 응답을 섞지 않게 처리

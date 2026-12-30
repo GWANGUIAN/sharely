@@ -43,6 +43,13 @@ GET    /healthz
 
 출처: [Workers 한도](https://developers.cloudflare.com/workers/platform/limits/), [Durable Objects 요금](https://developers.cloudflare.com/durable-objects/platform/pricing/), [R2 요금](https://developers.cloudflare.com/r2/pricing/). 한도를 넘으면 그날 요청이 실패하므로 전체 사용량이 70%를 넘으면 관리자가 알 수 있게 합니다.
 
+## 보관하는 암호 관련 값
+| 값 | 이유 |
+|---|---|
+| 모든 [기기 명단](security.md#기기-명단) | 꺼져 있던 기기와 복구하는 기기가 차례로 검증. 새 명단은 서명과 `core`의 규칙을 확인하고, 번호가 겹치면 거부 |
+| 기기별로 봉인된 공간 키 | 꺼져 있던 기기가 놓친 `epoch`마다 하나 |
+| 복구 묶음과 찾기 값의 해시 | 복구 코드로 찾기. 찾기 값 자체는 저장하거나 기록하지 않음 |
+
 ## 정리 작업
 - `SpaceObject` 알람이 만료 항목과 파일을 지웁니다.
 - R2 수명 주기 규칙을 추가 안전망으로 둡니다.

@@ -42,6 +42,14 @@ Windows · 브랜치 `feat/relay`
 ## S06에서 넘어온 것
 - 아이폰 단축어용 봉인과 전송 전용 토큰은 [S06b](S06b-spike-iphone.md)에서 채택했을 때만 만듭니다. 결론이 없으면 만들지 않습니다.
 
+## S07에서 넘어온 것
+- 실시간과 연결 절차의 메시지는 `@sharely/protocol`의 `parseClientMessage`, `parsePairingMessage`, `encodeMessage`를 씁니다. HTTP 본문(공간 만들기, 연결 시작, 코드로 찾기, 파일 업로드, 복구 묶음)의 스키마는 없으므로 여기서 정해 `protocol`에 추가합니다.
+- `crypto`는 가져오지 않습니다. 서명 검증에 필요한 함수가 어디에 있는지는 [패키지](../architecture/packages.md#의존-규칙)에 있습니다. 서명은 `r‖s` 64바이트라 Workers의 WebCrypto에 그대로 넣습니다.
+- [보관해야 하는 암호 관련 값](../architecture/relay.md#보관하는-암호-관련-값)과 `EPOCH_OUTDATED`, `REVISION_CONFLICT` 거부를 구현합니다.
+- 연결 순서: 기존 기기가 새 기기를 넣은 `roster.put`을 저장한 **뒤에** `pair.welcome`을 보냅니다. 새 기기가 마지막 확인에서 거절하면 `pair.abort`를 전달하고, 기존 기기는 새 명단으로 그 기기를 뺍니다.
+- 새 기기에는 연결된 시점 이후의 항목만 보냅니다.
+- `device.leave`를 받으면 접속을 바로 막고, 남은 기기 중 하나가 키를 교체할 때까지 다른 기기에 알려야 합니다. 명단 형식에는 이 상태가 없으므로 알리는 방법을 정합니다.
+
 ## 작업
 1. Durable Objects와 Workers 최신 문서와 관련 스킬 확인
 2. `SpaceObject`: 휴면 WebSocket, 서명 인증, 순번, 재동기화, 수신 확인 묶음 저장, 알람 만료

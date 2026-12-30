@@ -32,9 +32,10 @@
 | 형식, 린트 | Biome(`biome.json`). 경고도 실패로 처리. Markdown과 SVG는 제외 |
 | 의존 규칙 | `scripts/check-dependencies.mjs`, `turbo boundaries` |
 | 번역 누락 | `en`의 타입이 `ko`의 모든 키를 요구하고, 테스트가 빈 문구를 찾음 |
-| `core`, `protocol`, `crypto`의 DOM, Node 사용 | `config-typescript/base.json`에 두 환경의 타입이 없어 타입 검사에서 실패 |
+| `core`, `protocol`, `crypto`의 DOM, Node 사용 | `config-typescript/base.json`에 두 환경의 타입이 없어 타입 검사에서 실패. 모든 환경에 공통인 WebCrypto와 `TextEncoder`만 `web-crypto.json`으로 추가 |
 | 대비, 색상 코드, 번들, 접근성 | [디자인 시스템의 자동 검사](design-system.md#자동-검사). Storybook 테스트에는 `playwright install chromium`이 필요 |
-| 비밀값 | gitleaks가 전체 커밋 기록을 검사. 지어낸 시연용 값만 `.gitleaksignore`에 커밋, 파일, 줄 단위로 적음. GitHub의 푸시 차단도 켜져 있음 |
+| 암호화 | `crypto`의 모든 테스트를 Node, Chromium, WebKit에서 실행. `playwright install chromium webkit`이 필요 |
+| 비밀값 | gitleaks가 전체 커밋 기록을 검사. 지어낸 시연용 값만 `.gitleaksignore`에 커밋, 파일, 줄 단위로 적음. 가짜 키가 든 테스트 벡터 파일은 `.gitleaks.toml`에서 제외. GitHub의 푸시 차단도 켜져 있음 |
 
 ## 성능 기준
 | 항목 | 기준 |
