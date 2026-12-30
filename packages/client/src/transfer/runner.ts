@@ -14,6 +14,7 @@ export interface RunnerOptions {
   isWanted: (itemId: string) => boolean;
   /** Goes on where the last try stopped. */
   run: (itemId: string, signal: AbortSignal) => Promise<Pass>;
+  onError: (error: unknown) => void;
 }
 
 interface Job {
@@ -44,10 +45,13 @@ export class TransferRunner {
   }
 
   async #try(itemId: string, job: Job) {
-    const { run, isWanted, isReady, clock, random } = this.#options;
+    const { run, isWanted, isReady, clock, random, onError } = this.#options;
     const controller = new AbortController();
     job.controller = controller;
-    const pass = await run(itemId, controller.signal);
+    const pass = await run(itemId, controller.signal).catch((error: unknown): Pass => {
+      onError(error);
+      return { next: "again", hasProgress: false };
+    });
     job.controller = null;
     if (!isWanted(itemId)) {
       if (this.#jobs.get(itemId) === job) this.#jobs.delete(itemId);

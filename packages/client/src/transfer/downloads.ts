@@ -48,6 +48,7 @@ export class Downloads {
       isReady: () => connection.isReady,
       isWanted: (itemId) => this.#wanted(itemId) !== null,
       run: (itemId, signal) => this.#pass(itemId, signal),
+      onError: (error) => ports.onProblem({ kind: "unexpected", error }),
     });
   }
 

@@ -69,7 +69,12 @@ export class Outbox {
   async pump(): Promise<void> {
     if (this.#isPumping) return;
     this.#isPumping = true;
-    while (await this.#sendNext());
+    try {
+      while (await this.#sendNext());
+    } catch (error) {
+      this.#ports.onProblem({ kind: "unexpected", error });
+      this.#connection.drop();
+    }
     this.#isPumping = false;
   }
 

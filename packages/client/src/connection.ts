@@ -79,6 +79,7 @@ export class Connection implements TokenSource {
   #session: Session | null = null;
   #cancelRetry: Unsubscribe = nothing;
   #attempt = 0;
+  #isLeaving = false;
   #access: { token: string; expiresAt: number } | null = null;
   #tokenWaiters: ((token: string | null) => void)[] = [];
 
@@ -95,6 +96,7 @@ export class Connection implements TokenSource {
 
   start() {
     if (this.#state.get().step !== "stopped") return;
+    this.#isLeaving = false;
     this.#attempt = 0;
     this.#connect();
   }
@@ -191,6 +193,8 @@ export class Connection implements TokenSource {
     this.#then(session, () => {
       if (session !== this.#session) return;
       if (code === 4001) this.stop("replaced");
+      // With the last device, the whole space is gone. Nobody would be there to refuse this one.
+      else if (code === 1000 && this.#isLeaving) this.stop("removed");
       else this.drop();
     });
   }
@@ -258,6 +262,12 @@ export class Connection implements TokenSource {
     session.cancelDeadline();
     this.#state.set({ step: "ready" });
     if (session === this.#session) this.#beat(session);
+  }
+
+  /** Asks the relay to take this device out. It answers by hanging up. */
+  leave() {
+    this.#isLeaving = true;
+    this.send({ type: "device.leave" });
   }
 
   send(message: ClientMessage) {

@@ -1,19 +1,13 @@
 import { DEFAULT_LIMITS } from "@sharely/core";
-import { verifyRosterChange } from "@sharely/crypto";
 import type { Unsubscribe } from "@sharely/platform";
-import {
-  type KeyEnvelope,
-  readRoster,
-  type ServerMessage,
-  type SignedRoster,
-  type SyncEvent,
-} from "@sharely/protocol";
+import type { ServerMessage, SyncEvent } from "@sharely/protocol";
 import type { Connection } from "./connection.ts";
 import type { Devices } from "./devices.ts";
-import { type OpenedItem, openEpoch, openWith, withInbox } from "./epochs.ts";
+import { type OpenedItem, openWith } from "./epochs.ts";
 import type { Outbox } from "./outbox.ts";
 import type { ClientPorts } from "./ports.ts";
 import type { ItemRecord } from "./records.ts";
+import { applyRosters } from "./roster-sync.ts";
 import type { Store } from "./store.ts";
 import type { Transaction } from "./transaction.ts";
 import type { Downloads } from "./transfer/downloads.ts";
@@ -103,7 +97,7 @@ export class Sync {
         return this.#noteDelivery(message);
       case "roster.changed": {
         const envelopes = message.envelope ? [message.envelope] : [];
-        if (await this.#applyRosters([message.roster], envelopes)) await outbox.pump();
+        if (await applyRosters(this.#parts, [message.roster], envelopes)) await outbox.pump();
         return;
       }
       case "device.left":
@@ -118,7 +112,7 @@ export class Sync {
   async #applyBatch({ rosters, envelopes, events, hasMore }: Message<"sync.batch">): Promise<void> {
     const { connection, store } = this.#parts;
     const before = store.state.cursor;
-    if (!(await this.#applyRosters(rosters, envelopes))) return;
+    if (!(await applyRosters(this.#parts, rosters, envelopes))) return;
     if (!(await this.#applyEvents(events))) return;
     if (hasMore) {
       // An answer that does not get any further would repeat itself for ever.
@@ -141,66 +135,6 @@ export class Sync {
     if (!this.#early) return;
     this.#early = null;
     connection.markReady();
-  }
-
-  /** Returns false when the connection ended because of them. */
-  async #applyRosters(
-    rosters: readonly SignedRoster[],
-    envelopes: readonly KeyEnvelope[],
-  ): Promise<boolean> {
-    for (const signed of rosters) {
-      const envelope = (epoch: number) => envelopes.find((candidate) => candidate.epoch === epoch);
-      if (!(await this.#applyRoster(signed, envelope))) return false;
-    }
-    return true;
-  }
-
-  async #applyRoster(
-    signed: SignedRoster,
-    envelopeFor: (epoch: number) => KeyEnvelope | undefined,
-  ): Promise<boolean> {
-    const { store, connection, ports, devices } = this.#parts;
-    const { state } = store;
-    const current = state.roster.roster;
-    const read = readRoster(signed);
-    if (read.ok && read.value.roster.spaceId === current.spaceId) {
-      const { revision } = read.value.roster;
-      if (revision <= current.revision) return true; // It came live and with the sync.
-      if (revision > current.revision + 1) {
-        connection.drop(); // One is missing. The next sync brings it.
-        return false;
-      }
-    }
-    const next = await verifyRosterChange(state.roster, signed);
-    if (!next.ok) {
-      connection.stop("untrusted");
-      return false;
-    }
-    const { roster } = next.value;
-    if (!roster.devices.some(({ deviceId }) => deviceId === state.deviceId)) {
-      connection.stop("removed");
-      return false;
-    }
-
-    const isNewKey = roster.epoch !== current.epoch;
-    const envelope = envelopeFor(roster.epoch);
-    const opened = isNewKey && envelope ? await openEpoch(envelope, roster, devices.keys) : null;
-    if (isNewKey && !opened?.ok) {
-      ports.onProblem({ kind: "space-key-missing", epoch: roster.epoch });
-    }
-    const saved = await store.commit((transaction) => {
-      transaction.setRoster(next.value);
-      const old = state.epochs.get(current.epoch);
-      if (isNewKey) {
-        if (opened?.ok) transaction.putEpoch(opened.value);
-        if (old) transaction.putEpoch({ ...old, replacedAt: ports.clock.now() });
-      } else if (old && withInbox(old, roster.inbox) !== old) {
-        transaction.putEpoch(withInbox(old, roster.inbox));
-      }
-    });
-    if (!saved.ok) return this.#cannotSave(saved.error);
-    devices.rosterApplied();
-    return true;
   }
 
   #cannotSave(error: "full" | "unavailable"): false {

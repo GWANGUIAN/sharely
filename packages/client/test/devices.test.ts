@@ -1,6 +1,7 @@
+import { createFakeSecureStore } from "@sharely/platform";
 import { unwrap } from "@sharely/testing";
 import { describe, expect, it } from "vitest";
-import { createSpace, joinSpace } from "../src/index.ts";
+import { createSpace, joinSpace, openClient } from "../src/index.ts";
 import { createWorld, TestDevice } from "./world.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -39,6 +40,18 @@ describe("devices", () => {
     expect(world.relay.space(pc.spaceId).left.size).toBe(0);
     // Nothing stays on the device that left.
     expect(unwrap(await old.database.list(""))).toEqual([]);
+  });
+
+  it("lets the last device leave, which ends the space", async () => {
+    const world = createWorld();
+    const pc = await world.device("pc");
+    const { spaceId } = pc;
+    const left = pc.client.leave();
+    await world.until(() => !world.relay.spaces.has(spaceId));
+    const before = world.clock.now();
+    unwrap(await world.settle(left));
+    expect(world.clock.now() - before).toBeLessThan(1_000);
+    expect(unwrap(await pc.database.list(""))).toEqual([]);
   });
 
   it("removes a device although the answer of the relay got lost", async () => {
@@ -173,6 +186,32 @@ describe("creating a space", () => {
     expect(world.relay.spaces.size).toBe(1);
     await pc.open();
     await pc.ready();
+  });
+
+  it("works with keys that nobody can read out, as on the iPhone", async () => {
+    const world = createWorld();
+    const pc = await world.device("pc");
+    const iphone = new TestDevice(world);
+    iphone.secureStore = createFakeSecureStore("key");
+    await iphone.join(pc, { name: "iphone", kind: "windows" });
+    await iphone.open();
+    await iphone.restart();
+    await iphone.ready();
+    await pc.send("hello");
+    await world.until(() => iphone.received.length === 1);
+    const stored = unwrap(await iphone.secureStore.get("device-keys"));
+    const keys = stored?.kind === "key" && "sign" in stored.key ? stored.key.sign : null;
+    expect(keys).toMatchObject({ privateKey: { extractable: false } });
+  });
+
+  it("says that the space is damaged when its keys are gone", async () => {
+    const world = createWorld();
+    const pc = await world.device("pc");
+    pc.crash();
+    unwrap(await pc.secureStore.set("device-keys", { kind: "bytes", bytes: Uint8Array.of(1) }));
+    expect(await openClient(pc.ports())).toEqual({ ok: false, error: "damaged" });
+    unwrap(await pc.secureStore.delete("device-keys"));
+    expect(await openClient(pc.ports())).toEqual({ ok: false, error: "no-space" });
   });
 
   it("explains a key that does not work", async () => {

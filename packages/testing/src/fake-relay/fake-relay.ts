@@ -107,7 +107,9 @@ export class FakeRelay implements TransportPort {
     const known = this.spaces.get(spaceId);
     if (known && known.rosters[0]?.signed.body !== roster.body) return fail("ROSTER_INVALID");
     if (!known) {
-      const options = { audience: this.audience, limits: this.#limits, now: this.#clock.now };
+      const onEmpty = () => this.spaces.delete(spaceId);
+      const { now } = this.#clock;
+      const options = { audience: this.audience, limits: this.#limits, now, onEmpty };
       this.spaces.set(spaceId, new FakeSpace(first.value, envelopes, options));
     }
     return ok({ spaceId });

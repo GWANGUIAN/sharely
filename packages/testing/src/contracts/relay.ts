@@ -144,7 +144,10 @@ export function relayContract(name: string, harness: RelayHarness) {
       await first.uploadChunk(blobId, file, 1, bytes);
       await first.put(item);
       await second.channel.next("item.new");
-      expect(await second.download(blobId, file)).toEqual(bytes);
+      const received = await second.download(blobId, file);
+      expect(received.length).toBe(bytes.length);
+      // `toEqual` takes seconds for this many bytes.
+      expect(received.every((byte, index) => byte === bytes[index])).toBe(true);
       // Everyone has it now.
       second.channel.send({ type: "item.ack", itemIds: [item.itemId] });
       await first.channel.next("item.delivered");

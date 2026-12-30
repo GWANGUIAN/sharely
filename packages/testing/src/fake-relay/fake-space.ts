@@ -46,6 +46,8 @@ export interface SpaceOptions {
   audience: string;
   limits: Limits;
   now: () => number;
+  /** Nobody is left in the space. */
+  onEmpty: () => void;
 }
 
 /** One space of the fake relay. Follows `apps/relay/src/space`, and the contract keeps it honest. */
@@ -283,6 +285,7 @@ export class FakeSpace {
     this.left.add(deviceId);
     this.#ready.get(deviceId)?.close(1000);
     this.#ready.delete(deviceId);
+    if (this.activeDevices().length === 0) return this.options.onEmpty();
     this.items.finishReceived();
     this.broadcast({ type: "device.left", deviceIds: [...this.left] });
     this.#announce();

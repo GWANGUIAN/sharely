@@ -83,6 +83,19 @@ describe("sending", () => {
     expect(pc.received).toEqual(texts);
   });
 
+  it("keeps the order when the new key arrives before the refusals", async () => {
+    const world = createWorld();
+    const { pc, phone } = await twoDevices(world);
+    const old = await world.device("old", pc);
+    void pc.client.removeDevice(old.client.deviceId);
+    await world.until(() => world.relay.space(pc.spaceId).current.epoch === 2);
+    for (const text of ["1", "2", "3"]) await phone.send(text); // Still with the old key.
+    await world.until(() => phone.client.devices.get().length === 2);
+    await phone.send("4");
+    await world.until(() => pc.received.length === 4);
+    expect(pc.received).toEqual(["1", "2", "3", "4"]);
+  });
+
   it("gets a thousand notes through the speed limit of the relay", async () => {
     const world = createWorld();
     const { pc, phone } = await twoDevices(world);
@@ -175,6 +188,22 @@ describe("receiving", () => {
     await world.clock.advance(5_000);
     expect(phone.received).toEqual([]);
   });
+
+  it("ignores an item that comes again after its time here was over", async () => {
+    const world = createWorld();
+    const { pc, phone } = await twoDevices(world);
+    unwrap(await phone.client.updateSettings({ keepMs: DAY }));
+    const itemId = await pc.send("old");
+    await world.until(() => phone.received.length === 1);
+    await world.clock.advance(2 * DAY);
+    expect(phone.items).toEqual([]);
+    world.relay.space(pc.spaceId).items.repeat(itemId);
+    await phone.restart();
+    await phone.ready();
+    world.relay.space(pc.spaceId).items.repeat(itemId);
+    await world.clock.advance(5_000);
+    expect(phone.items).toEqual([]);
+  }, 30_000);
 
   it("skips what it cannot open and goes on", async () => {
     const world = createWorld();

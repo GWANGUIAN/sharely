@@ -83,7 +83,7 @@ export interface World {
 export class TestDevice {
   readonly world: World;
   readonly database: FakeDatabase = createFakeDatabase();
-  readonly secureStore: SecureStorePort = createFakeSecureStore();
+  secureStore: SecureStorePort = createFakeSecureStore();
   readonly files: FakeFiles = createFakeFiles();
   readonly problems: Problem[] = [];
   /** Every step of the connection of every start of the app. */

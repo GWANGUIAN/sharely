@@ -247,9 +247,9 @@ export class SharelyClient {
         const state = this.#link.state.get();
         // The relay hangs up, and refuses this device when it comes back.
         if (state.step === "stopped") finish(state.reason === "removed");
-        else if (state.step === "ready") this.#link.send({ type: "device.leave" });
+        else if (state.step === "ready") this.#link.leave();
       });
-      this.#link.send({ type: "device.leave" });
+      this.#link.leave();
     });
   }
 
