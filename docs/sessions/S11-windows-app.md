@@ -15,6 +15,15 @@ Windows · 브랜치 `feat/windows-app`
 - [decisions/0004-desktop-hotkeys.md](../decisions/0004-desktop-hotkeys.md)
 - [product/ux.md](../product/ux.md)
 - [research/platform-feasibility.md](../research/platform-feasibility.md)
+- [research/windows-hotkeys-result.md](../research/windows-hotkeys-result.md)
+
+## S05에서 넘어온 것
+- 옮길 모듈(`spikes/windows-hotkeys/src-tauri/src`): `engine.rs`, `clipboard.rs`, `keys.rs`, `process.rs`, `snap.rs`. 측정기 `bin/measure`는 설치본 재측정에 씁니다. 옮긴 뒤 `spikes/windows-hotkeys`를 지웁니다.
+- 정식 코드로 옮길 때 `engine.rs`의 측정용 기록(`trace`, `expected`)은 뺍니다. 후크 방식도 옮기지 않습니다.
+- 지원 형식: 텍스트, HTML, PNG와 비트맵 이미지, 파일 목록
+- 강제 종료 뒤 남은 WebView2 프로세스 때문에 시작하지 못하는 경우(0x800700AA)를 처리합니다.
+- 관리자 권한 앱에서 단축키가 전달되는지 확인하고 [UX 문서](../product/ux.md#단축키-복사)의 표시 방법을 정합니다.
+- 미검증 앱(Word, Discord, Slack)과 비밀번호 관리자, AltGr 자판, 응답이 느린 앱을 확인합니다.
 
 ## 범위
 **포함**
@@ -66,6 +75,7 @@ Sharely S11 "Windows 앱" 세션을 진행해 줘.
 - docs/decisions/0004-desktop-hotkeys.md
 - docs/product/ux.md
 - docs/research/platform-feasibility.md
+- docs/research/windows-hotkeys-result.md
 
 목표: 단축키, 트레이, 자체 상단바를 갖춘 Windows 앱을 완성한다.
 

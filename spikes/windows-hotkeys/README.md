@@ -26,7 +26,7 @@ $env:SPIKE_WORK = "$env:TEMP\sharely-spike"; New-Item -ItemType Directory -Force
 cargo run --release --manifest-path spikes/windows-hotkeys/src-tauri/Cargo.toml --bin measure -- core notepad 50
 ```
 
-앱 이름은 `notepad`, `chrome`, `edge`, `vscode`, `terminal`, `explorer`, `kakaotalk`, `discord`입니다. 카카오톡과 Discord는 실행 후 30초 안에 시험할 입력칸이 있는 창을 앞에 두어야 합니다. Enter는 누르지 않습니다. 네 번째 값으로 `hook`을 주면 키보드 후크 방식으로 측정합니다.
+앱 이름은 `notepad`, `chrome`, `edge`, `vscode`, `terminal`, `explorer`, `kakaotalk`, `discord`입니다. 카카오톡과 Discord는 실행 후 90초 안에 시험할 입력칸이 있는 창을 앞에 두어야 합니다. Enter는 누르지 않습니다. 네 번째 값으로 `hook`을 주면 키보드 후크 방식으로 측정합니다.
 
 ## 구성
 

@@ -102,9 +102,9 @@ fn guard() -> i32 {
     }
     let same = take().is_some_and(|now| now.same_content(&original));
     eprintln!(
-        "original clipboard: {} formats, {} not restorable, restored: {same}",
+        "original clipboard: {} formats, not restorable: {:?}, restored: {same}",
         original.formats.len(),
-        original.skipped.len()
+        original.skipped
     );
     status.ok().and_then(|status| status.code()).unwrap_or(1)
 }
@@ -1179,6 +1179,22 @@ fn explorer(count: usize, mode: &str) -> Outcome<Value> {
         }
         aftermath(target, &original, kind, &mut problems);
         if !folders.arrived(3000) {
+            let there = folders.copies.iter().filter(|path| path.exists()).count();
+            let in_front = spike::process::Target::foreground();
+            // The same content with the native shortcut tells whether the window or the spike failed.
+            set_clipboard(&[Format {
+                id: CF_HDROP,
+                bytes: encode_files(files),
+            }])?;
+            sleep(Duration::from_millis(250));
+            target.keys(&[&[VK_CONTROL, VK_V]])?;
+            let native = folders.arrived(3000);
+            eprintln!(
+                "round {i}: {there} files arrived, front {} {} same window {}, native paste {native}",
+                in_front.exe,
+                in_front.class,
+                front() == target.window
+            );
             check_user()?;
             problems.push("files did not arrive".into());
         }

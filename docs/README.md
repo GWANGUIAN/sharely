@@ -2,8 +2,8 @@
 
 ## 지금 할 일
 
-1. [직접 할 작업](manual-tasks.md)에서 S05 이전 항목을 확인합니다.
-2. [S05 문서](sessions/S05-spike-windows.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
+1. [직접 할 작업](manual-tasks.md)에서 S06 이전 항목을 확인합니다.
+2. [S06 문서](sessions/S06-spike-mobile.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
 3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
@@ -13,7 +13,7 @@
 | 제품 | [방향과 범위](product/vision.md) · [UX 설계](product/ux.md) · [기기 연결](product/pairing.md) · [기기별 기능표](product/feature-matrix.md) |
 | 구조 | [전체 구조](architecture/overview.md) · [패키지](architecture/packages.md) · [디자인 시스템](architecture/design-system.md) · [프로토콜](architecture/protocol.md) · [보안](architecture/security.md) · [중계 서버](architecture/relay.md) · [코드 품질](architecture/code-quality.md) |
 | 결정 | [결정 기록](decisions/README.md) |
-| 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) |
+| 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) · [Windows 단축키 측정](research/windows-hotkeys-result.md) |
 | 이미지 | [이미지 목록과 프롬프트](assets/image-prompts.md) |
 | 이전 앱 | [디자인 값과 교훈](reference/legacy-app.md) |
 | 진행 | [세션 문서](sessions/README.md) · [프롬프트 모음](sessions/prompts.md) · [직접 할 작업](manual-tasks.md) |
@@ -28,8 +28,8 @@
 | [S01 이미지와 브랜드 자산](sessions/S01-brand-assets.md) | 완료 | [#1](https://github.com/GWANGUIAN/sharely/pull/1) |
 | [S02 모노레포와 CI](sessions/S02-monorepo.md) | 완료 | [#2](https://github.com/GWANGUIAN/sharely/pull/2), [#3](https://github.com/GWANGUIAN/sharely/pull/3) |
 | [S03 디자인 시스템](sessions/S03-design-system.md) | 완료 | [#6](https://github.com/GWANGUIAN/sharely/pull/6) |
-| [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 병합 대기 | [#7](https://github.com/GWANGUIAN/sharely/pull/7) |
-| [S05 Windows 단축키와 상단바 검증](sessions/S05-spike-windows.md) | 대기 | |
+| [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 완료 | [#7](https://github.com/GWANGUIAN/sharely/pull/7) |
+| [S05 Windows 단축키와 상단바 검증](sessions/S05-spike-windows.md) | 병합 대기 | PRLINK |
 | [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 대기 | |
 | [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 대기 | |
 | [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 대기 | |
