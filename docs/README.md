@@ -37,7 +37,7 @@
 | [S10 공용 화면](sessions/S10-features-ui.md) | 완료 | [#14](https://github.com/GWANGUIAN/sharely/pull/14), [#16 복구 코드](https://github.com/GWANGUIAN/sharely/pull/16) |
 | [S11 Windows 앱](sessions/S11-windows-app.md) | 완료 | [#18](https://github.com/GWANGUIAN/sharely/pull/18) |
 | [S12 macOS 앱](sessions/S12-macos-app.md) | 대기 | |
-| [S13 알림 서버](sessions/S13-push.md) | 완료(iPhone 미검증) | @@PR@@ |
+| [S13 알림 서버](sessions/S13-push.md) | 완료(iPhone 미검증) | [#21](https://github.com/GWANGUIAN/sharely/pull/21) |
 | [S14 Android 앱](sessions/S14-android-app.md) | 대기 | |
 | [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 대기 | |
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 대기 | |

@@ -88,7 +88,7 @@ Sharely S13 "알림 서버" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: @@PR@@ · 2026-12-31, Windows 11, Galaxy S20+
+PR: [#21](https://github.com/GWANGUIAN/sharely/pull/21) · 2026-12-31, Windows 11, Galaxy S20+
 
 측정값과 방법은 [푸시 측정 결과](../research/push-result.md)에, 동작은 [중계 서버](../architecture/relay.md#푸시)에 있습니다.
 
