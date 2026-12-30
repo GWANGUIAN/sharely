@@ -51,6 +51,12 @@ Windows + iPhone · 브랜치 `feat/iphone-web`
 - 꺼낼 수 없는 키를 IndexedDB에 넣고 다시 읽는 것은 **확인하지 않았습니다**. 실제 iOS에서 앱을 껐다 켠 뒤에도 서명과 키 교환이 되는지 먼저 확인합니다.
 - 단축어 켜기는 `createInbox`로 만든 키를 넣은 명단을, 끄기는 `inbox: null`인 명단을 올리는 것입니다. 받은 항목은 `openInboxItem`으로 열고 "단축어로 받음"을 표시합니다.
 
+## S09에서 넘어온 것
+- `DatabasePort`, `SecureStorePort`, `FilePort`를 만들고 [계약 테스트](../architecture/client.md#어댑터-계약-테스트)를 통과시킵니다. `SecureStorePort`는 `accepts: "key"`로 만들고 `CryptoKeyPair`를 그대로 저장합니다. 가짜 저장소로는 확인했고 실제 IndexedDB로는 하지 않았습니다.
+- `FilePort`는 순서 없이 쓰기와 다시 열기가 필요합니다. Safari의 OPFS가 이것을 지원하는지 공식 문서와 실제 기기로 먼저 확인합니다.
+- 화면이 가려지면 타이머가 늦어지거나 멈춥니다. `visibilitychange`를 `resumed`로, `online` 이벤트를 `online`으로 넘깁니다.
+- `setShortcut`은 봉인 키만 켜고 끕니다. 전송 전용 토큰의 발급과 폐기는 `client`에 추가해야 합니다.
+
 ## 작업
 1. 서버에서 Android 접속을 구분해 앱 코드 대신 APK 다운로드 화면만 응답. 정적 파일보다 Worker가 먼저 실행되도록 설정
 2. 캐시가 Android용과 아이폰용 응답을 섞지 않게 처리

@@ -25,6 +25,11 @@ Windows · 브랜치 `feat/windows-app`
 - 관리자 권한 앱에서 단축키가 전달되는지 확인하고 [UX 문서](../product/ux.md#단축키-복사)의 표시 방법을 정합니다.
 - 미검증 앱(Word, Discord, Slack)과 비밀번호 관리자, AltGr 자판, 응답이 느린 앱을 확인합니다.
 
+## S09에서 넘어온 것
+- `DatabasePort`, `SecureStorePort`, `FilePort`를 만들고 [계약 테스트](../architecture/client.md#어댑터-계약-테스트)를 통과시킵니다. SQLite 예는 `tools/device/src/node`에 있습니다(정렬 순서 주의).
+- 절전 해제와 네트워크 변경을 `LifecyclePort`의 `resumed`, `online`으로 알립니다. 알리지 않아도 최대 40초 안에 다시 연결하지만 10초 기준을 지키려면 필요합니다.
+- 데이터베이스는 사용자 전용 폴더에 두고 한 프로세스만 엽니다.
+
 ## 범위
 **포함**
 

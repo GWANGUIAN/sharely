@@ -19,10 +19,11 @@ packages/
   platform/    OS 기능 인터페이스와 가짜 구현
   client/      연결, 동기화, 전송 큐, 파일 조각
   features/    공용 화면과 상태(타임라인, 연결, 설정)
-  testing/     가상 기기, 가짜 시계와 네트워크
-  config-typescript/  공유 tsconfig. base(DOM, Node 없음)와 react
+  testing/     가상 기기, 가짜 서버와 시계, 고장 나는 네트워크, 어댑터 계약 테스트
+  config-typescript/  공유 tsconfig. base(DOM, Node 없음), web-crypto, web-network, react
 tools/
   admin/       등록키 발급과 폐기
+  device/      명령줄 가상 기기와 전송 측정
 spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드로 옮김
 ```
 
@@ -44,6 +45,7 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 | `apps/storybook` | `features`, `ui`, `tokens`, `brand`, `i18n` |
 | `testing` | `core`, `protocol`, `crypto`, `platform` |
 | `tools/admin` | `core` |
+| `tools/device` | `client`, `platform`, `core` |
 
 `testing`, `config-typescript`, `admin`은 어디서나 `devDependencies`로만 가져옵니다. 앱끼리는 서로 가져오지 않습니다.
 
@@ -79,6 +81,10 @@ export interface PlatformCapabilities {
 ```
 
 인터페이스: `ClipboardPort`, `HotkeyPort`, `SelectionPort`, `ShareIntakePort`, `NotificationPort`, `SecureStorePort`, `DatabasePort`, `FilePort`, `ScannerPort`, `LifecyclePort`, `UpdaterPort`.
+
+`client`가 쓰는 네트워크(`TransportPort`)와 시계(`ClockPort`)도 인터페이스입니다. `fetch`와 `WebSocket`이 있는 곳에서는 `createWebTransport`와 `systemClock`을 그대로 씁니다.
+
+`DatabasePort`, `SecureStorePort`, `FilePort`를 구현하면 [계약 테스트](client.md#어댑터-계약-테스트)를 통과해야 합니다.
 
 화면은 `if (isAndroid)` 대신 **기능 여부**(`capabilities`)로 나눕니다. 새 플랫폼은 어댑터만 추가하면 됩니다.
 
