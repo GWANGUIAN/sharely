@@ -35,6 +35,45 @@
     background-color: var(--color-accent);
     color: var(--color-on-accent);
   }
+
+  /*
+   * Every scroll bar looks like the one of ScrollArea. Touch screens keep theirs, which take no
+   * space, and so does forced-colors mode.
+   */
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background-color: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      min-height: 32px;
+      min-width: 32px;
+      /* The border keeps the bar away from the edges. */
+      border: 2px solid transparent;
+      border-radius: 5px;
+      background-color: var(--color-line-strong);
+      background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: var(--color-muted);
+    }
+
+    /* Where the parts above do not exist. With them, these would take over in Chromium. */
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-line-strong) transparent;
+      }
+    }
+  }
 }
 
 @utility dot-pattern {
