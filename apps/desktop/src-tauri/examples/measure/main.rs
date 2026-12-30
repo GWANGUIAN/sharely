@@ -50,6 +50,11 @@ fn main() {
         std::process::exit(guard());
     }
     watch_user();
+    // Never end this from the outside: then nobody puts the clipboard back.
+    std::thread::spawn(|| {
+        sleep(Duration::from_secs(100));
+        STOPPED.store(true, Ordering::SeqCst);
+    });
     let args: Vec<String> = std::env::args().skip(1).collect();
     let suite = args.first().map(String::as_str).unwrap_or_default();
     let app = args.get(1).map(String::as_str).unwrap_or_default();
@@ -65,6 +70,8 @@ fn main() {
         "big" => big(),
         "panel" => panel(app, count),
         "image" => image(count),
+        "automatic" => automatic(count),
+        "alternate" => alternate(app, count),
         "listen" => listen(count as u64),
         "history" => history(app, count),
         "titlebar" => titlebar::run(app),
@@ -73,7 +80,7 @@ fn main() {
     release_keys();
     let mut value =
         result.unwrap_or_else(|error| json!({ "suite": suite, "app": app, "error": error }));
-    value["main_window_open"] = json!(find_window(APP, "Sharely").is_some());
+    value["main_window_open"] = json!(main_window().is_some());
     println!("{value}");
     if let Ok(mut file) = std::fs::OpenOptions::new()
         .create(true)
@@ -84,9 +91,22 @@ fn main() {
     }
 }
 
+/// The other windows of the app stay on top of everything, or are helpers that nobody sees.
+fn main_window() -> Option<HWND> {
+    let is_other = |window| {
+        let style = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } as u32;
+        style & (WS_EX_TOPMOST | WS_EX_TOOLWINDOW) != 0
+    };
+    windows()
+        .into_iter()
+        .map(|(window, _)| window)
+        .find(|&window| exe_of(window) == APP && !is_other(window))
+}
+
 fn guard() -> i32 {
     let limit = Duration::from_secs(5);
-    let take = || Open::retry(std::ptr::null_mut(), limit, sleep).map(|clipboard| clipboard.snapshot());
+    let take =
+        || Open::retry(std::ptr::null_mut(), limit, sleep).map(|clipboard| clipboard.snapshot());
     let Some(original) = take() else {
         eprintln!("clipboard is busy, nothing was started");
         return 1;
@@ -191,7 +211,7 @@ impl Peer {
     /// Whether anything arrived that this device did not send itself.
     fn got_something(&self) -> bool {
         let is_new = |report: &Value| {
-            report["type"] == "text" || (report["type"] == "file" && report["isReceived"] == true)
+            report["type"] == "text" || (report["isReceived"] == true && report["isNew"] == true)
         };
         self.drain().iter().any(is_new)
     }
@@ -553,7 +573,9 @@ fn explorer(count: usize) -> Outcome<Value> {
         let mut names = vec![];
         while names.len() < 2 {
             let is_new = |report: &Value| {
-                report["type"] == "file" && report["isReceived"] == true && report["step"] == "received"
+                report["type"] == "file"
+                    && report["isReceived"] == true
+                    && report["step"] == "received"
             };
             let Some(report) = peer.next(15_000, is_new) else {
                 problems.push("files did not arrive at the other device".into());
@@ -592,8 +614,14 @@ fn explorer(count: usize) -> Outcome<Value> {
         peer.send_file(&file)?;
         let received = downloads().join(&name);
         wait_for(20_000, "file in the downloads folder", || {
-            received.exists().then_some(())
+            // An empty file holds the name until everything is there.
+            received
+                .metadata()
+                .is_ok_and(|file| file.len() > 0)
+                .then_some(())
         })?;
+        // The app notes that it is complete right after that.
+        sleep(Duration::from_millis(500));
         activate(target.window)?;
         folders.select_nothing()?;
         let (original, _, kind) = base(i)?;
@@ -819,6 +847,71 @@ fn originals(count: usize) -> Outcome<Value> {
     Ok(json!({ "suite": "originals", "results": results }))
 }
 
+/// Copies like another app while everything that is copied gets shared. That has to be turned on in
+/// the settings.
+fn automatic(count: usize) -> Outcome<Value> {
+    let peer = Peer::start()?;
+    let (mut shared, mut kept_back) = (Tally::default(), Tally::default());
+    for i in 0..count {
+        // The same text again would be left out as a repeat.
+        let text = |kind: &str| Format {
+            id: CF_UNICODETEXT,
+            bytes: encode_text(&format!("{kind}{i}")),
+        };
+        peer.drain();
+        // This also marks it as private.
+        set_clipboard(&[text("private")])?;
+        sleep(Duration::from_millis(NOTHING_MS));
+        let leaked = peer.got_something();
+        kept_back.add(if leaked { vec!["SENT".into()] } else { vec![] });
+
+        let clipboard = Open::retry(std::ptr::null_mut(), Duration::from_secs(2), sleep)
+            .ok_or("clipboard is busy")?;
+        clipboard.empty();
+        clipboard.write(CF_UNICODETEXT, &text("automatic").bytes);
+        drop(clipboard);
+        let arrived = peer.next_text(5000) == Some(format!("automatic{i}"));
+        shared.add(if arrived {
+            vec![]
+        } else {
+            vec!["did not arrive".into()]
+        });
+    }
+    Ok(
+        json!({ "suite": "automatic", "shared": shared.json(), "marked_as_private": kept_back.json() }),
+    )
+}
+
+/// After changing the shortcuts to Alt in the settings.
+fn alternate(app: &str, count: usize) -> Outcome<Value> {
+    let subject = open_subject(app)?;
+    let peer = Peer::start()?;
+    activate(subject.window)?;
+    let (mut new, mut old) = (Tally::default(), Tally::default());
+    for i in 0..count {
+        let token = format!("alternate{i}");
+        subject.fill(&token)?;
+        subject.select_all()?;
+        peer.drain();
+        press(&[VK_LMENU], VK_C, 30)?;
+        let arrived = peer.next_text(5000).is_some_and(|text| text == token);
+        new.add(if arrived {
+            vec![]
+        } else {
+            vec!["did not arrive".into()]
+        });
+        press(CTRL_SHIFT, VK_C, 30)?;
+        sleep(Duration::from_millis(NOTHING_MS));
+        let is_held = peer.got_something();
+        old.add(if is_held {
+            vec!["still held".into()]
+        } else {
+            vec![]
+        });
+    }
+    Ok(json!({ "suite": "alternate", "app": app, "new": new.json(), "old_is_free": old.json() }))
+}
+
 /// Sends nothing. The user presses the real keys, for example with an elevated app in front.
 fn listen(seconds: u64) -> Outcome<Value> {
     let peer = Peer::start()?;
@@ -856,8 +949,8 @@ fn history(app: &str, count: usize) -> Outcome<Value> {
         sleep(Duration::from_millis(250));
         subject.select_all()?;
         // Like a copy of the user: without the markers.
-        let clipboard =
-            Open::retry(std::ptr::null_mut(), Duration::from_secs(2), sleep).ok_or("clipboard is busy")?;
+        let clipboard = Open::retry(std::ptr::null_mut(), Duration::from_secs(2), sleep)
+            .ok_or("clipboard is busy")?;
         clipboard.empty();
         clipboard.write(CF_UNICODETEXT, &encode_text(&original));
         drop(clipboard);
@@ -959,6 +1052,8 @@ fn panel(app: &str, count: usize) -> Outcome<Value> {
         subject.clear()?;
         let token = format!("panel{i}");
         peer.send_text(&token)?;
+        // The panel starts on the second item, because the newest one has its own shortcut.
+        peer.send_text("newest")?;
         let before = sequence();
         press(CTRL_SHIFT, VK_SPACE, 30)?;
         let mut problems = vec![];
@@ -1004,8 +1099,14 @@ fn image(count: usize) -> Outcome<Value> {
         .map_err(|error| error.to_string())?;
         peer.send_file(&file)?;
         wait_for(20_000, "image in the downloads folder", || {
-            received.exists().then_some(())
+            // An empty file holds the name until everything is there.
+            received
+                .metadata()
+                .is_ok_and(|file| file.len() > 0)
+                .then_some(())
         })?;
+        // The app notes that it is complete right after that.
+        sleep(Duration::from_millis(500));
         let (original, _, kind) = base(i)?;
         let before = sequence();
         press(CTRL_SHIFT, VK_V, 30)?;

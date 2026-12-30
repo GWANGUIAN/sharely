@@ -67,7 +67,7 @@ unsafe extern "system" fn on_user_mouse(code: i32, wparam: WPARAM, lparam: LPARA
 
 pub fn check_user() -> Outcome {
     if STOPPED.load(Ordering::SeqCst) {
-        Err("stopped by user input".into())
+        Err("stopped by user input or after 100 seconds".into())
     } else {
         Ok(())
     }
@@ -430,8 +430,8 @@ pub fn snapshot() -> Outcome<Snapshot> {
 
 /// Test content is kept out of the clipboard history of the user.
 pub fn set_clipboard(formats: &[Format]) -> Outcome<Snapshot> {
-    let clipboard =
-        Open::retry(std::ptr::null_mut(), Duration::from_secs(2), sleep).ok_or("clipboard is busy")?;
+    let clipboard = Open::retry(std::ptr::null_mut(), Duration::from_secs(2), sleep)
+        .ok_or("clipboard is busy")?;
     clipboard.empty();
     clipboard.exclude_from_history();
     for format in formats {

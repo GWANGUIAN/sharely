@@ -515,7 +515,7 @@ pub fn run(part: &str) -> Outcome<Value> {
     unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     let mut pointer = POINT { x: 0, y: 0 };
     unsafe { GetCursorPos(&mut pointer) };
-    let window = find_window(APP, "Sharely").ok_or("the window of Sharely has to be open")?;
+    let window = main_window().ok_or("the window of Sharely has to be open")?;
     let place = |x: i32| {
         unsafe {
             SetWindowPos(
@@ -539,6 +539,11 @@ pub fn run(part: &str) -> Outcome<Value> {
                 display.set(scale)?;
                 pause(1500);
                 place(-1900);
+                // An earlier step may have left it larger than the screen.
+                let (width, height) = (760 * scale / 100, 720 * scale / 100);
+                let keep = SWP_NOMOVE | SWP_NOZORDER;
+                unsafe { SetWindowPos(window, std::ptr::null_mut(), 0, 0, width, height, keep) };
+                pause(300);
                 let name = format!("second-{scale}");
                 let value =
                     check_window(window, &name).unwrap_or_else(|error| json!({ "error": error }));
@@ -549,6 +554,29 @@ pub fn run(part: &str) -> Outcome<Value> {
             let primary = unsafe { GetDpiForWindow(window) };
             shoot("moved-to-primary", rect(window))?;
             results.insert("dpi_after_move_to_primary".into(), json!(primary));
+        }
+        "sizes" => {
+            let display = Display::secondary()?;
+            let size = || {
+                let (now, dpi) = (rect(window), unsafe { GetDpiForWindow(window) } as i32);
+                let logical = |length: i32| length * 96 / dpi;
+                json!([
+                    dpi,
+                    logical(now.right - now.left),
+                    logical(now.bottom - now.top)
+                ])
+            };
+            place(300);
+            results.insert("0 start".into(), size());
+            for (index, scale) in [100, 125, 150, 200, 100].into_iter().enumerate() {
+                display.set(scale)?;
+                pause(1500);
+                results.insert(format!("{index} set {scale}"), size());
+                place(-1900);
+                results.insert(format!("{index} moved {scale}"), size());
+            }
+            place(300);
+            results.insert("9 back".into(), size());
         }
         "contrast" => {
             place(300);

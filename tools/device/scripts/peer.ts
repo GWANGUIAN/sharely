@@ -22,6 +22,8 @@ export type Report =
       type: "file";
       name: string;
       isReceived: boolean;
+      /** The first report about this file. */
+      isNew: boolean;
       step: string;
       transferred: number;
       ref: string | null;
@@ -68,7 +70,9 @@ setInterval(() => {
 client.connection.subscribe(() => {
   if (client.connection.get().step === "ready") report({ type: "ready" });
 });
-const told = new Set<string>();
+/** What it already had is no news. */
+const told = new Set(client.items.get().map(({ itemId }) => itemId));
+const seen = new Set(told);
 client.items.subscribe(() => {
   const at = Date.now();
   for (const { itemId, body, state, direction } of client.items.get()) {
@@ -83,7 +87,9 @@ client.items.subscribe(() => {
       const transferred = "transferred" in state ? state.transferred : 0;
       const isReceived = direction === "received";
       const { name, ref } = body;
-      report({ type: "file", name, isReceived, step: state.step, transferred, ref, at });
+      const isNew = !seen.has(itemId);
+      seen.add(itemId);
+      report({ type: "file", name, isReceived, isNew, step: state.step, transferred, ref, at });
     }
   }
 });
