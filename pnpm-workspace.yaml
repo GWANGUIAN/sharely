@@ -28,7 +28,6 @@ catalog:
 
 # All work without their install scripts, which only replace a launcher file or count downloads.
 allowBuilds:
-  "@ibm/plex-sans": false
   "@ibm/plex-sans-kr": false
   esbuild: false
   workerd: false

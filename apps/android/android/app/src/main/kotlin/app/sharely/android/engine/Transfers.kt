@@ -44,6 +44,8 @@ class Transfers(
     private val scope: CoroutineScope,
     /** The state of an item changed. */
     private val onChange: (ItemRecord) -> Unit,
+    /** Something has ended, so that there may be nothing left to do. */
+    private val onDone: () -> Unit,
 ) {
     private val store = parts.store
     private val io = parts.io
@@ -60,6 +62,24 @@ class Transfers(
     /** The relay did not answer, or not with what was asked for. */
     private class NoAnswer(val code: String, val retryAfterMs: Long = 0) : Exception(code)
 
+    /** Not worth another attempt: the next connection does it again. */
+    suspend fun tellPushId() {
+        val id = parts.pushId ?: return
+        val address = buildJsonObject {
+            put("kind", "fcm")
+            put("installationId", id)
+        }
+        val path = "/v1/spaces/${store.spaceId}/push"
+        try {
+            request("PUT", path, address.toString().toByteArray(), REQUEST_MS)
+            parts.listener.onPushId(id)
+        } catch (_: NoAnswer) {
+            return
+        } finally {
+            onDone()
+        }
+    }
+
     /** Starts what is waiting, and ends what is not wanted any more. */
     fun start() {
         val wanted = store.items.values.filter { it.isMoving }.map { it.itemId }.toSet()
@@ -70,7 +90,10 @@ class Transfers(
             }
         }
         for (itemId in wanted) {
-            if (jobs[itemId]?.isActive != true) jobs[itemId] = scope.launch { transfer(itemId) }
+            if (jobs[itemId]?.isActive == true) continue
+            jobs[itemId] = scope.launch { transfer(itemId) }.also { job ->
+                job.invokeOnCompletion { onDone() }
+            }
         }
     }
 

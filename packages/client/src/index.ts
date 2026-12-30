@@ -1,4 +1,5 @@
 export type { Pictures } from "@sharely/crypto";
+export type { PushAddress } from "@sharely/protocol";
 export { type OpenClientError, openClient, type SharelyClient } from "./client.ts";
 export type { ConnectionState, StopReason } from "./connection.ts";
 export {

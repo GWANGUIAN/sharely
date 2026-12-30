@@ -6,10 +6,10 @@
   "scripts": {
     "build": "vite build",
     "resources": "node scripts/resources.ts",
-    "sync": "vite build && cap sync android",
+    "sync": "vite build && cap sync android && node scripts/resources.ts",
     "apk": "node scripts/apk.ts",
     "typecheck": "tsc",
-    "test": "node scripts/resources.ts --check && vitest run"
+    "test": "vitest run"
   },
   "dependencies": {
     "@capacitor/android": "9.2.1",
@@ -27,7 +27,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.1",
-    "@ibm/plex-sans": "2.0.0",
     "@ibm/plex-sans-kr": "1.1.0",
     "@sharely/brand": "workspace:*",
     "@sharely/config-typescript": "workspace:*",

@@ -1,5 +1,8 @@
+import { err } from "@sharely/core";
+import type { DatabasePort } from "@sharely/platform";
 import { unwrap } from "@sharely/testing";
 import { describe, expect, it } from "vitest";
+import { openClient } from "../src/index.ts";
 import { createWorld, type TestDevice, type World } from "./world.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -336,4 +339,59 @@ describe("many devices on a bad network", () => {
     },
     60_000,
   );
+});
+
+describe("handing over to the native part", () => {
+  /** What the native part of a phone does while the page does not run. */
+  async function natively(world: World, device: TestDevice, work: () => Promise<unknown>) {
+    const other = unwrap(await openClient(device.ports()));
+    other.start();
+    await world.until(() => other.connection.get().step === "ready");
+    await work();
+    await world.until(() => other.items.get().every(({ state }) => state.step !== "queued"));
+    await other.handOver();
+  }
+
+  it("saves what was under way, and goes on with what the other part changed", async () => {
+    const world = createWorld();
+    const { pc, phone } = await twoDevices(world);
+    void phone.client.sendText("just before");
+    await phone.client.handOver();
+    await natively(world, phone, async () => {
+      await pc.send("meanwhile");
+      await world.until(() => pc.received.length === 1);
+    });
+    expect(pc.received).toEqual(["just before"]);
+    expect(phone.received).toEqual([]);
+
+    unwrap(await phone.client.takeBack());
+    expect(phone.received).toEqual(["meanwhile"]);
+    await phone.ready();
+    const itemId = await phone.send("after");
+    await world.until(() => phone.stepOf(itemId) === "sent");
+    expect(pc.received).toEqual(["just before", "after"]);
+    expect(phone.items.map(({ itemId }) => phone.stepOf(itemId))).toEqual([
+      "sent",
+      "received",
+      "sent",
+    ]);
+  });
+
+  it("stays away when the storage does not answer", async () => {
+    const world = createWorld();
+    const phone = await world.device("phone");
+    await phone.client.handOver();
+    const broken: DatabasePort = { ...phone.database, list: async () => err("full") };
+    Object.assign(phone.database, broken);
+    expect(await phone.client.takeBack()).toEqual({ ok: false, error: "storage-full" });
+    expect(phone.client.connection.get().step).toBe("stopped");
+  });
+});
+
+it("tells the relay where to wake this device", async () => {
+  const world = createWorld();
+  const phone = await world.device("phone");
+  const address = { kind: "fcm", installationId: "dGVzdC1pZC0xMjM0NTY" } as const;
+  expect(await world.settle(phone.client.setPushAddress(address))).toBe(true);
+  expect(world.relay.space(phone.spaceId).pushAddresses).toEqual([address]);
 });

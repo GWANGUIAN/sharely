@@ -5,6 +5,7 @@ import {
   type DeviceView,
   type GuestView,
   type Observable,
+  type PushAddress,
   type SharelyClient,
 } from "@sharely/client";
 import type { Locale } from "@sharely/i18n";
@@ -167,6 +168,14 @@ export class Space {
     for (const stop of this.#stops) stop();
     this.#parts.client.close();
   }
+
+  // The native part of a phone
+
+  /** Leaves the work to the native part. Once it resolves, nothing is written any more. */
+  handOver = () => this.#parts.client.handOver();
+  /** Goes on with what the native part has changed. */
+  takeBack = () => this.#parts.client.takeBack();
+  setPushAddress = (address: PushAddress) => this.#parts.client.setPushAddress(address);
 
   // Connection
 

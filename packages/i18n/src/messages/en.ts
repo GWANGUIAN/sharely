@@ -435,4 +435,40 @@ export const en: Record<keyof typeof ko, string> = {
   "computer.keepRunningBody": "When off, closing the window quits Sharely and stops the shortcuts.",
   "update.none": "There’s no new version yet. Check again later.",
   "update.failed": "The update didn’t work. Check your internet connection and try again.",
+  "phone.camera": "Take a photo",
+  "phone.title": "This phone",
+  "phone.tile": "Send from Quick Settings",
+  "phone.tileBody":
+    "After copying, swipe down from the top and tap ‘Send clipboard’. The app does not have to open.",
+  "phone.tileAdd": "Add tile",
+  "phone.tileManual": "Swipe down from the top, tap edit, and drag ‘Send clipboard’ to your tiles.",
+  "phone.autoShare": "Send copied text automatically (experimental)",
+  "phone.autoShareBody":
+    "Notices when you tap ‘Copy’ in another app. It can miss some, so use Quick Settings when it matters.",
+  "phone.accessTitle": "Turn on the accessibility permission to start",
+  "phone.accessBody":
+    "An app with this permission can see what you tap in other apps and the text on the screen. Sharely only checks whether you tapped ‘Copy’, then encrypts the copied text and sends it to your own devices. It does not send content marked as a password.",
+  "phone.accessOpen": "Open accessibility settings",
+  "phone.accessRestricted":
+    "If Android does not let you turn it on, open the app info, choose ‘Allow restricted settings’ in the menu at the top right, and try again.",
+  "phone.appInfo": "Open app info",
+  "phone.accessDescription":
+    "Checks whether you tapped ‘Copy’ in another app, then encrypts the copied text and sends it to your own devices. What is on the screen is neither saved nor sent.",
+  "phone.autoStopped": "Automatic sending has stopped",
+  "phone.autoStoppedBody": "To keep using it, turn Sharely on again in the accessibility settings.",
+  "phone.channelItems": "Received items",
+  "phone.channelTransfers": "File transfers",
+  "phone.channelProblems": "Needs attention",
+  "phone.sendTo": "Send to",
+  "phone.everywhere": "All devices",
+  "phone.files": "{count} files",
+  "phone.transferring": "Transferring files",
+  "phone.preparing": "Preparing the files to send",
+  "phone.version": "Sharely {version}",
+  "phone.checkUpdate": "Check for a new version",
+  "phone.upToDate": "This is the latest version.",
+  "phone.newVersion": "Version {version} is available",
+  "phone.updateBody":
+    "Open the downloaded file to install it over this app. Your devices and items stay.",
+  "phone.download": "Download",
 };

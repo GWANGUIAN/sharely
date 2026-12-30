@@ -28,6 +28,9 @@ interface EngineListener {
 
     /** The state of an item changed, also when only its progress did. */
     fun onItem(item: ItemRecord) {}
+
+    /** The relay knows where to wake this phone. */
+    fun onPushId(id: String) {}
 }
 
 class EngineParts(
@@ -36,6 +39,8 @@ class EngineParts(
     val relay: Relay,
     val files: LocalFiles,
     val listener: EngineListener = object : EngineListener {},
+    /** Where the relay can wake this phone, if it does not know that yet. */
+    val pushId: String? = null,
     val now: () -> Long = System::currentTimeMillis,
     val random: () -> Double = Random::nextDouble,
     /** For files and for sealing chunks. */
@@ -79,6 +84,10 @@ class Engine(private val parts: EngineParts) {
     /** Whether something is left that a run could finish. */
     val hasWork: Boolean
         get() = store.outbox.isNotEmpty() || store.items.values.any { it.isMoving }
+
+    /** A file that is on its way. A long text is not worth telling about. */
+    val moving: ItemRecord?
+        get() = store.items.values.find { it.isMoving && it.content is Content.Named }
 
     suspend fun run(): Outcome {
         var failures = 0

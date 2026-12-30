@@ -17,6 +17,7 @@ import {
   type InboxItem,
   type KeyEnvelope,
   type ProtocolError,
+  type PushAddress,
   type PutRecoveryRequest,
   parseClientMessage,
   protocolError,
@@ -57,6 +58,8 @@ export class FakeSpace {
   readonly options: SpaceOptions;
   readonly rosters: VerifiedRoster[];
   readonly blobs = new Map<string, FakeBlob>();
+  /** Where devices asked to be woken, in the order in which they did. */
+  readonly pushAddresses: PushAddress[] = [];
   readonly items: FakeItems;
   /** Tells whether a device that is still in the roster has left. */
   readonly left = new Set<string>();

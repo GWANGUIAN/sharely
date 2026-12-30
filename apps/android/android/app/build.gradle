@@ -25,6 +25,8 @@ android {
         buildConfigField 'String', 'RELAY', "\"$relay\""
         buildConfigField 'String', 'RELAY_AUDIENCE', "\"$audience\""
     }
+    // Texts, colours, icons and fonts from the shared packages. `pnpm sync` makes them.
+    sourceSets.main.res.srcDirs += 'shared-res'
     buildFeatures {
         buildConfig = true
     }

@@ -95,6 +95,24 @@ export class Store {
     });
   }
 
+  /**
+   * Reads again what another part of the app has changed. Waits for the changes that were under way,
+   * and makes the later ones wait.
+   */
+  reload(
+    keys: DeviceKeys,
+    onProblem: (problem: Problem) => void,
+  ): Promise<Result<void, OpenStoreError>> {
+    return this.#oneByOne(async () => {
+      const loaded = await load(this.#database, keys, onProblem);
+      if (!loaded.ok) return loaded;
+      Object.assign(this.#memory, loaded.value);
+      this.#notify.roster();
+      this.#notify.items();
+      return ok(undefined);
+    });
+  }
+
   readText(itemId: string, index: number): Promise<Result<Bytes | null, StorageError>> {
     return this.#database.get(KEYS.text(itemId, index));
   }

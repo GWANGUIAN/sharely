@@ -23,6 +23,7 @@ import {
   findPairingRequest,
   findRecoveryRequest,
   parseBody,
+  pushAddressSchema,
   putRecoveryRequest,
   recoverRequest,
   toUtf8,
@@ -99,6 +100,11 @@ export class FakeRelay implements TransportPort {
     if (path === `/v1/spaces/${tokenSpace}/recovery` && method === "PUT") {
       const recovery = parseBody(putRecoveryRequest, text);
       return reply(recovery.ok ? space.putRecovery(recovery.value) : recovery);
+    }
+    if (path === `/v1/spaces/${tokenSpace}/push` && method === "PUT") {
+      const address = parseBody(pushAddressSchema, text);
+      if (address.ok) space.pushAddresses.push(address.value);
+      return reply(address.ok ? ok(undefined) : address);
     }
     if (kind !== "spaces" || id !== tokenSpace || part !== "blobs") {
       return reply(fail("UNAUTHORIZED"));

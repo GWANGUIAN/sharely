@@ -26,6 +26,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.selects.onTimeout
 import kotlinx.coroutines.selects.select
@@ -166,14 +167,16 @@ class Session(private val parts: EngineParts, private val news: Channel<Unit>) :
     /** Sends and receives until nothing is left, and the relay has read all of it. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun work() = coroutineScope {
-        val transfers = Transfers(parts, this@Session, this, ::onTransfer)
+        // With an own job for each transfer, whose end wakes the loop below.
+        val transfers = Transfers(parts, this@Session, this, ::onTransfer) { news.trySend(Unit) }
         var isAsking = false
+        val telling = launch { transfers.tellPushId() }
         while (true) {
             sendAcks(newAcks.toList())
             newAcks.clear()
             pump()
             transfers.start()
-            val isIdle = store.outbox.isEmpty() && transfers.isIdle
+            val isIdle = store.outbox.isEmpty() && transfers.isIdle && !telling.isActive
             // The relay answers in order: once it does, it has read the confirmations before.
             if (isIdle && !isAsking) socket?.send("ping")
             isAsking = isAsking || isIdle

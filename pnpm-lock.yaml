@@ -294,9 +294,6 @@ importers:
       '@capacitor/cli':
         specifier: 9.2.1
         version: 9.2.1(supports-color@10.2.2)
-      '@ibm/plex-sans':
-        specifier: 2.0.0
-        version: 2.0.0
       '@ibm/plex-sans-kr':
         specifier: 1.1.0
         version: 1.1.0
@@ -1205,9 +1202,6 @@ packages:
 
   '@ibm/plex-sans-kr@1.1.0':
     resolution: {integrity: sha512-oGwlBC7BYvcvOvs7d8SoumXJwNO3rjbplteyeYI7zgQmEWI+4qLdRhI/zBUO4Ioo55YymSMiMtRPqAAPZBrJqA==}
-
-  '@ibm/plex-sans@2.0.0':
-    resolution: {integrity: sha512-iGvuyYd1nBw5ojlspC+uMKvQNd1rlbPR4LX9bzn6KsnXULPemANYmHyZPlrDGDBWaJb84crU/A4rNoH5dl3/Wg==}
 
   '@ibm/telemetry-js@1.12.0':
     resolution: {integrity: sha512-tNgmk2k8loNDTnPInlu7yMP9YOCr9UMwSnXN7SCEsGIV8xHfTawhXlDnp1PV0Lbv+2GoLQKSgkShlJeGPi4jTg==}
@@ -4196,10 +4190,6 @@ snapshots:
       '@hpke/common': 1.14.0
 
   '@ibm/plex-sans-kr@1.1.0':
-    dependencies:
-      '@ibm/telemetry-js': 1.12.0
-
-  '@ibm/plex-sans@2.0.0':
     dependencies:
       '@ibm/telemetry-js': 1.12.0
 
