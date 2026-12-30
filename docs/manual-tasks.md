@@ -24,7 +24,7 @@ gh secret set 이름 --env production
 | ID | 작업 | 필요한 시점 | 상태 |
 |---|---|---|---|
 | [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☑ (MacBook은 S12 전) |
-| [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ |
+| [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ (Android Studio 업데이트만 남음, S06 전) |
 | [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☐ |
 | [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☐ |
 | [M-05](#m-05-r2-켜기) | R2 켜기 | S08 전 | ☐ |
@@ -52,7 +52,7 @@ git config --local user.email "$(gh api user --jq '"\(.id)+\(.login)@users.norep
 **확인:** `git config user.email` 결과가 `@users.noreply.github.com`으로 끝나면 됩니다. MacBook에서도 한 번 실행합니다.
 
 ## M-02 Windows 개발 도구
-2026-12-30 확인 결과: Node 24와 pnpm 있음, Android Studio와 SDK 있음, Visual Studio 2022 폴더 있음, **Rust 없음**, `wrangler`는 전역 설치 없음(S08에서 `apps/relay`에 설치), Java는 PATH에 없음(Android Studio에 포함된 것을 사용).
+2026-12-30 확인 결과: Node 24와 pnpm 있음, Android Studio와 SDK 있음, Rust 1.101 설치 및 빌드 확인, Visual Studio Build Tools 2022의 C++ 도구와 Windows SDK 있음, **Android Studio는 2026.1.3이라 업데이트 필요**, `wrangler`는 전역 설치 없음(S08에서 `apps/relay`에 설치), Java는 PATH에 없음(Android Studio에 포함된 것을 사용).
 
 1. Rust 설치([안내](https://v2.tauri.app/start/prerequisites/)):
 ```powershell
