@@ -40,6 +40,7 @@ gh secret set 이름 --env production
 | [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
 | [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☑ |
+| [M-18](#m-18-macos-서명-인증서) | macOS 서명 인증서 | S12 중, S16 전 | ☐ |
 
 ---
 
@@ -205,7 +206,7 @@ xcode-select --install
 ```bash
 curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh
 ```
-1. [Node.js](https://nodejs.org/) 24 이상을 설치합니다.
+1. [Node.js](https://nodejs.org/) 24를 설치합니다(CI와 같은 버전). 25는 `vitest`가 지원하지 않아 `pnpm install`이 실패합니다. 브라우저 시험에는 `pnpm --filter @sharely/crypto exec playwright install webkit`도 필요합니다.
 2. `gh auth login` 후 저장소를 받고 [M-01](#m-01-커밋-이메일-설정)을 실행합니다.
 3. S12 중 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 Sharely를 켭니다. 이 권한은 사용자가 직접 켭니다.
 4. 예전 Sharely가 설치되어 있으면 먼저 제거합니다.
@@ -262,3 +263,10 @@ S06b에서 iOS 시뮬레이터를 쓰기 위한 준비입니다. **맥북에서*
 ```bash
 xcrun simctl list devices available
 ```
+
+## M-18 macOS 서명 인증서
+업데이트해도 손쉬운 사용 권한이 유지되도록 모든 macOS 배포본을 같은 인증서로 서명합니다([결정 0007](decisions/0007-distribution.md#macos는-자체-서명-인증서로-신원-고정)). 유료 Apple 계정은 필요 없습니다.
+
+1. S12에서 Claude가 값을 **화면에 출력하지 않고** 인증서를 만드는 스크립트를 준비하고, 사용자가 실행합니다. 유효 기간은 길게 잡습니다.
+2. 인증서와 개인키 파일, 비밀번호를 M-10과 같은 방식으로 백업합니다. **잃으면 모든 사용자가 손쉬운 사용 권한을 다시 켜야 합니다.**
+3. S16 전에 `gh secret set`으로 GitHub `production` 환경에 등록합니다. 이름은 S16에서 정합니다.
