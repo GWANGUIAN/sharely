@@ -225,6 +225,9 @@ catalogs:
     vitest:
       specifier: 5.1.2
       version: 5.1.2
+    zod:
+      specifier: 4.6.7
+      version: 4.6.7
 
 importers:
 
@@ -343,10 +346,26 @@ importers:
         version: 5.1.2(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/crypto:
+    dependencies:
+      '@sharely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sharely/protocol':
+        specifier: workspace:*
+        version: link:../protocol
     devDependencies:
+      '@hpke/core':
+        specifier: 1.11.0
+        version: 1.11.0
       '@sharely/config-typescript':
         specifier: workspace:*
         version: link:../config-typescript
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.2(playwright@1.66.1)(vite@8.4.6(esbuild@0.28.2)(jiti@2.7.0))(vitest@5.1.2)
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.1
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -418,6 +437,9 @@ importers:
       '@sharely/core':
         specifier: workspace:*
         version: link:../core
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@sharely/config-typescript':
         specifier: workspace:*
@@ -764,6 +786,14 @@ packages:
 
   '@fontsource/ibm-plex-sans@6.0.1':
     resolution: {integrity: sha512-wTPzf1m8ZlElMjLSAC3MC7pG/uc08PmPVh7GOzvPD7JnzCbquYXCs+UBBN5eFHd603awNg5doO+W9ketYUh6pQ==}
+
+  '@hpke/common@1.14.0':
+    resolution: {integrity: sha512-F+jfBayy9ot0eXsIuaSAcJgv7VNv9+yG1I7HCHFoB2DhpGS4VBH0nFBvG4KnTcJMTAw0pm180wwn8dvIzv6d2Q==}
+    engines: {node: '>=16.0.0'}
+
+  '@hpke/core@1.11.0':
+    resolution: {integrity: sha512-pD2p8H4gDYOz3oJTvuh8xJmMbfeScl14h8agHdOCta8Q61/AHOj1gzu+b7pdGjCU6PwYRoC2kqbOAGm5VSNt9Q==}
+    engines: {node: '>=16.0.0'}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -2781,6 +2811,9 @@ packages:
       utf-8-validate:
         optional: true
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@biomejs/biome@2.6.12':
@@ -2942,6 +2975,12 @@ snapshots:
   '@fontsource/ibm-plex-sans-kr@6.0.1': {}
 
   '@fontsource/ibm-plex-sans@6.0.1': {}
+
+  '@hpke/common@1.14.0': {}
+
+  '@hpke/core@1.11.0':
+    dependencies:
+      '@hpke/common': 1.14.0
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -4752,3 +4791,5 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   ws@8.23.4: {}
+
+  zod@4.6.7: {}

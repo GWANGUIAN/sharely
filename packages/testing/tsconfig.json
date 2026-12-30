@@ -1,4 +1,4 @@
 {
-  "extends": "@sharely/config-typescript/base.json",
+  "extends": "@sharely/config-typescript/web-crypto.json",
   "include": ["src"]
 }

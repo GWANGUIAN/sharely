@@ -7,10 +7,18 @@
   },
   "scripts": {
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "vectors": "node vectors/generate.ts"
+  },
+  "dependencies": {
+    "@sharely/core": "workspace:*",
+    "@sharely/protocol": "workspace:*"
   },
   "devDependencies": {
+    "@hpke/core": "1.11.0",
     "@sharely/config-typescript": "workspace:*",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
