@@ -108,7 +108,7 @@ S05에서 검증한 방식을 그대로 살리고, 완료 확인은 반드시 �
 ```
 
 ## 세션 결과
-PR: 여는 중 · 2026-12-31, Windows 11
+PR: [#18](https://github.com/GWANGUIAN/sharely/pull/18) · 2026-12-31, Windows 11
 
 측정값과 다시 재는 방법은 [Windows 앱 측정](../research/windows-app-result.md)에 있습니다.
 
