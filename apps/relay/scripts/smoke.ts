@@ -16,6 +16,8 @@ import { createNodeTransport } from "./node-transport.ts";
 import { main, readEnvironment } from "./wrangler.ts";
 
 const LIMIT_MS = 90_000;
+/** Cloudflare puts an object to sleep after about 10 quiet seconds. Nothing tells when it does. */
+const QUIET_MS = 15_000;
 const AUDIENCE: Record<Environment, string> = {
   preview: "sharely-relay-preview",
   production: "relay.sharely.stream",
@@ -68,14 +70,14 @@ async function deliver(first: VirtualDevice, second: VirtualDevice) {
 async function run(relay: RelayAddress, query: Query, pepper: string) {
   const wanted = { memo: "smoke test", uses: 1, days: 1 };
   const { id, key } = await createKey(query, pepper, wanted);
-  const devices: VirtualDevice[] = [];
+  let owner: VirtualDevice | null = null;
   try {
     const unknown = VirtualDevice.createSpace(relay, "SHRL-2222-2222-2222-2222");
     const refusal = await isRefused(unknown, "REGISTRATION_KEY_INVALID");
     check("an unknown registration key is refused", refusal);
     const first = await VirtualDevice.createSpace(relay, key);
+    owner = first;
     await first.connect();
-    devices.push(first);
     console.log(`space ${first.spaceId}, marker ${MARKER}`);
     const again = VirtualDevice.createSpace(relay, key);
     check("a used key is refused", await isRefused(again, "REGISTRATION_KEY_USED"));
@@ -83,6 +85,12 @@ async function run(relay: RelayAddress, query: Query, pepper: string) {
     const second = await pair(first, relay, "link");
     check("a device joins by QR code", true);
     await deliver(first, second);
+
+    const { seq } = second;
+    await new Promise((resolve) => setTimeout(resolve, QUIET_MS));
+    await first.sendText(MARKER);
+    await second.receive();
+    check("connections and numbers survive a quiet while", second.seq === seq + 1);
 
     const third = await pair(first, relay, "code");
     check("a device joins by six digits", true);
@@ -94,15 +102,22 @@ async function run(relay: RelayAddress, query: Query, pepper: string) {
     second.channel.send({ type: "device.leave" });
     await second.channel.closed;
   } finally {
-    // The last device takes the space with it.
-    for (const device of devices) {
-      device.channel.send({ type: "device.leave" });
-      await device.channel.closed;
-    }
     await revokeKey(query, id);
+    if (owner) await deleteSpace(owner);
   }
   await untilDeleted(query, id);
   check("the test space is gone", true);
+}
+
+/** Works after a failure halfway too, so it connects anew. The last device takes the space with it. */
+async function deleteSpace(owner: VirtualDevice) {
+  await owner.connect();
+  if (owner.roster.roster.devices.length > 1) {
+    const devices = owner.roster.roster.devices.filter(({ deviceId }) => deviceId === owner.id);
+    await owner.changeRoster({ devices, inbox: null }, true);
+  }
+  owner.channel.send({ type: "device.leave" });
+  await owner.channel.closed;
 }
 
 /** The relay deletes a space in the background. The limit of the whole run ends the waiting. */
