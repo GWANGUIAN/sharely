@@ -3,8 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import zlib from "node:zlib";
-import { lockupPaths, logoPaths } from "../logo-paths.ts";
-import { build } from "./build.mjs";
+import { build, buildLogoPaths, LOGO_PATHS_FILE } from "./build.mjs";
 import { BRAND_DIR, ICNS_TYPES, ICONS_DIR, renderPixels } from "./lib.mjs";
 
 /** Decodes the unfiltered 8-bit RGB/RGBA PNGs that build.mjs writes. */
@@ -212,20 +211,9 @@ function verify() {
   }
   const mask = reach(readPng(read("pwa-maskable-512.png")), [0xff, 0xff, 0xff]);
   check(mask <= 0.4, `pwa-maskable-512.png reaches ${(mask * 100).toFixed(1)}% (safe zone 40%)`);
-  const logo = fs.readFileSync(path.join(BRAND_DIR, "logo-mark.svg"), "utf8");
   check(
-    logo.includes(`d="${logoPaths.body}"`) && logo.includes(`d="${logoPaths.overlap}"`),
-    "logo-paths.ts matches logo-mark.svg",
-  );
-  const lockup = read("logo-lockup.svg").toString();
-  const { viewBox, body, overlap, title, gradient } = lockupPaths;
-  check(
-    [
-      `viewBox="${viewBox}"`,
-      ...[body, overlap, title].map((d) => ` d="${d}"`),
-      `x1="${gradient.x1}" y1="${gradient.y1}" x2="${gradient.x2}" y2="${gradient.y2}"`,
-    ].every((part) => lockup.includes(part)),
-    "logo-paths.ts matches logo-lockup.svg",
+    fs.readFileSync(LOGO_PATHS_FILE, "utf8") === buildLogoPaths(),
+    "logo-paths.ts rebuilds identically",
   );
   return failed;
 }

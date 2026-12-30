@@ -17,7 +17,7 @@
 | coral | `#E07A5F` | 보조 색 |
 | danger | `#FF6B6B` | 오류 |
 
-- **글꼴:** 제목 Outfit, 본문 IBM Plex Sans. 새 앱은 제목과 본문 모두 IBM Plex Sans를 쓰고, 한글용 IBM Plex Sans KR을 추가하며, 글꼴 파일을 직접 제공합니다. 케리스 케듀체(`packages/brand/fonts/`)는 로고 글자를 만들 때만 씁니다.
+- **글꼴:** 제목 Outfit, 본문 IBM Plex Sans. 새 앱은 제목과 본문 모두 IBM Plex Sans를 쓰고, 한글용 IBM Plex Sans KR을 추가하며, 글꼴 파일을 직접 제공합니다. 가석체(`packages/brand/fonts/`)는 로고 글자를 만들 때만 씁니다.
 - **모서리:** 버튼과 알림 14, 입력 칸 16, 카드 18, 대화상자와 칩 20, 연결 카드 24
 - **점무늬:** 18px 간격, 반지름 1.15px, 강조색 4.5% 투명도
 - **연결 카드 배경:** `#1E88E5` → `#0D47A1`, 왼쪽 위에서 오른쪽 아래

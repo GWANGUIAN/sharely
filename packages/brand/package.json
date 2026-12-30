@@ -16,7 +16,6 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
-    "opentype.js": "2.0.2",
-    "wawoff2": "2.0.1"
+    "opentype.js": "2.0.2"
   }
 }
