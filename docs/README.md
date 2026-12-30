@@ -30,7 +30,7 @@
 | [S03 디자인 시스템](sessions/S03-design-system.md) | 완료 | [#6](https://github.com/GWANGUIAN/sharely/pull/6) |
 | [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 완료 | [#7](https://github.com/GWANGUIAN/sharely/pull/7) |
 | [S05 Windows 단축키와 상단바 검증](sessions/S05-spike-windows.md) | 완료 | [#8](https://github.com/GWANGUIAN/sharely/pull/8) |
-| [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 병합 대기(Android만) | @@PR@@ |
+| [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 병합 대기(Android만) | [#9](https://github.com/GWANGUIAN/sharely/pull/9) |
 | [S06b 아이폰 웹앱 제약 검증](sessions/S06b-spike-iphone.md) | 대기(MacBook 필요, S15 전까지) | |
 | [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 대기 | |
 | [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 대기 | |

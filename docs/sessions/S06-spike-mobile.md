@@ -88,7 +88,7 @@ Sharely S06 "Android와 iPhone 제약 검증" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: @@PR@@ · 측정값: [Android 클립보드 측정 결과](../research/mobile-result.md)
+PR: [#9](https://github.com/GWANGUIAN/sharely/pull/9) · 측정값: [Android 클립보드 측정 결과](../research/mobile-result.md)
 
 **완료한 것**
 - S20+(Android 13)와 Android 17 에뮬레이터에서 기본 경로, 뒤에서 쓰기, 자동 공유 A와 B를 측정했습니다.
