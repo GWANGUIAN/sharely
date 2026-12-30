@@ -9,7 +9,7 @@ import {
   toBase64Url,
   type UnknownContent,
 } from "@sharely/protocol";
-import { ECDH, importPublicKey } from "./device-keys.ts";
+import { ECDH, exportKey, importPublicKey } from "./device-keys.ts";
 import { hpkeOpen } from "./hpke.ts";
 import {
   type DecryptError,
@@ -34,8 +34,8 @@ export async function createInbox(
 ): Promise<Inbox> {
   const { publicKey: open, privateKey } =
     pair ?? (await crypto.subtle.generateKey(ECDH, true, ["deriveBits"]));
-  const publicKey = toBase64Url(new Uint8Array(await crypto.subtle.exportKey("raw", open)));
-  const secret = new Uint8Array(await crypto.subtle.exportKey("pkcs8", privateKey));
+  const publicKey = toBase64Url(await exportKey("raw", open));
+  const secret = await exportKey("pkcs8", privateKey);
   const wrapped = await encrypt(await wrapKeyOf(key), secret, wrapInfo(publicKey), random);
   return { publicKey, wrappedPrivateKey: toBase64Url(wrapped) };
 }

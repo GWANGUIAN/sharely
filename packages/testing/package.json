@@ -9,6 +9,11 @@
     "typecheck": "tsc",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@sharely/core": "workspace:*",
+    "@sharely/crypto": "workspace:*",
+    "@sharely/protocol": "workspace:*"
+  },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",
     "typescript": "catalog:",

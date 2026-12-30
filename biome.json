@@ -21,7 +21,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/relay/**"],
+      "includes": ["apps/relay/src/**"],
       "linter": {
         "rules": {
           "style": {

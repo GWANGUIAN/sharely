@@ -13,7 +13,7 @@ z.config({ jitless: true });
 const encodedLength = (bytes: number) => Math.ceil((bytes * 4) / 3);
 
 /** Base64url text of `min` to `max` bytes. */
-const binary = (min: number, max: number) =>
+export const binary = (min: number, max: number) =>
   z.string().check(
     z.minLength(encodedLength(min)),
     z.maxLength(encodedLength(max)),

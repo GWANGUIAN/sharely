@@ -36,15 +36,20 @@ const APPS = {
   storybook: ["features", "ui", "tokens", "brand", "i18n"],
 };
 
+const TOOLS = {
+  admin: ["core"],
+};
+
 /** The table in docs/architecture/packages.md. Change both together. */
 export const ALLOWED = Object.fromEntries(
-  Object.entries({ ...PACKAGES, ...APPS }).map(([name, allowed]) => [
+  Object.entries({ ...PACKAGES, ...APPS, ...TOOLS }).map(([name, allowed]) => [
     `@sharely/${name}`,
     allowed.map((dependency) => `@sharely/${dependency}`),
   ]),
 );
 
-const DEV_ONLY = new Set(["@sharely/config-typescript", "@sharely/testing"]);
+/** Never part of what an app ships. The scripts of the relay use the Cloudflare access of `admin`. */
+const DEV_ONLY = new Set(["@sharely/admin", "@sharely/config-typescript", "@sharely/testing"]);
 
 /** Returns one message for each internal dependency that the table does not allow. */
 export function findViolations(manifests) {
