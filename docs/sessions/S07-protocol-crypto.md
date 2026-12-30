@@ -95,7 +95,7 @@ Sharely S07 "프로토콜, 암호화, 코어" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: PR_LINK · 2026-12-30, Windows 11
+PR: [#11](https://github.com/GWANGUIAN/sharely/pull/11) · 2026-12-30, Windows 11
 
 **완료한 것**
 - `core`: 항목, 기기, 기기 명단 규칙, 한도, 만료, 보호된 내용과 반복 전송 정책, 등록키와 복구 코드 형식
