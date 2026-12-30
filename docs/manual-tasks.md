@@ -25,7 +25,7 @@ gh secret set 이름 --env production
 |---|---|---|---|
 | [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☑ |
 | [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ (Android Studio 업데이트만 남음, S14 전) |
-| [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☐ |
+| [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☑ (L-01, L-02는 2배 확대본으로 교체, S17 전) |
 | [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☑ |
 | [M-05](#m-05-r2-켜기) | R2 켜기 | S08 전 | ☑ |
 | [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☑ (값 등록됨. 권한은 첫 자동 배포에서 확인) |
@@ -65,7 +65,7 @@ winget install --id Rustlang.Rustup
 **확인:** 새 터미널에서 `rustc --version`이 나오면 됩니다. Claude가 설치를 대신하려면 먼저 허락을 구합니다.
 
 ## M-03 이미지 생성
-[이미지 문서](assets/image-prompts.md)의 `A-01`부터 순서대로 만들고 `packages/brand/generated/`에 저장합니다. 로고와 아이콘(B-*)은 생성하지 않습니다. 연결된 이미지 도구가 있으면 Claude에게 맡길 수 있습니다.
+[이미지 목록](assets/image-prompts.md#2-생성할-이미지)의 `A-01`부터 순서대로 프롬프트를 그대로 복사해 만들고, `packages/brand/generated/`에 저장한 뒤 체크합니다. 로고와 아이콘(B-*)은 생성하지 않습니다. 연결된 이미지 도구가 있으면 Claude에게 맡길 수 있습니다.
 
 ## M-04 Cloudflare CLI 확인
 이 PC에는 `default`와 `kano` 두 프로필이 있습니다. Sharely는 **`default`만** 씁니다.
