@@ -64,6 +64,17 @@ Windows + Galaxy S20+ · 브랜치 `feat/android-app`
 - 알림을 누르면 `NotificationPort.onOpen`에 항목 ID를 넘깁니다.
 - 모바일 데이터일 때 자동으로 받지 않는 기능은 없습니다. 지금은 크기로만 정합니다.
 
+## S13에서 넘어온 것
+푸시의 동작과 형식은 [중계 서버](../architecture/relay.md#푸시)에, 주의점은 [측정 결과](../research/push-result.md)에 있습니다. 수신부의 본보기는 `spikes/push/android`입니다.
+
+- 매니페스트에 `firebase_messaging_installation_id_enabled`를 `true`로 넣어야 `register()`와 `onRegistered(설치 ID)`가 동작합니다. 없으면 `IllegalStateException`이 납니다. `getToken()`과 `onNewToken`은 폐기 예정인 방식입니다.
+- 받은 설치 ID를 `PUT /v1/spaces/:space/push`로 등록합니다. 서버가 무효 주소를 지우므로 **앱을 켤 때마다** 다시 보냅니다. 같은 값이면 서버는 아무것도 쓰지 않습니다. 이 요청을 보내는 함수는 `client`에 아직 없습니다.
+- 데이터는 `{ v: "1", itemId }`입니다. `pushMessageSchema`와 같은 규칙으로 검증하고, 그 항목만이 아니라 밀린 것을 모두 가져옵니다.
+- 급한 푸시를 받고도 알림을 띄우지 않으면 Google이 우선순위를 낮출 수 있습니다. 클립보드에만 저장하고 알림을 끄는 설정을 둘지 정할 때 고려합니다.
+- 앱이 뒤로 가면(`paused`) 연결을 직접 닫는 것이 좋습니다. 열어 둔 채 얼면 푸시가 최대 45초 늦어집니다.
+- 테스트 앱은 진짜 앱과 패키지 이름이 같고 서명이 다릅니다. 폰에 남아 있으면 `adb uninstall app.sharely.android`로 먼저 지웁니다.
+- 끝나면 `spikes/push/android`를 지웁니다.
+
 ## 작업
 1. 공유 시트(텍스트, 파일 여러 개)와 텍스트 선택 메뉴. **앱 화면을 열지 않고** 작은 시트에서 기기를 고르고 전송
 2. 자주 보내는 기기를 공유 시트에 직접 표시
