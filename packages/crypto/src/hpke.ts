@@ -1,6 +1,6 @@
 import { err, type Result } from "@sharely/core";
 import { type Bytes, concatBytes, toUtf8 } from "@sharely/protocol";
-import { ECDH, importPublicKey } from "./device-keys.ts";
+import { ECDH, exportKey, importPublicKey } from "./device-keys.ts";
 import { aesDecrypt, aesEncrypt, type DecryptError, hmac } from "./primitives.ts";
 
 /**
@@ -54,8 +54,7 @@ async function labeledExpand(
   return (await hmac(prk, concatBytes(labeledInfo, i2osp(1, 1)))).slice(0, length);
 }
 
-const serialize = async (key: CryptoKey) =>
-  new Uint8Array(await crypto.subtle.exportKey("raw", key));
+const serialize = (key: CryptoKey) => exportKey("raw", key);
 
 async function sharedSecret(
   privateKey: CryptoKey,

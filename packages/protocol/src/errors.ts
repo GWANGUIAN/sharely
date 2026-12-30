@@ -7,7 +7,10 @@ const RETRYABLE = {
   UNAVAILABLE: true,
   REGISTRATION_KEY_INVALID: false,
   REGISTRATION_KEY_USED: false,
+  SPACE_NOT_FOUND: false,
   PAIRING_NOT_FOUND: false,
+  /** Too many tries with these six digits. Show new ones. */
+  PAIRING_CODE_REVOKED: false,
   PAIRING_EXPIRED: false,
   DEVICE_REVOKED: false,
   DEVICE_LIMIT: false,
@@ -21,6 +24,8 @@ const RETRYABLE = {
   FILE_TOO_LARGE: false,
   QUOTA_EXCEEDED: false,
   BLOB_NOT_FOUND: false,
+  /** The iPhone shortcut is turned off for this space. */
+  INBOX_OFF: false,
   /** A code that this version does not know. */
   UNKNOWN: false,
 } as const satisfies Record<string, boolean>;

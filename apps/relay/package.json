@@ -1,0 +1,31 @@
+{
+  "name": "@sharely/relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "wrangler types --include-runtime && tsc && tsc -p test && tsc -p scripts",
+    "test": "vitest run",
+    "build": "wrangler deploy --dry-run --env production --outdir dist",
+    "dev": "wrangler dev",
+    "remote": "node scripts/remote.ts",
+    "release": "node scripts/release.ts",
+    "secrets": "node scripts/secrets.ts",
+    "smoke": "node scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@sharely/core": "workspace:*",
+    "@sharely/crypto": "workspace:*",
+    "@sharely/protocol": "workspace:*",
+    "hono": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:",
+    "@sharely/admin": "workspace:*",
+    "@sharely/config-typescript": "workspace:*",
+    "@sharely/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

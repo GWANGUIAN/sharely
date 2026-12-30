@@ -7,11 +7,14 @@ engineStrict: true
 
 catalog:
   "@biomejs/biome": 2.6.12
+  "@cloudflare/vitest-plugin": 1.13.2
   "@tailwindcss/vite": 4.3.5
+  "@types/node": 24.19.5
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.4.0
   "@vitest/browser-playwright": 5.1.2
+  hono: 5.0.6
   playwright: 1.66.1
   react: 19.3.1
   react-dom: 19.3.1
@@ -20,11 +23,13 @@ catalog:
   typescript: 7.1.2
   vite: 8.4.6
   vitest: 5.1.2
+  wrangler: 4.177.0
   zod: 4.6.7
 
-# esbuild works without its install script, which only replaces a launcher file.
+# Both work without their install scripts, which only replace a launcher file.
 allowBuilds:
   esbuild: false
+  workerd: false
 
 minimumReleaseAgeExclude:
   - "@hpke/common@1.14.0"

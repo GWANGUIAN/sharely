@@ -32,6 +32,8 @@ const clientMessage = z.discriminatedUnion("type", [
   message("item.delete", { itemId: id }),
   message("roster.put", { roster: signedRosterSchema, envelopes: z.array(keyEnvelopeSchema) }),
   message("device.leave", {}),
+  /** Asks for a new HTTP token before the old one ends. */
+  message("token.request", {}),
 ]);
 
 const syncEvent = z.discriminatedUnion("type", [
@@ -47,9 +49,25 @@ const unknownEvent = z.pipe(
   z.transform((event) => ({ type: "unknown" as const, seq: event.seq })),
 );
 
+const errorMessage = message("error", {
+  code: z.catch(z.enum(ERROR_CODES), "UNKNOWN"),
+  retryable: z.boolean(),
+  retryAfterMs: z.optional(count),
+  ref: z.optional(z.string()),
+});
+
 const serverMessage = z.discriminatedUnion("type", [
   message("auth.challenge", { challenge: randomValue, minimumVersion: count }),
-  message("auth.ok", { seq, revision: count, token: z.string(), tokenExpiresAt: count }),
+  message("auth.ok", {
+    seq,
+    revision: count,
+    /** For HTTP requests, as `Authorization: Bearer`. */
+    token: z.string(),
+    tokenExpiresAt: count,
+    /** See `device.left`. */
+    left: z.array(id),
+  }),
+  message("token.new", { token: z.string(), tokenExpiresAt: count }),
   message("sync.batch", {
     /** Oldest first. Apply them before opening the items. */
     rosters: z.array(signedRosterSchema),
@@ -66,13 +84,13 @@ const serverMessage = z.discriminatedUnion("type", [
     /** The new space key for this device, when the key changed. */
     envelope: z.nullable(keyEnvelopeSchema),
   }),
+  /**
+   * These devices disconnected themselves but are still in the roster. The relay already refuses
+   * them. One of the others has to remove them and change the space key.
+   */
+  message("device.left", { deviceIds: z.array(id) }),
   message("presence", { online: z.array(id) }),
-  message("error", {
-    code: z.catch(z.enum(ERROR_CODES), "UNKNOWN"),
-    retryable: z.boolean(),
-    retryAfterMs: z.optional(count),
-    ref: z.optional(z.string()),
-  }),
+  errorMessage,
 ]);
 
 const pairingMessage = z.discriminatedUnion("type", [
@@ -84,9 +102,25 @@ const pairingMessage = z.discriminatedUnion("type", [
   message("pair.abort", {}),
 ]);
 
+/** What a device receives on a pairing connection: from the other device, or from the relay. */
+const pairingEvent = z.discriminatedUnion("type", [
+  ...pairingMessage.def.options,
+  /** The answer to `pair.open`. Show the code or send the first message only after this. */
+  message("pair.opened", {}),
+  errorMessage,
+]);
+
+/** The first message on a pairing connection. It is for the relay, which does not pass it on. */
+const pairingOpen = z.discriminatedUnion("role", [
+  z.object({ type: z.literal("pair.open"), role: z.literal("host"), ticket: randomValue }),
+  z.object({ type: z.literal("pair.open"), role: z.literal("guest") }),
+]);
+
 export type ClientMessage = z.infer<typeof clientMessage>;
 export type ServerMessage = z.infer<typeof serverMessage>;
 export type PairingMessage = z.infer<typeof pairingMessage>;
+export type PairingEvent = z.infer<typeof pairingEvent>;
+export type PairingOpen = z.infer<typeof pairingOpen>;
 export type SyncEvent = Extract<ServerMessage, { type: "sync.batch" }>["events"][number];
 
 /** A type that this version does not know. Note it and carry on. */
@@ -125,6 +159,12 @@ export const parseClientMessage = parser<ClientMessage>(clientMessage, typesOf(c
 export const parseServerMessage = parser<ServerMessage>(serverMessage, typesOf(serverMessage));
 export const parsePairingMessage = parser<PairingMessage>(pairingMessage, typesOf(pairingMessage));
 
-export function encodeMessage(content: ClientMessage | ServerMessage | PairingMessage): string {
+export const parsePairingEvent = parser<PairingEvent>(pairingEvent, typesOf(pairingEvent));
+
+export const parsePairingOpen = parser<PairingOpen>(pairingOpen, new Set(["pair.open"]));
+
+export function encodeMessage(
+  content: ClientMessage | ServerMessage | PairingEvent | PairingOpen,
+): string {
   return JSON.stringify({ v: PROTOCOL_VERSION, ...content });
 }

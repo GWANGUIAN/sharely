@@ -30,6 +30,10 @@ Windows · 브랜치 `feat/push`
 ## S06b에서 넘어온 것
 - iOS 시뮬레이터에서는 Web Push 구독이 되지 않았습니다([이유](../research/iphone-result.md#web-push)). 아이폰 수신은 실제 iPhone으로만 확인합니다.
 
+## S08에서 넘어온 것
+- 푸시 주소를 등록하는 경로와 저장소는 아직 없습니다. 접속 토큰으로 인증하는 경로를 더하고, `SpaceObject`가 항목을 저장할 때 연결되지 않은 대상 기기를 골라 보냅니다.
+- 비밀값은 `apps/relay/scripts/secrets.ts`로 등록합니다. 새 이름은 `wrangler.jsonc`의 `secrets.required`에도 넣어야 하고, 넣은 뒤에는 값이 등록되기 전까지 배포가 실패합니다. 병합하기 전에 등록합니다.
+
 ## 작업
 1. `PushSender` 인터페이스와 FCM HTTP v1, Web Push 구현
 2. FCM 접속 토큰을 만료 전까지 재사용해 CPU와 요청 절약

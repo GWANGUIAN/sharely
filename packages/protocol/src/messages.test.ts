@@ -2,7 +2,14 @@ import { INLINE_CIPHERTEXT_BYTES } from "@sharely/core";
 import { expect, test } from "vitest";
 import { toBase64Url, toUtf8 } from "./bytes.ts";
 import { decodeContent, encodeContent, type ItemContent } from "./content.ts";
-import { encodeMessage, parseClientMessage, parseServerMessage } from "./messages.ts";
+import {
+  encodeMessage,
+  parseClientMessage,
+  parsePairingEvent,
+  parsePairingMessage,
+  parsePairingOpen,
+  parseServerMessage,
+} from "./messages.ts";
 
 const uuid = (end: number) => `0198c0de-0000-7000-8000-${String(end).padStart(12, "0")}`;
 const bytes = (length: number) => toBase64Url(new Uint8Array(length));
@@ -121,4 +128,25 @@ test("tells newer content from broken content", () => {
   expect(read({ kind: "link", url: "javascript:alert(1)" })).toEqual(broken);
   expect(read({ kind: "file", name: "a", mime: "", file: { ...file, chunks: 2 } })).toEqual(broken);
   expect(read("text")).toEqual(broken);
+});
+
+test("opens a pairing connection as host only with a ticket", () => {
+  const host = { type: "pair.open", role: "host", ticket: bytes(32) } as const;
+  const guest = { type: "pair.open", role: "guest" } as const;
+  for (const message of [host, guest]) {
+    expect(parsePairingOpen(encodeMessage(message))).toEqual({ ok: true, value: message });
+  }
+  expect(parsePairingOpen('{"v":1,"type":"pair.open","role":"host"}')).toEqual(invalid);
+  expect(parsePairingOpen('{"v":1,"type":"pair.abort"}')).toMatchObject({
+    value: { type: "unknown" },
+  });
+});
+
+test("tells what the relay says from what the other device says", () => {
+  const opened = encodeMessage({ type: "pair.opened" });
+  expect(parsePairingEvent(opened)).toEqual({ ok: true, value: { type: "pair.opened" } });
+  // A device cannot make the relay pass this on.
+  expect(parsePairingMessage(opened)).toEqual({ ok: true, value: { type: "unknown" } });
+  const error = { type: "error", code: "PAIRING_EXPIRED", retryable: false } as const;
+  expect(parsePairingEvent(encodeMessage(error))).toEqual({ ok: true, value: error });
 });

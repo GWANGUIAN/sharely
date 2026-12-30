@@ -1,6 +1,6 @@
 # 프로토콜
 
-S07에서 확정했습니다. 스키마는 `packages/protocol`, 테스트 벡터는 [`packages/crypto/vectors/v1.json`](../../packages/crypto/vectors/v1.json)에 있습니다.
+S07에서 확정하고 S08에서 HTTP 본문과 연결 메시지를 더했습니다. 스키마는 `packages/protocol`, 테스트 벡터는 [`packages/crypto/vectors/v1.json`](../../packages/crypto/vectors/v1.json)에 있습니다.
 
 ## 기본 원칙
 - 모든 메시지는 `v`(프로토콜 버전)와 `type`을 가지며 스키마로 검증합니다.
@@ -51,8 +51,10 @@ S07에서 확정했습니다. 스키마는 `packages/protocol`, 테스트 벡터
 ## 실시간 연결
 | 방향 | 종류 |
 |---|---|
-| 기기 → 서버 | `auth`, `sync.request`, `item.put`, `item.ack`, `item.delete`, `roster.put`, `device.leave` |
-| 서버 → 기기 | `auth.challenge`, `auth.ok`, `sync.batch`, `item.new`, `item.stored`, `item.delivered`, `item.deleted`, `roster.changed`, `presence`, `error` |
+| 기기 → 서버 | `auth`, `sync.request`, `item.put`, `item.ack`, `item.delete`, `roster.put`, `device.leave`, `token.request` |
+| 서버 → 기기 | `auth.challenge`, `auth.ok`, `sync.batch`, `item.new`, `item.stored`, `item.delivered`, `item.deleted`, `roster.changed`, `device.left`, `presence`, `token.new`, `error` |
+| 연결 절차(기기 → 서버, 처음 한 번) | `pair.open` |
+| 연결 절차(서버 → 기기) | `pair.opened`, `error` |
 | 연결 절차(양쪽) | `pair.join`, `pair.commit`, `pair.host`, `pair.reveal`, `pair.welcome`, `pair.abort` |
 
 기기 추가, 이름 변경, 해제, 키 교체는 모두 새 [기기 명단](security.md#기기-명단)을 올리는 `roster.put` 하나로 처리합니다. 서버는 서명과 규칙을 확인하고, 번호가 겹치면 `REVISION_CONFLICT`로 거부합니다.
@@ -63,6 +65,12 @@ S07에서 확정했습니다. 스키마는 `packages/protocol`, 테스트 벡터
 4. 연결 유지는 Durable Object를 깨우지 않는 자동 응답을 씁니다.
 
 삭제도 순번이 있는 이벤트로 남겨 오프라인 기기에 전달합니다.
+
+서버가 연결을 끊을 때는 이유를 `error`로 먼저 보냅니다. 종료 코드는 1000(정상), 4000(제때 인증하지 않음), 4001(같은 기기가 새로 연결함), 4002(잘못된 메시지), 4003(거부)입니다.
+
+**기기 스스로 나가기:** `device.leave`를 받으면 서버가 바로 막고, 남은 기기에 `device.left`로 알립니다. 꺼져 있던 기기는 `auth.ok`의 `left`로 압니다. 남은 기기 중 하나가 그 기기를 뺀 명단과 새 키를 올리면 목록에서 사라집니다.
+
+**연결 절차:** `pair.open`(기존 기기는 `ticket`과 함께)을 보내고 `pair.opened`를 받은 **뒤에** 코드를 보여 주거나 첫 메시지를 보냅니다. 상대가 없으면 `UNAVAILABLE`이 오고, 같은 단계를 다시 시도할 수 있습니다.
 
 ## 파일 전송
 1. 업로드 시작: 전체 크기와 조각 수를 보내고 용량 한도를 확인받습니다.

@@ -37,6 +37,16 @@ Windows · 브랜치 `feat/client-sdk`
 - 받은 항목에 `inboxKey`가 있으면 서버가 봉인한 [단축어 항목](../architecture/protocol.md#서버가-봉인한-항목)입니다. 그 키가 든 명단과 그때의 공간 키로 `openInboxItem`을 부릅니다. 키를 교체한 뒤에도 만료 전 항목을 열 수 있게 예전 `inbox`와 공간 키를 보관합니다.
 - 키를 교체할 때 단축어가 켜져 있으면 `createInbox`로 새 봉인 키를 만들어 같은 명단에 넣습니다.
 
+## S08에서 넘어온 것
+- 서버는 `https://relay.sharely.stream`입니다. 시험은 미리보기에서 합니다. 경로와 한도는 [중계 서버](../architecture/relay.md), 메시지는 [프로토콜](../architecture/protocol.md#실시간-연결)에 있습니다.
+- `@sharely/testing`에 가상 기기(`VirtualDevice`, `invite`, `join`)가 있습니다. 한 단계씩 직접 부르는 시험용이라 큐와 재연결은 없습니다. SDK의 상대역으로 쓸 수 있습니다.
+- `auth.ok` 뒤 `sync.request`의 답을 받는 동안에도 `item.new`가 올 수 있습니다. `seq`로 순서를 맞추고 겹치면 버립니다.
+- 접속 토큰은 1시간짜리입니다. 끝나기 전에 `token.request`로 새로 받고, HTTP가 `UNAUTHORIZED`면 새 토큰으로 한 번 더 시도합니다.
+- 보낸 기기가 꺼져 있을 때 온 `item.delivered`는 다시 보내 주지 않습니다. 화면에서 "전달됨"이 없다고 실패로 보지 않습니다.
+- 서버가 끊을 때는 `error`가 먼저 옵니다. WebSocket의 `close` 이벤트는 10초까지 늦을 수 있으므로 `error`를 받는 즉시 처리합니다. `4001`(같은 기기가 새로 연결함)과 `DEVICE_REVOKED`에는 다시 연결하지 않습니다.
+- `device.left`나 `auth.ok`의 `left`에 기기가 있으면, 남은 기기 하나가 그 기기를 뺀 명단과 새 키를 올립니다. 여럿이 동시에 하면 하나만 성공하고 나머지는 `REVISION_CONFLICT`입니다.
+- 연결 절차는 `parsePairingEvent`로 읽고, `pair.opened`를 받은 뒤 시작합니다.
+
 ## 작업
 1. 연결 상태를 명시적 단계로 구현: 끊김, 연결 중, 인증 중, 동기화 중, 준비, 중단
 2. 로컬 저장 후 전송하는 큐. 재시작해도 유지

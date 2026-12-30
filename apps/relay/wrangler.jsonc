@@ -1,0 +1,120 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The top level is for local work and tests only. `pnpm remote` and `pnpm release` always name an
+  // environment and refuse any account but the one that owns sharely.stream.
+  "name": "sharely-relay-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "upload_source_maps": true,
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    // Invocation logs hold request headers and addresses. src/log.ts writes what we need instead.
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SpaceObject", "PairingObject"] }],
+  "version_metadata": { "binding": "VERSION" },
+  "secrets": { "required": ["REGISTRATION_KEY_PEPPER", "SESSION_SIGNING_KEY"] },
+  "vars": {
+    "AUDIENCE": "relay.test",
+    "ORIGINS": "https://app.sharely.stream,http://localhost:*",
+    "TOTAL_BYTES": "104857600"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "SPACES", "class_name": "SpaceObject" },
+      { "name": "PAIRINGS", "class_name": "PairingObject" }
+    ]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sharely-relay-local", "database_id": "local" }
+  ],
+  "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "sharely-relay-local" }],
+  "ratelimits": [
+    { "name": "SENSITIVE_LIMIT", "namespace_id": "5100", "simple": { "limit": 10, "period": 60 } },
+    { "name": "GENERAL_LIMIT", "namespace_id": "5101", "simple": { "limit": 600, "period": 60 } },
+    { "name": "INBOX_LIMIT", "namespace_id": "5102", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "env": {
+    // Nothing below the environments is inherited, so each one lists everything.
+    "preview": {
+      "name": "sharely-relay-preview",
+      "workers_dev": true,
+      "version_metadata": { "binding": "VERSION" },
+      "secrets": { "required": ["REGISTRATION_KEY_PEPPER", "SESSION_SIGNING_KEY"] },
+      "vars": {
+        "AUDIENCE": "sharely-relay-preview",
+        "ORIGINS": "https://app.sharely.stream,tauri://localhost,http://tauri.localhost,https://localhost,capacitor://localhost,http://localhost:*",
+        "TOTAL_BYTES": "104857600"
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "SPACES", "class_name": "SpaceObject" },
+          { "name": "PAIRINGS", "class_name": "PairingObject" }
+        ]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "sharely-relay-preview",
+          "database_id": "47498cf6-325e-42f5-9ca8-a082a2a42038"
+        }
+      ],
+      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "sharely-relay-preview" }],
+      "ratelimits": [
+        {
+          "name": "SENSITIVE_LIMIT",
+          "namespace_id": "5200",
+          "simple": { "limit": 10, "period": 60 }
+        },
+        {
+          "name": "GENERAL_LIMIT",
+          "namespace_id": "5201",
+          "simple": { "limit": 600, "period": 60 }
+        },
+        { "name": "INBOX_LIMIT", "namespace_id": "5202", "simple": { "limit": 30, "period": 60 } }
+      ]
+    },
+    "production": {
+      "name": "sharely-relay",
+      "routes": [{ "pattern": "relay.sharely.stream", "custom_domain": true }],
+      "version_metadata": { "binding": "VERSION" },
+      "secrets": { "required": ["REGISTRATION_KEY_PEPPER", "SESSION_SIGNING_KEY"] },
+      "vars": {
+        "AUDIENCE": "relay.sharely.stream",
+        "ORIGINS": "https://app.sharely.stream,tauri://localhost,http://tauri.localhost,https://localhost,capacitor://localhost",
+        "TOTAL_BYTES": "8589934592"
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "SPACES", "class_name": "SpaceObject" },
+          { "name": "PAIRINGS", "class_name": "PairingObject" }
+        ]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "sharely-relay",
+          "database_id": "1f372b66-84f8-402d-8b87-e546b35241bf"
+        }
+      ],
+      "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "sharely-relay" }],
+      "ratelimits": [
+        {
+          "name": "SENSITIVE_LIMIT",
+          "namespace_id": "5300",
+          "simple": { "limit": 10, "period": 60 }
+        },
+        {
+          "name": "GENERAL_LIMIT",
+          "namespace_id": "5301",
+          "simple": { "limit": 600, "period": 60 }
+        },
+        { "name": "INBOX_LIMIT", "namespace_id": "5302", "simple": { "limit": 30, "period": 60 } }
+      ]
+    }
+  }
+}

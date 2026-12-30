@@ -26,9 +26,9 @@ gh secret set 이름 --env production
 | [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☑ |
 | [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ (Android Studio 업데이트만 남음, S14 전) |
 | [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☐ |
-| [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☐ |
-| [M-05](#m-05-r2-켜기) | R2 켜기 | S08 전 | ☐ |
-| [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☐ |
+| [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☑ |
+| [M-05](#m-05-r2-켜기) | R2 켜기 | S08 전 | ☑ |
+| [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☑ (값 등록됨. 권한은 첫 자동 배포에서 확인) |
 | [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S15 전 | ☐ |
 | [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☑ (S14 때 다시 연결) |
 | [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ |
@@ -36,7 +36,7 @@ gh secret set 이름 --env production
 | [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
 | [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
 | [M-13](#m-13-업데이트-서명키) | 업데이트 서명키 | S16 전 | ☐ |
-| [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ |
+| [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ (S08 몫은 끝, 백업 확인 필요) |
 | [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
 | [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☑ |
@@ -77,7 +77,7 @@ pnpm dlx wrangler@4.177.0 auth list
 pnpm dlx wrangler@4.177.0 whoami
 ```
 
-`sharely.stream`이 있는 계정이 나오면 됩니다. 이 폴더가 `kano`에 묶여 있거나 다른 계정이 나오면 Claude에게 알려 주세요. S08에서 `apps/relay`에 설치한 뒤에는 `pnpm --filter @sharely/relay exec wrangler`를 씁니다.
+`sharely.stream`이 있는 계정이 나오면 됩니다. 이 폴더가 `kano`에 묶여 있거나 다른 계정이 나오면 Claude에게 알려 주세요. 지금은 `pnpm --filter @sharely/relay remote <명령>`을 씁니다. `default` 프로필과 `sharely.stream`이 있는 계정만 씁니다.
 
 ## M-05 R2 켜기
 **사용자가 직접** 합니다. 무료 사용량이 포함되어 있지만 구독 결제 화면을 거칩니다.
@@ -85,7 +85,7 @@ pnpm dlx wrangler@4.177.0 whoami
 1. [R2 페이지](https://dash.cloudflare.com/?to=/:account/r2/overview)를 엽니다. 메뉴는 Storage & databases → R2 → Overview입니다.
 2. 안내에 따라 구독 추가를 마칩니다.
 
-무료 범위는 월 저장 10GB, 쓰기 100만, 읽기 1,000만이고 넘으면 요금이 청구됩니다. 서버에서 총량을 8GB로 제한할 예정입니다. 대시보드에서 사용량 알림도 켜 두는 것을 권합니다.
+이 계정의 다른 프로젝트 버킷도 같은 무료 용량을 씁니다. 무료 범위는 월 저장 10GB, 쓰기 100만, 읽기 1,000만이고 넘으면 요금이 청구됩니다. 서버에서 총량을 8GB로 제한할 예정입니다. 대시보드에서 사용량 알림도 켜 두는 것을 권합니다.
 
 **확인:** R2 페이지에 버킷 만들기 버튼이 보입니다. 버킷은 Claude가 CLI로 만듭니다.
 
@@ -95,7 +95,16 @@ GitHub Actions가 배포할 때 씁니다.
 1. [API 토큰 페이지](https://dash.cloudflare.com/?to=/:account/api-tokens)를 엽니다.
 2. **Create Token** → 템플릿 **Edit Cloudflare Workers**를 고릅니다.
 3. 이름은 `sharely-github-actions`, 계정은 해당 계정 하나, 영역은 `sharely.stream` 하나로 제한합니다.
-4. S08에서 정한 권한 목록과 비교해 필요한 것(D1 등)만 더하고 쓰지 않는 것은 뺍니다.
+4. 권한을 아래처럼 맞추고 나머지는 뺍니다.
+
+| 범위 | 권한 | 이유 |
+|---|---|---|
+| Account | Workers Scripts: Edit | 배포와 되돌리기 |
+| Account | D1: Edit | D1 변경 적용 |
+| Zone(`sharely.stream`) | Workers Routes: Edit | `relay.sharely.stream` 연결 |
+
+R2 권한은 필요 없습니다. 묶인 버킷은 Worker 권한으로 배포됩니다.
+
 5. 요약을 확인하고 만듭니다. **값은 한 번만 보입니다.**
 6. 터미널에서 실행하고 값을 붙여 넣습니다.
 ```powershell
@@ -228,6 +237,8 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env production
 | `VAPID_PRIVATE_KEY` | Web Push 서명 | S13 |
 
 VAPID 키가 바뀌면 모든 아이폰에서 알림을 다시 켜야 하고, `REGISTRATION_KEY_PEPPER`가 바뀌면 쓰지 않은 등록키가 무효가 됩니다.
+
+**S08 몫은 끝났습니다.** 다시 만들 때는 `pnpm --filter "@sharely/relay" secrets production`을 실행합니다. `REGISTRATION_KEY_PEPPER`는 이 PC의 `~/.sharely/relay-production.pepper`에도 있고 등록키를 발급할 때 씁니다. Cloudflare에서는 다시 볼 수 없으므로 **이 파일을 비밀번호 관리자에 백업**해 주세요.
 
 ## M-15 GitHub 환경과 보호 규칙
 2026-12-30에 적용했습니다. 관리자도 예외가 아니므로 `main`은 PR과 CI를 거쳐야만 바뀝니다.

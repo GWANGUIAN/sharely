@@ -34,10 +34,13 @@ export async function generateDeviceKeys(options: { extractable: boolean }): Pro
   return { sign, agree };
 }
 
-const exportPublic = async (key: CryptoKey) =>
-  toBase64Url(new Uint8Array(await crypto.subtle.exportKey("raw", key)));
-const exportPrivate = async (key: CryptoKey) =>
-  toBase64Url(new Uint8Array(await crypto.subtle.exportKey("pkcs8", key)));
+export async function exportKey(format: "pkcs8" | "raw", key: CryptoKey): Promise<Bytes> {
+  // The types of Workers also name the result of "jwk", which is not used here.
+  return new Uint8Array((await crypto.subtle.exportKey(format, key)) as ArrayBuffer);
+}
+
+const exportPublic = async (key: CryptoKey) => toBase64Url(await exportKey("raw", key));
+const exportPrivate = async (key: CryptoKey) => toBase64Url(await exportKey("pkcs8", key));
 
 export async function publicKeysOf(keys: DeviceKeys): Promise<PublicKeys> {
   const [signKey, agreeKey] = await Promise.all([
