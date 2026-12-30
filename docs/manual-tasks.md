@@ -36,7 +36,7 @@ gh secret set 이름 --env production
 | [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
 | [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
 | [M-13](#m-13-업데이트-서명키) | 업데이트 서명키 | S16 전 | ☐ |
-| [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ (S08 몫은 끝, 백업 확인 필요. VAPID 키는 preview까지 끝, 운영은 S13 병합 전) |
+| [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ (등록 끝, 백업 확인 필요) |
 | [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
 | [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☑ |
@@ -243,13 +243,13 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env production
 
 VAPID 키가 바뀌면 모든 아이폰에서 알림을 다시 켜야 하고, `REGISTRATION_KEY_PEPPER`가 바뀌면 쓰지 않은 등록키가 무효가 됩니다.
 
-아래 명령은 **없는 값만** 만들고 있는 값은 그대로 둡니다. S13을 병합하기 전에 `production`으로 실행합니다.
+아래 명령은 **없는 값만** 만들고 있는 값은 그대로 둡니다.
 ```powershell
 pnpm --filter @sharely/relay secrets production
 ```
 일부러 새 값으로 바꾸려면 `pnpm --filter @sharely/relay remote secret delete <이름> --env <환경>`으로 지운 뒤 다시 실행합니다.
 
-**S08 몫은 끝났습니다.** `REGISTRATION_KEY_PEPPER`는 이 PC의 `~/.sharely/relay-production.pepper`에도 있고 등록키를 발급할 때 씁니다. Cloudflare에서는 다시 볼 수 없으므로 **이 파일을 비밀번호 관리자에 백업**해 주세요.
+**세 값 모두 preview와 운영에 등록했습니다(2026-12-31).** `REGISTRATION_KEY_PEPPER`는 이 PC의 `~/.sharely/relay-production.pepper`에도 있고 등록키를 발급할 때 씁니다. Cloudflare에서는 다시 볼 수 없으므로 **이 파일을 비밀번호 관리자에 백업**해 주세요.
 
 ## M-15 GitHub 환경과 보호 규칙
 2026-12-30에 적용했습니다. 관리자도 예외가 아니므로 `main`은 PR과 CI를 거쳐야만 바뀝니다.
