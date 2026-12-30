@@ -12,7 +12,8 @@ export const ko = {
   "start.scan": "QR 찍기",
   "start.or": "또는",
   "start.entryLabel": "연결 코드 또는 등록키",
-  "start.entryHint": "연결 코드는 다른 기기의 ‘기기 추가’에 있는 숫자 6자리예요.",
+  "start.entryHint":
+    "연결 코드는 다른 기기의 ‘기기 추가’에 있는 숫자 6자리예요. 기기를 모두 잃었다면 복구 코드를 입력하세요.",
   "start.submit": "계속",
   "start.keyCharacters": "등록키에는 {characters} 글자가 없어요. 비슷한 글자인지 확인해 주세요.",
   "start.keyLength": "등록키가 {count}글자 모자라요. 끝까지 복사했는지 확인해 주세요.",

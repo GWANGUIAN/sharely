@@ -15,7 +15,8 @@ export const en: Record<keyof typeof ko, string> = {
   "start.scan": "Scan QR code",
   "start.or": "or",
   "start.entryLabel": "Connection code or registration key",
-  "start.entryHint": "The connection code is the 6 digits under “Add device” on your other device.",
+  "start.entryHint":
+    "The connection code is the 6 digits under “Add device” on your other device. If you lost every device, enter your recovery code.",
   "start.submit": "Continue",
   "start.keyCharacters":
     "Registration keys never contain {characters}. Check for a similar character.",

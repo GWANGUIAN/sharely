@@ -28,6 +28,9 @@ macOS에서 단축키와 권한 흐름을 먼저 검증한 뒤 같은 품질의 
 
 - 유료 서명과 공증(자리만 준비)
 
+## S04에서 넘어온 것
+- 단축키 화면은 Windows 표기(`Ctrl`, `Alt`)만 있습니다. `⌘`, `⌥` 표기와 macOS용 함께 누를 키 선택지를 정합니다. 관련 코드: `packages/features/src/shortcuts/shortcut.ts`
+
 ## 작업
 1. **먼저 검증:** `⌘+Shift+C/V`를 Safari, Chrome, 메모, VS Code, 터미널, Finder, 카카오톡 등에서 50회 측정. 각 앱의 기존 단축키와 겹치는지 기록
 2. 변경 번호(`changeCount`)로 복사 완료 판단, 여러 형식 복원

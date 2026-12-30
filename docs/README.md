@@ -2,8 +2,8 @@
 
 ## 지금 할 일
 
-1. [직접 할 작업](manual-tasks.md)에서 S04 이전 항목을 확인합니다.
-2. [S04 문서](sessions/S04-ux-prototype.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
+1. [직접 할 작업](manual-tasks.md)에서 S05 이전 항목을 확인합니다.
+2. [S05 문서](sessions/S05-spike-windows.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
 3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
@@ -27,8 +27,8 @@
 | S00 초기화와 계획 | 완료 | |
 | [S01 이미지와 브랜드 자산](sessions/S01-brand-assets.md) | 완료 | [#1](https://github.com/GWANGUIAN/sharely/pull/1) |
 | [S02 모노레포와 CI](sessions/S02-monorepo.md) | 완료 | [#2](https://github.com/GWANGUIAN/sharely/pull/2), [#3](https://github.com/GWANGUIAN/sharely/pull/3) |
-| [S03 디자인 시스템](sessions/S03-design-system.md) | 병합 대기 | [#6](https://github.com/GWANGUIAN/sharely/pull/6) |
-| [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 대기 | |
+| [S03 디자인 시스템](sessions/S03-design-system.md) | 완료 | [#6](https://github.com/GWANGUIAN/sharely/pull/6) |
+| [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 병합 대기 | PR_LINK |
 | [S05 Windows 단축키와 상단바 검증](sessions/S05-spike-windows.md) | 대기 | |
 | [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 대기 | |
 | [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 대기 | |

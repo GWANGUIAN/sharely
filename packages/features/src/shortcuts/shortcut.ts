@@ -78,8 +78,8 @@ export function readShortcut(press: KeyPress): ShortcutReading {
 
 /** Well-known programs that use the same keys. Windows cannot tell us, so this is a fixed list. */
 const OVERLAPS: Record<string, readonly string[]> = {
-  "Ctrl+Shift+C": ["Chrome", "Edge", "Windows Terminal"],
-  "Ctrl+Shift+V": ["Chrome", "Edge", "Windows Terminal"],
+  "Ctrl+Shift+C": ["Chrome", "Edge", "VS Code", "Windows Terminal"],
+  "Ctrl+Shift+V": ["Chrome", "Edge", "VS Code", "Windows Terminal"],
   "Alt+V": ["Microsoft Office"],
 };
 

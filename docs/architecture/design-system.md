@@ -16,14 +16,14 @@
 ```
 
 - 테마는 `<html data-theme="dark">` 또는 `light`로 정합니다. 없으면 어두운 테마입니다.
-- 앱의 맨 위에 `ToastProvider`를 하나 둡니다.
+- 앱의 맨 위에 `ToastProvider`를 하나 둡니다. 화면 아래에 고정된 막대가 있으면 `:root`의 `--toast-lift`에 막대 높이를 넣어 알림이 가리지 않게 합니다.
 - 문구는 모두 속성으로 넘깁니다. `ui`는 `i18n`을 가져오지 않습니다.
 
 ## 컴포넌트
 | 종류 | 컴포넌트 | 쓰는 규칙 |
 |---|---|---|
 | 동작 | `Button`, `IconButton` | 화면마다 `primary`는 하나. `IconButton`은 `label`이 필수이고, 뜻이 분명하지 않으면 `Tooltip`으로 감쌈 |
-| 입력 | `Input`, `Textarea`, `OtpInput`, `Select`, `Slider` | 라벨은 항상 필요. 숨기려면 `hideLabel`. 오류에는 원인과 할 일을 함께 씀 |
+| 입력 | `Input`, `Textarea`, `OtpInput`, `Select`, `Slider` | 라벨은 항상 필요. 숨기려면 `hideLabel`. 오류에는 원인과 할 일을 함께 씀. 한 줄로 시작하는 `Textarea`는 `compact` |
 | 선택 | `Switch`, `Checkbox`, `RadioGroup` | 바로 적용되면 `Switch`, 나중에 저장하거나 여러 개를 고르면 `Checkbox` |
 | 필터와 이동 | `Chip`, `Tabs` | 목록을 거르거나 받는 기기를 고를 때 `Chip`, 다른 내용으로 바꿀 때 `Tabs` |
 | 목록 | `ListRow`, `Avatar`, `Badge`, `Progress`, `Card` | `ListRow`의 `onPress`는 줄 전체를 버튼으로 만들고, `trailing`의 버튼은 따로 동작 |
