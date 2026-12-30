@@ -1,0 +1,23 @@
+{
+  "name": "@sharely/device",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "measure": "node scripts/measure.ts"
+  },
+  "dependencies": {
+    "@sharely/client": "workspace:*",
+    "@sharely/core": "workspace:*",
+    "@sharely/platform": "workspace:*"
+  },
+  "devDependencies": {
+    "@sharely/admin": "workspace:*",
+    "@sharely/config-typescript": "workspace:*",
+    "@sharely/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

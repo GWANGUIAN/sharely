@@ -8,6 +8,7 @@
   },
   "scripts": {
     "admin": "node tools/admin/src/cli.ts",
+    "device": "node tools/device/src/cli.ts",
     "check": "biome check --error-on-warnings . && node --test \"scripts/*.test.mjs\" && node scripts/check-dependencies.mjs && turbo boundaries && turbo run typecheck test build",
     "fix": "biome check --write ."
   },
