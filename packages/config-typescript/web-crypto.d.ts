@@ -14,6 +14,9 @@ interface CryptoKey {
   readonly usages: KeyUsage[];
 }
 
+/** Only to recognise a key that a store gives back. Keys come from `crypto.subtle`. */
+declare const CryptoKey: { new (): CryptoKey; prototype: CryptoKey };
+
 interface CryptoKeyPair {
   privateKey: CryptoKey;
   publicKey: CryptoKey;

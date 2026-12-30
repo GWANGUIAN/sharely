@@ -1,4 +1,4 @@
-import type { Unsubscribe } from "../input.ts";
+import type { Unsubscribe } from "./input.ts";
 
 export function createEmitter<Event>() {
   const listeners = new Set<(event: Event) => void>();

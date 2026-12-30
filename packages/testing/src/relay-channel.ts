@@ -1,6 +1,6 @@
 import type { Result } from "@sharely/core";
+import type { TransportPort, TransportSocket } from "@sharely/platform";
 import {
-  type Bytes,
   type ClientMessage,
   encodeMessage,
   type PairingMessage,
@@ -8,27 +8,6 @@ import {
   type ProtocolError,
   type UnknownMessage,
 } from "@sharely/protocol";
-
-export interface RelayRequest {
-  method: "DELETE" | "GET" | "POST" | "PUT";
-  path: string;
-  headers?: Record<string, string>;
-  body?: string | Bytes;
-}
-
-export interface RelayListener {
-  onMessage(text: string): void;
-  onClose(code: number): void;
-}
-
-/** How a virtual device reaches the relay: over the network, or directly inside the test runtime. */
-export interface RelayTransport {
-  request(request: RelayRequest): Promise<{ status: number; body: Bytes }>;
-  connect(
-    path: string,
-    listener: RelayListener,
-  ): Promise<{ send(text: string): void; close(): void }>;
-}
 
 /** The relay refused something. The message is the error code. */
 export class RelayError extends Error {
@@ -57,7 +36,7 @@ export class RelayChannel<Message extends { type: string }> {
   #waiters: Waiter<Message>[] = [];
   #closeCode: number | null = null;
   #setClosed: (code: number) => void = () => undefined;
-  #socket: { send(text: string): void; close(): void } | null = null;
+  #socket: TransportSocket | null = null;
 
   private constructor(parse: (text: string) => Result<Message | UnknownMessage, ProtocolError>) {
     this.#parse = parse;
@@ -67,12 +46,12 @@ export class RelayChannel<Message extends { type: string }> {
   }
 
   static async open<Message extends { type: string }>(
-    transport: RelayTransport,
+    transport: TransportPort,
     path: string,
     parse: (text: string) => Result<Message | UnknownMessage, ProtocolError>,
   ): Promise<RelayChannel<Message>> {
     const channel = new RelayChannel(parse);
-    channel.#socket = await transport.connect(path, {
+    const socket = await transport.connect(path, {
       onMessage: (text) => channel.#receive(text),
       onClose: (code) => {
         channel.#closeCode = code;
@@ -80,6 +59,8 @@ export class RelayChannel<Message extends { type: string }> {
         for (const { reject } of channel.#waiters.splice(0)) reject(closedError(code));
       },
     });
+    if (!socket.ok) throw new Error(`no connection to ${path}`);
+    channel.#socket = socket.value;
     return channel;
   }
 

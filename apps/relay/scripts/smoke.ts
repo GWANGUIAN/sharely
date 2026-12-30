@@ -11,8 +11,13 @@ import {
   revokeKey,
 } from "@sharely/admin";
 import { CHUNK_BYTES } from "@sharely/core";
-import { invite, join, type RelayAddress, VirtualDevice } from "@sharely/testing";
-import { createNodeTransport } from "./node-transport.ts";
+import {
+  createWebTransport,
+  invite,
+  join,
+  type RelayAddress,
+  VirtualDevice,
+} from "@sharely/testing";
 import { main, readEnvironment } from "./wrangler.ts";
 
 const LIMIT_MS = 90_000;
@@ -138,7 +143,7 @@ await main(async () => {
   if (!address?.startsWith("http")) throw new Error("say where: the address of the relay");
   const pepper = readPepper(environment);
   if (!pepper) throw new Error(`run first: pnpm --filter @sharely/relay secrets ${environment}`);
-  const relay = { transport: createNodeTransport(address), audience: AUDIENCE[environment] };
+  const relay = { transport: createWebTransport(address), audience: AUDIENCE[environment] };
   const query = await openDatabase(await openAccount(), environment);
   const late = new Promise<never>((_, reject) => {
     setTimeout(() => reject(new Error("the relay took too long")), LIMIT_MS).unref();

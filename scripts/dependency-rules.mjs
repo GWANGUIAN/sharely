@@ -38,6 +38,7 @@ const APPS = {
 
 const TOOLS = {
   admin: ["core"],
+  device: ["client", "platform", "core"],
 };
 
 /** The table in docs/architecture/packages.md. Change both together. */

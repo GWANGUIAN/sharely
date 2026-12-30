@@ -17,6 +17,7 @@ Windows · 브랜치 `feat/shared-features`
 - [product/pairing.md](../product/pairing.md)
 - [product/feature-matrix.md](../product/feature-matrix.md)
 - [architecture/packages.md](../architecture/packages.md)
+- [architecture/client.md](../architecture/client.md)
 
 ## 범위
 **포함**
@@ -40,6 +41,14 @@ Windows · 브랜치 `feat/shared-features`
 - 그림은 0~255 번호로 옵니다. 순서가 고정된 그림 256개와 한/영 이름을 만들어야 합니다. 앱 버전마다 달라지면 서로 다른 그림이 나오므로 한 번 정하면 바꾸지 않습니다. 헷갈리는 그림은 피하고, 한 묶음에 같은 그림이 두 번 나올 수 있으니 React `key`로 그림 이름을 쓰지 않습니다.
 - 등록키와 복구 코드의 문자와 길이는 `core`의 `start-code.ts`에 있습니다. `start-entry.ts`의 같은 상수를 이것으로 바꿉니다.
 - 모르는 종류의 항목은 `{ kind: "unknown" }`으로 옵니다.
+
+## S09에서 넘어온 것
+- 공개 API와 예제는 [클라이언트 SDK](../architecture/client.md)에 있습니다. `Observable`은 `useSyncExternalStore`에 그대로 넣습니다.
+- 항목 상태는 `item.state` 하나입니다. "다시 시도"는 `canRetry`, "보냄"은 `step`으로 정하고, `deliveredTo`가 비어 있어도 실패로 보이지 않게 합니다.
+- 받는 파일이 20MiB(`autoDownloadBytes`)를 넘으면 `offered`로 멈춰 있으므로 "받기" 버튼이 필요합니다.
+- `failed`의 이유(`ItemFailure`)와 `JoinFailure`, `CreateSpaceError`, 연결의 `StopReason`마다 문구가 필요합니다. `replaced`에는 "여기서 쓰기"(`start`), `openClient`의 `damaged`와 `removed`에는 다시 연결하는 길(`forgetSpace`, `forget`)을 줍니다.
+- 가짜 데이터로 그릴 때는 `testing`의 `FakeRelay`에 실제 `client`를 붙일 수 있습니다. 전체 흐름의 상대는 `pnpm device`를 씁니다.
+- 복구 코드, 단축어 토큰, 링크 미리보기 만들기는 `client`에 없습니다. 이미지 미리보기도 화면이 만들어 `sendFile`의 `preview`로 넘깁니다.
 
 ## 작업
 1. 화면 상태와 표시를 분리하고 `client` 구독과 연결
@@ -79,6 +88,7 @@ Sharely S10 "공용 화면" 세션을 진행해 줘.
 - docs/product/pairing.md
 - docs/product/feature-matrix.md
 - docs/architecture/packages.md
+- docs/architecture/client.md
 
 목표: 승인된 프로토타입을 실제 데이터와 연결된 공용 화면으로 만든다.
 

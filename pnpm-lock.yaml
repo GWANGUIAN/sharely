@@ -372,10 +372,29 @@ importers:
         version: 2.6.2
 
   packages/client:
+    dependencies:
+      '@sharely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sharely/crypto':
+        specifier: workspace:*
+        version: link:../crypto
+      '@sharely/platform':
+        specifier: workspace:*
+        version: link:../platform
+      '@sharely/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@sharely/config-typescript':
         specifier: workspace:*
         version: link:../config-typescript
+      '@sharely/testing':
+        specifier: workspace:*
+        version: link:../testing
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -511,9 +530,15 @@ importers:
       '@sharely/crypto':
         specifier: workspace:*
         version: link:../crypto
+      '@sharely/platform':
+        specifier: workspace:*
+        version: link:../platform
       '@sharely/protocol':
         specifier: workspace:*
         version: link:../protocol
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0))
     devDependencies:
       '@sharely/config-typescript':
         specifier: workspace:*
@@ -521,9 +546,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.2(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/tokens:
     devDependencies:
@@ -601,6 +623,37 @@ importers:
       '@sharely/config-typescript':
         specifier: workspace:*
         version: link:../../packages/config-typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.5
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.19.5)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0))
+
+  tools/device:
+    dependencies:
+      '@sharely/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@sharely/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@sharely/platform':
+        specifier: workspace:*
+        version: link:../../packages/platform
+    devDependencies:
+      '@sharely/admin':
+        specifier: workspace:*
+        version: link:../admin
+      '@sharely/config-typescript':
+        specifier: workspace:*
+        version: link:../../packages/config-typescript
+      '@sharely/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5

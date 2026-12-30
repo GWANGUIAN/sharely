@@ -8,7 +8,7 @@ import {
   pairingResponse,
   parsePairingEvent,
 } from "@sharely/protocol";
-import { RelayChannel } from "./relay-transport.ts";
+import { RelayChannel } from "./relay-channel.ts";
 import {
   createIdentity,
   type RelayAddress,

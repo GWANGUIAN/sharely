@@ -6,7 +6,8 @@ export type StorageError = "unavailable" | "full";
  * Bytes, or a live key object that only a structured-clone store such as IndexedDB can hold. The
  * iPhone web app uses the latter to keep its private keys out of reach of scripts.
  */
-export type SecureValue = { kind: "bytes"; bytes: Uint8Array } | { kind: "key"; key: object };
+export type SecureValue =
+  { kind: "bytes"; bytes: Uint8Array<ArrayBuffer> } | { kind: "key"; key: object };
 
 export type SecureStoreError = StorageError | "unsupported-value";
 
@@ -19,12 +20,16 @@ export interface SecureStorePort {
 }
 
 export type DatabaseWrite =
-  { type: "put"; key: string; value: Uint8Array } | { type: "delete"; key: string };
+  { type: "put"; key: string; value: Uint8Array<ArrayBuffer> } | { type: "delete"; key: string };
 
 export interface DatabasePort {
-  get(key: string): Promise<Result<Uint8Array | null, StorageError>>;
-  /** Entries whose key starts with `prefix`, in key order. */
-  list(prefix: string): Promise<Result<readonly (readonly [string, Uint8Array])[], StorageError>>;
-  /** All writes happen or none. */
+  get(key: string): Promise<Result<Uint8Array<ArrayBuffer> | null, StorageError>>;
+  /** Entries whose key starts with `prefix`, in the order of their UTF-16 units, as IndexedDB sorts. */
+  list(
+    prefix: string,
+  ): Promise<Result<readonly (readonly [string, Uint8Array<ArrayBuffer>])[], StorageError>>;
+  /**
+   * All writes happen or none, in this order. After it returns, the values survive a crash of the app.
+   */
   write(writes: readonly DatabaseWrite[]): Promise<Result<void, StorageError>>;
 }

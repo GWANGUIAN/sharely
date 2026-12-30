@@ -20,7 +20,11 @@ export interface NotificationPort {
 
 export type LifecycleEvent =
   /** The app came to the front, or the computer woke up. */
-  "resumed" | "paused" | "online" | "offline";
+  | "resumed"
+  | "paused"
+  /** There is a network again, or another one than before. */
+  | "online"
+  | "offline";
 
 export interface LifecyclePort {
   subscribe(listener: (event: LifecycleEvent) => void): Unsubscribe;

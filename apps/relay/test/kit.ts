@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
-import { formatCode, parseCode, RECOVERY_CODE, REGISTRATION_KEY } from "@sharely/core";
+import { formatCode, ok, parseCode, RECOVERY_CODE, REGISTRATION_KEY } from "@sharely/core";
 import { createRecoveryCode } from "@sharely/crypto";
-import { type RelayAddress, type RelayTransport, VirtualDevice } from "@sharely/testing";
+import { type RelayAddress, VirtualDevice } from "@sharely/testing";
 import { hmac } from "../src/security/hash.ts";
 
 /** Each transport is another person: request limits count by address. */
@@ -13,7 +13,7 @@ export function createRelay(address = randomAddress()): RelayAddress {
         headers: { "CF-Connecting-IP": address, ...init.headers },
       }),
     );
-  const transport: RelayTransport = {
+  const transport: RelayAddress["transport"] = {
     async request({ method, path, headers = {}, body }) {
       const length =
         typeof body === "string" ? new TextEncoder().encode(body).length : body?.length;
@@ -22,15 +22,15 @@ export function createRelay(address = randomAddress()): RelayAddress {
         headers: { ...headers, ...(length === undefined ? {} : { "Content-Length": `${length}` }) },
         body: body ?? null,
       });
-      return { status: response.status, body: new Uint8Array(await response.arrayBuffer()) };
+      return ok({ status: response.status, body: new Uint8Array(await response.arrayBuffer()) });
     },
     async connect(path, listener) {
       const { webSocket, status } = await call(path, { headers: { Upgrade: "websocket" } });
-      if (!webSocket) throw new Error(`no connection: ${status}`);
+      if (!webSocket) throw new Error(`no connection: ${status}`); // Tests look for the status.
       webSocket.addEventListener("message", ({ data }) => listener.onMessage(String(data)));
       webSocket.addEventListener("close", ({ code }) => listener.onClose(code));
       webSocket.accept();
-      return { send: (text) => webSocket.send(text), close: () => webSocket.close(1000) };
+      return ok({ send: (text) => webSocket.send(text), close: () => webSocket.close(1000) });
     },
   };
   return { transport, audience: env.AUDIENCE };

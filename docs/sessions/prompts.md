@@ -312,6 +312,7 @@ Sharely S10 "공용 화면" 세션을 진행해 줘.
 - docs/product/pairing.md
 - docs/product/feature-matrix.md
 - docs/architecture/packages.md
+- docs/architecture/client.md
 
 목표: 승인된 프로토타입을 실제 데이터와 연결된 공용 화면으로 만든다.
 
