@@ -2,7 +2,7 @@
 
 ```
 apps/
-  desktop/     Tauri v2. src(React) + src-tauri(Rust)
+  desktop/     Tauri v2. src(React) + src-tauri(Rust). OS마다 다른 것은 src-tauri/src/system에만 둠
   android/     Capacitor. src(React) + android(Kotlin)
   web/         아이폰 웹앱 + 접속 기기 확인 Worker
   relay/       중계 서버 Worker
@@ -24,7 +24,7 @@ packages/
 tools/
   admin/       등록키 발급과 폐기
   device/      명령줄 가상 기기와 전송 측정
-spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드로 옮김
+spikes/        S06 검증 코드. 검증 후 삭제하거나 정식 코드로 옮김
 ```
 
 ## 의존 규칙

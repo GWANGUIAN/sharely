@@ -1,6 +1,6 @@
 # 0004. 데스크톱 단축키
 
-**상태:** Windows 확정([S05 측정 결과](../research/windows-hotkeys-result.md)), macOS는 S12 검증 후 확정
+**상태:** Windows 확정([S05 측정 결과](../research/windows-hotkeys-result.md), [설치본 재측정](../research/windows-app-result.md)), macOS는 S12 검증 후 확정
 
 ## 배경
 기본 `Ctrl+C/V`는 그대로 두고 Sharely 전용 복사/붙여넣기가 필요합니다. 이전 앱의 최종 기본값은 `Alt+C/V`였고, 예전 Ctrl 조합을 Alt로 옮기는 코드가 남아 있습니다.

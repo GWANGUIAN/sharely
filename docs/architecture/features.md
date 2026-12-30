@@ -4,20 +4,23 @@
 
 ## 진입점
 ```tsx
-import { openApp, SharelyApp, ShortcutHud, ShortcutItems } from "@sharely/features";
+import { openApp, SharelyApp, ShortcutHud, ShortcutItems, watchOverlays } from "@sharely/features";
 
 const app = await openApp(ports); // 연결이 없어도 열립니다. 실패는 화면으로 나타납니다.
 
 <SharelyApp app={app} slots={{ titleBar, viewfinder, settings }} />
-<ShortcutHud app={app} />   // 단축키 결과 표시
-<ShortcutItems app={app} /> // 빠른 패널
+
+const overlays = watchOverlays(app);                                   // 메인 창
+<ShortcutHud state={overlays.state.get()} onAction={overlays.act} />   // 단축키 결과 표시
+<ShortcutItems state={overlays.state.get()} onAction={overlays.act} /> // 빠른 패널
 ```
 
 | 공개한 것 | 쓰는 곳 |
 |---|---|
 | `openApp`, `AppCore`, `AppPhase` | 앱 시작. `AppCore.close()`로 끝냄 |
 | `SharelyApp` | 첫 실행부터 설정까지 전체 화면. 문구, 토스트, 배경을 포함 |
-| `ShortcutHud`, `ShortcutItems` | PC의 작은 결과 표시와 빠른 패널. 상태는 `app`에 있으므로 **같은 `AppCore`가 필요** |
+| `ShortcutHud`, `ShortcutItems` | PC의 작은 결과 표시와 빠른 패널. `AppCore` 없이 값만 받아 그림. 아래 [작은 창](#작은-창) 참고 |
+| `watchOverlays`, `parseOverlayState`, `parseOverlayAction` | 작은 창에 보낼 값과, 그 창에서 누른 것을 처리하는 함수 |
 | `slots` | `titleBar`(PC 상단바), `viewfinder`(카메라 화면), `settings`(설정 끝에 앱 전용 항목) |
 | `GetApp`, `InstallGuide` | 웹으로 접속한 Android와 PC, 설치 전 아이폰의 안내. `LocaleProvider`로 감싸서 씀 |
 | `sourceOfFile` | 웹의 `File`을 `FileSource`로 바꿈. `ref`가 없어 재시작 뒤 이어 올리지 못함 |
@@ -40,6 +43,7 @@ const app = await openApp(ports); // 연결이 없어도 열립니다. 실패는
 | `shortcuts.selection` | ○ | 선택한 내용 읽기와 바꿔 넣기. 시스템 클립보드는 그대로 둠 |
 | `shortcuts.apps` | ○ | 앞에 있는 앱과 실행 중인 앱의 이름 |
 | `shareIntake` | ○ | 공유 시트에서 받은 내용. 공간이 열리기 전에 온 것은 기다렸다가 보냄 |
+| `fileDrops` | ○ | 창 위로 끌어온 파일. 없으면 웹 페이지의 끌어놓기를 씀 |
 | `linkTitles` | ○ | 링크 제목 읽기. 아래 [링크 제목](#링크-제목) 참고 |
 | `updater` | ○ | 새 버전 확인과 설치 |
 | `languages` | | 시스템 언어. 원하는 순서대로 |
@@ -54,6 +58,18 @@ const app = await openApp(ports); // 연결이 없어도 열립니다. 실패는
 - `.tsx` 파일에서 `client`의 함수나 `WebSocket`, `fetch`, `crypto`, `indexedDB`를 쓰면 `biome.json`의 규칙이 실패시킵니다.
 - 항목 종류별 표시는 `timeline/`의 등록표에 한 줄씩 있습니다. 표에 없는 종류는 "업데이트가 필요한 항목"으로 나옵니다.
 - 목록은 화면 근처의 줄만 그립니다. 포커스가 있는 줄은 화면 밖이어도 남깁니다.
+
+## 작은 창
+`AppCore`와 데이터베이스는 **메인 창 하나**에만 있습니다. 결과 표시와 빠른 패널은 다른 웹뷰 창이므로 `AppCore`를 함께 쓸 수 없습니다.
+
+1. 메인 창의 `watchOverlays(app)`가 두 창에 보일 내용을 JSON으로 바꿀 수 있는 값(`OverlayState`)으로 만듭니다.
+2. 앱이 그 값을 창에 전달하고, 창은 `parseOverlayState`로 검증해 그립니다.
+3. 창에서 누른 것(`OverlayAction`)은 메인 창으로 돌아와 `parseOverlayAction`을 거쳐 `overlays.act`로 처리됩니다.
+
+메인 창은 닫아도 숨겨질 뿐 계속 실행되므로 단축키도 동작합니다.
+
+## 상단바
+`slots.titleBar`를 넣는 앱은 루트에 CSS 변수 `--title-bar`로 높이를 적습니다. 화면은 상단바 아래에서만 스크롤되고, 대화 상자도 상단바를 덮지 않습니다.
 
 ## 링크 제목
 보내는 기기만 제목을 읽고, 받는 기기는 그 주소에 접속하지 않습니다. 설정에서 끌 수 있습니다. 어댑터는 쿠키 없이 페이지의 앞부분만 읽고, 내부 네트워크 주소는 이름을 푼 뒤와 이동한 뒤에도 거절해야 합니다. 한 번만 열 수 있는 링크는 제목을 읽는 것으로 소모될 수 있습니다.

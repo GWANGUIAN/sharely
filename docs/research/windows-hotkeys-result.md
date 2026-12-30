@@ -1,6 +1,6 @@
 # Windows 단축키와 상단바 측정 결과
 
-측정일: 2026-12-30 · 세션: [S05](../sessions/S05-spike-windows.md) · 코드: [`spikes/windows-hotkeys`](../../spikes/windows-hotkeys/README.md)
+측정일: 2026-12-30 · 세션: [S05](../sessions/S05-spike-windows.md) · 코드: S11에서 [`apps/desktop`](../../apps/desktop)으로 옮김 · 설치본 재측정: [Windows 앱 측정](windows-app-result.md)
 
 **결론: Tauri로 진행합니다.** 측정한 7개 앱 모두 기준(50회 중 49회)을 넘었고, 선택이 없을 때 예전 내용을 읽은 적은 한 번도 없습니다. 단축키는 `RegisterHotKey`로 등록합니다. 관리자 권한 앱, Word, Discord는 확인하지 못했습니다.
 

@@ -35,6 +35,16 @@ macOS에서 단축키와 권한 흐름을 먼저 검증한 뒤 같은 품질의 
 - 단축키 화면은 여전히 Windows 표기만 있습니다. `Modifier`는 `Ctrl`, `Alt`, `Shift`이고 저장된 설정도 이 값만 받으므로 `Meta`를 함께 추가합니다.
 - S11에서 만든 어댑터의 macOS 구현을 채웁니다. 목록은 [공용 화면](../architecture/features.md#앱이-구현할-어댑터)에 있습니다.
 
+## S11에서 넘어온 것
+- **macOS에서 채울 것:** `apps/desktop/src-tauri/src/system/mod.rs`의 표가 인터페이스 목록입니다. 같은 이름의 `system/macos` 모듈을 만들면 나머지(`app.rs`, `requests.rs`, `data.rs`, `files.rs`, `store.rs`, 화면)는 그대로 씁니다. 지금은 Windows가 아니면 컴파일을 멈춥니다.
+- TS 쪽은 `src/ports.ts`의 기기 종류(`windows`), `src/window/title-bar.tsx`(신호등 버튼으로 대체), `src/window/computer-settings.tsx`의 문구("이 PC")를 나눕니다.
+- 어댑터 계약 테스트는 `test/contracts.test.ts`의 조건(`win32`)에 macOS를 추가하면 같은 테스트가 돕니다.
+- 설치 파일: `pnpm --filter @sharely/desktop installer`. DMG는 `tauri.conf.json`의 `bundle.targets`에 추가합니다.
+- 운영 중계 서버는 macOS 웹뷰의 주소(`tauri://localhost`)를 이미 허용합니다.
+- 측정기(`apps/desktop/src-tauri/examples/measure`)는 Windows 전용입니다. 가상 기기 쪽(`tools/device/scripts/peer.ts`)은 그대로 쓸 수 있습니다.
+- 스크롤바는 마우스가 있는 모든 기기에서 앱 모양으로 그립니다. macOS의 자동으로 숨는 스크롤바를 유지할지 정합니다.
+- 개발용 앱(`pnpm --filter @sharely/desktop dev`)은 `http://localhost:1420`이라 운영 서버에 연결되지 않습니다. 연결은 설치본이나 이 PC에서 켠 중계 서버로 확인합니다.
+
 ## 작업
 1. **먼저 검증:** `⌘+Shift+C/V`를 Safari, Chrome, 메모, VS Code, 터미널, Finder, 카카오톡 등에서 50회 측정. 각 앱의 기존 단축키와 겹치는지 기록
 2. 변경 번호(`changeCount`)로 복사 완료 판단, 여러 형식 복원

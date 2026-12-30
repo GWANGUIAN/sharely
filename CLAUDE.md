@@ -33,6 +33,8 @@
 | `pnpm --filter @sharely/core test` | 패키지 하나만 테스트 |
 | `pnpm admin key create --memo "…"` | 등록키 발급. `list`, `revoke`, `usage`도 있음. [중계 서버 관리](docs/architecture/relay.md#관리) |
 | `pnpm device create --as pc` | 명령줄 가상 기기. `invite`, `join`, `send`, `listen` 등도 있음. [사용법](docs/architecture/client.md#명령줄-가상-기기) |
+| `pnpm --filter @sharely/desktop dev` | Windows 앱 개발 실행. 운영 서버에는 연결되지 않음 |
+| `pnpm --filter @sharely/desktop installer` | Windows 설치 파일. `apps/desktop/src-tauri/target/release/bundle/nsis/`에 생김 |
 | `pnpm --filter @sharely/brand icons` | 로고 SVG에서 모든 아이콘을 다시 만듦 |
 
 - 여러 패키지가 쓰는 외부 라이브러리 버전은 `pnpm-workspace.yaml`의 catalog에 적고 `"catalog:"`로 가져온다.
