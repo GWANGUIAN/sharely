@@ -132,6 +132,11 @@ export class SharelyClient {
     this.#link.start();
   }
 
+  /** Tries to connect now instead of waiting for the next attempt. */
+  reconnect() {
+    this.#link.wake();
+  }
+
   /** Ends all work. What is not finished goes on at the next start. */
   close() {
     this.#link.stop("closed");

@@ -36,6 +36,18 @@ describe("connection", () => {
     expect(Math.max(...waits)).toBeGreaterThan(20 * SECOND);
   });
 
+  it("connects at once when the person asks for it", async () => {
+    const world = createWorld();
+    const device = await world.device("pc");
+    device.network.offline();
+    await world.clock.advance(10 * MINUTE);
+    device.network.online();
+    const before = world.clock.now();
+    device.client.reconnect();
+    await device.ready();
+    expect(world.clock.now() - before).toBeLessThan(SECOND);
+  });
+
   it.each(["online", "resumed"] as const)("connects at once when it is %s", async (event) => {
     const world = createWorld();
     const device = await world.device("pc");
