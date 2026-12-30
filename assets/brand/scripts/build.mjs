@@ -1,0 +1,162 @@
+// Builds every icon from ../logo-mark.svg and ../logo-mark-small.svg.
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import opentype from 'opentype.js';
+import { decompress } from 'wawoff2';
+import {
+  BRAND_DIR, ICONS_DIR, MARK_WIDTH, MARK_HEIGHT, readMark, placeMark, renderPixels, encodePng, encodeIco, encodeIcns,
+} from './lib.mjs';
+
+const BACKGROUND = '#FFFFFF';
+const TITLE_ON_LIGHT = ['#39AFFF', '#1565C0'];
+const TITLE_ON_DARK = ['#8FD3FF', '#39AFFF'];
+const COLORS = {
+  brand: null, // colours stored in the master files
+  light: { body: '#1E88E5', overlap: '#0D5CA6' }, // light Windows taskbar
+  inactive: { body: '#8B97A8', overlap: '#657184' },
+  inactiveLight: { body: '#6B7788', overlap: '#495464' },
+};
+const OVERLAP_ALPHA = 0.55;
+
+const large = readMark('logo-mark.svg');
+const small = readMark('logo-mark-small.svg');
+const markFor = (size) => (size < 32 ? small : large);
+const svg = (size, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}">${inner}</svg>`;
+
+/** Rounds a height so that the centred mark starts and ends on whole pixels. */
+function snap(size, fraction) {
+  const height = Math.round(size * fraction);
+  return (size - height) % 2 === 0 ? height : height + 1;
+}
+
+function colorMark(mark, size, height, colors) {
+  const p = placeMark(mark, height, size / 2, size / 2);
+  const c = colors ?? { body: mark.body.fill, overlap: mark.overlap.fill };
+  return `<path fill="${c.body}" d="${p.body}"/><path fill="${c.overlap}" d="${p.overlap}"/>`;
+}
+
+/** One colour. The overlap is cut out of the body and drawn again at lower opacity. */
+function monoMark(mark, size, height, color) {
+  const p = placeMark(mark, height, size / 2, size / 2);
+  return `<path fill="${color}" fill-rule="evenodd" d="${p.body}${p.overlap}"/><path fill="${color}" fill-opacity="${OVERLAP_ALPHA}" d="${p.overlap}"/>`;
+}
+
+function appIcon(size) {
+  const height = snap(size, size < 32 ? 0.8 : 0.66);
+  return svg(size, `<rect width="${size}" height="${size}" rx="${size * 0.225}" fill="${BACKGROUND}"/>${colorMark(markFor(size), size, height)}`);
+}
+
+/** macOS grid: 824px plate inside a 1024px canvas. */
+function macIcon(size) {
+  const plate = snap(size, 824 / 1024);
+  const inset = (size - plate) / 2;
+  const height = snap(size, size < 32 ? 0.66 : 0.54);
+  return svg(size, `<rect x="${inset}" y="${inset}" width="${plate}" height="${plate}" rx="${plate * 0.225}" fill="${BACKGROUND}"/>${colorMark(markFor(size), size, height)}`);
+}
+
+const fullBleed = (size, fraction) =>
+  svg(size, `<rect width="${size}" height="${size}" fill="${BACKGROUND}"/>${colorMark(large, size, snap(size, fraction))}`);
+
+/** Adds a status sign and clears a gap around it so it stays readable. */
+function withStatus(size, inner, status, color) {
+  if (status === 'normal') return svg(size, inner);
+  const u = size / 16;
+  let cut;
+  let sign;
+  if (status === 'paused') {
+    const w = Math.round(2 * u);
+    const h = Math.round(7 * u);
+    const gap = Math.max(1, Math.round(1.5 * u));
+    const y = size - h;
+    const right = size - w;
+    const left = right - gap - w;
+    const pad = Math.max(1, Math.round(u));
+    cut = `<rect x="${left - pad}" y="${y - pad}" width="${size}" height="${size}" fill="#000"/>`;
+    sign = `<rect x="${left}" y="${y}" width="${w}" height="${h}" fill="${color}"/><rect x="${right}" y="${y}" width="${w}" height="${h}" fill="${color}"/>`;
+  } else {
+    const box = Math.round(7 * u);
+    const stroke = 2 * u;
+    const near = size - box + stroke / 2;
+    const far = size - stroke / 2;
+    const pad = Math.max(1, Math.round(u));
+    cut = `<rect x="${size - box - pad}" y="${size - box - pad}" width="${size}" height="${size}" fill="#000"/>`;
+    sign = `<path stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" d="M${near} ${near}L${far} ${far}M${far} ${near}L${near} ${far}"/>`;
+  }
+  return svg(size, `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="#fff"/>${cut}</mask><g mask="url(#m)">${inner}</g>${sign}`);
+}
+
+function trayIcon(size, theme, status) {
+  const active = status === 'normal';
+  const colors = theme === 'light' ? (active ? COLORS.light : COLORS.inactiveLight) : active ? COLORS.brand : COLORS.inactive;
+  const sign = theme === 'light' ? '#1C2430' : '#FFFFFF';
+  return withStatus(size, colorMark(markFor(size), size, size, colors), status, sign);
+}
+
+const trayTemplate = (size, status) =>
+  withStatus(size, monoMark(markFor(size), size, snap(size, 16 / 18), '#000'), status, '#000');
+
+const titleFont = await loadFont('KERISKEDU_B.woff2');
+
+async function loadFont(file) {
+  const ttf = Buffer.from(await decompress(fs.readFileSync(path.join(BRAND_DIR, 'fonts', file))));
+  return opentype.parse(ttf.buffer.slice(ttf.byteOffset, ttf.byteOffset + ttf.byteLength));
+}
+
+/** Logo with the "Sharely" title, filled with a diagonal gradient. */
+function lockup([from, to]) {
+  const height = 160;
+  const width = (MARK_WIDTH / MARK_HEIGHT) * height;
+  const p = placeMark(large, height, width / 2, height / 2);
+  const fontSize = 158;
+  const capHeight = (titleFont.tables.os2.sCapHeight / titleFont.unitsPerEm) * fontSize;
+  const text = titleFont.getPath('Sharely', width + 30, height / 2 + capHeight / 2, fontSize);
+  const box = text.getBoundingBox();
+  const right = Math.ceil(box.x2);
+  const bottom = Math.ceil(Math.max(height, box.y2));
+  const gradient = `<linearGradient id="title" gradientUnits="userSpaceOnUse" x1="${Math.floor(box.x1)}" y1="0" x2="${right}" y2="${height}"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${right} ${bottom}" role="img" aria-label="Sharely">${gradient}<path fill="${large.body.fill}" d="${p.body}"/><path fill="${large.overlap.fill}" d="${p.overlap}"/><path fill="url(#title)" d="${text.toPathData(2)}"/></svg>`;
+}
+
+export function build() {
+  const files = new Map();
+  const png = (source, size, options) => encodePng(renderPixels(source, size), options);
+  const ico = (sizes, make) => encodeIco(sizes.map((s) => renderPixels(make(s), s)));
+  const addSvg = (name, content) => files.set(name, Buffer.from(`${content}\n`));
+
+  addSvg('logo-lockup.svg', lockup(TITLE_ON_LIGHT));
+  addSvg('logo-lockup-on-dark.svg', lockup(TITLE_ON_DARK));
+  addSvg('logo-mono-black.svg', svg(1024, monoMark(large, 1024, MARK_HEIGHT, '#000')));
+  addSvg('logo-mono-white.svg', svg(1024, monoMark(large, 1024, MARK_HEIGHT, '#FFF')));
+  addSvg('android-foreground.svg', svg(108, colorMark(large, 108, 52)));
+  addSvg('android-monochrome.svg', svg(108, monoMark(large, 108, 52, '#000')));
+  addSvg('android-notification.svg', svg(24, monoMark(small, 24, 22, '#FFF')));
+  addSvg('favicon.svg', svg(32, colorMark(small, 32, 32)));
+
+  files.set('app-icon.png', png(appIcon(1024), 1024));
+  // Tauri recommends the 32px layer first.
+  files.set('app-icon.ico', ico([32, 16, 20, 24, 40, 48, 64, 256], appIcon));
+  files.set('app-icon.icns', encodeIcns((s) => renderPixels(macIcon(s), s)));
+  files.set('favicon.ico', ico([16, 32, 48], (s) => svg(s, colorMark(markFor(s), s, s))));
+  files.set('apple-touch-icon.png', png(fullBleed(180, 0.62), 180, { opaque: true }));
+  files.set('pwa-192.png', png(appIcon(192), 192));
+  files.set('pwa-512.png', png(appIcon(512), 512));
+  files.set('pwa-maskable-512.png', png(fullBleed(512, 0.56), 512, { opaque: true }));
+
+  for (const status of ['normal', 'paused', 'offline']) {
+    const suffix = status === 'normal' ? '' : `-${status}`;
+    files.set(`tray${suffix}.ico`, ico([16, 20, 24, 32], (s) => trayIcon(s, 'dark', status)));
+    files.set(`tray${suffix}-light.ico`, ico([16, 20, 24, 32], (s) => trayIcon(s, 'light', status)));
+    const name = status === 'normal' ? 'trayTemplate' : `tray${status[0].toUpperCase()}${status.slice(1)}Template`;
+    files.set(`${name}.png`, png(trayTemplate(18, status), 18));
+    files.set(`${name}@2x.png`, png(trayTemplate(36, status), 36));
+  }
+  return files;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  fs.mkdirSync(ICONS_DIR, { recursive: true });
+  const files = build();
+  for (const [name, data] of files) fs.writeFileSync(path.join(ICONS_DIR, name), data);
+  console.log(`${files.size} files written to ${ICONS_DIR}`);
+}

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/brand/source/app_icon.png" width="96" alt="Sharely 로고">
+  <img src="assets/brand/logo-mark.svg" width="96" alt="Sharely 로고">
 </p>
 
 <h1 align="center">Sharely</h1>

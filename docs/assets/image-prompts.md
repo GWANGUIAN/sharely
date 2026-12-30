@@ -15,7 +15,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 로고 파랑 | 밝은 면 `#39AFFF`, 겹친 면은 더 진한 파랑(S01에서 원본 기준으로 추출) |
+| 로고 파랑 | 밝은 면 `#39AFFF`, 겹친 면 `#2899F3`(S01에서 원본 기준으로 추출). 24px 이하 겹친 면은 `#1A7FDB` |
 | 배경 | `#0B0F14`, 표면 `#151A22`, 선 `#2A3340` |
 | 강조 | `#4AA9FF`, 진한 강조 `#1E88E5` |
 | 형태 | 로고처럼 둥글고 두툼한 리본, 부드러운 겹침, 넓은 여백 |
@@ -33,24 +33,42 @@ Avoid: any text, letters, numbers, watermarks, brand logos, user interface scree
 
 ## 1. 생성하지 않고 만드는 자산
 
-로고는 이미 확정이므로 **AI로 다시 그리지 않습니다.** 원본을 벡터로 옮긴 뒤 스크립트로 모든 크기를 만듭니다.
+로고는 이미 확정이므로 **AI로 다시 그리지 않습니다.** 원본을 옮긴 SVG에서 스크립트로 모든 크기를 만듭니다.
+
+- **원본 SVG:** `assets/brand/logo-mark.svg`(32px 이상), `logo-mark-small.svg`(24px 이하, 리본 사이 틈을 넓힘)
+- **결과:** `assets/brand/icons/`. 직접 고치지 말고 스크립트로 다시 만듭니다.
+- **미리보기:** `assets/brand/review/`
+
+```powershell
+pnpm --dir assets/brand/scripts install
+```
+```powershell
+pnpm --dir assets/brand/scripts run build
+```
+```powershell
+pnpm --dir assets/brand/scripts run verify
+```
+
+`verify`는 원본과의 윤곽 차이, 크기, 형식, 안전 영역, 다시 만든 파일과의 일치를 검사합니다. `preview`는 미리보기 `icons.png`를 만듭니다.
+
+S02에서 `packages/brand`로 옮깁니다.
 
 | ID | 파일명 | 크기 | 용도 |
 |---|---|---|---|
-| B-01 | `logo-mark.svg` | 벡터 | 모든 아이콘의 원본. `assets/brand/source/app_icon_1024.png`를 따라 그림 |
-| B-02 | `logo-lockup.svg` | 벡터 | 로고 + "Sharely" 글자(Outfit, 외곽선 변환) |
+| B-01 | `logo-mark.svg`, `logo-mark-small.svg` | 벡터 | 모든 아이콘의 원본. `assets/brand/source/app_icon_1024.png`를 따라 그림. small은 24px 이하와 `favicon.svg`, 알림 아이콘용 |
+| B-02 | `logo-lockup.svg`, `logo-lockup-on-dark.svg` | 벡터 | 로고 + "Sharely" 글자(케리스 케듀체 Bold, 외곽선 변환). 글자는 그라데이션: 밝은 배경 `#39AFFF` → `#1565C0`, 어두운 배경 `#8FD3FF` → `#39AFFF` |
 | B-03 | `logo-mono-black.svg`, `logo-mono-white.svg` | 벡터 | 단색. 겹친 면은 투명도로 구분 |
-| B-04 | `app-icon.png` | 1024×1024 | 데스크톱 기본 아이콘. 어두운 둥근 사각형 배경 |
+| B-04 | `app-icon.png` | 1024×1024 | 데스크톱 기본 아이콘. 흰색 둥근 사각형 배경 |
 | B-05 | `app-icon.ico` | 16, 20, 24, 32, 40, 48, 64, 256 | Windows. 기존 파일은 48px 하나뿐이라 흐림 |
-| B-06 | `app-icon.icns` | 16~1024 | macOS |
-| B-07 | `tray.ico`, `tray-light.ico` | 16, 20, 24, 32 | Windows 트레이(어두운/밝은 작업 표시줄) |
+| B-06 | `app-icon.icns` | 16~1024 | macOS. 1024 안에 824 크기 바탕 |
+| B-07 | `tray.ico`, `tray-light.ico` | 16, 20, 24, 32 | Windows 트레이(어두운/밝은 작업 표시줄). 밝은 쪽은 대비를 위해 `#1E88E5`, 겹친 면 `#0D5CA6` |
 | B-08 | `trayTemplate.png`, `@2x` | 18, 36 | macOS 메뉴 막대. 검정 + 투명 |
-| B-09 | `android-foreground.svg`, `android-monochrome.svg` | 108dp, 안전 영역 66dp | Android 적응형 아이콘과 테마 아이콘 |
+| B-09 | `android-foreground.svg`, `android-monochrome.svg` | 108dp, 안전 영역 66dp | Android 적응형 아이콘과 테마 아이콘. 배경 레이어는 단색 `#FFFFFF` |
 | B-10 | `android-notification.svg` | 24dp | Android 알림. 흰색 + 투명 |
-| B-11 | `apple-touch-icon.png` | 180×180 | 아이폰 홈 화면. **투명 금지** |
-| B-12 | `pwa-192.png`, `pwa-512.png`, `pwa-maskable-512.png` | 표기대로 | 웹앱 매니페스트 |
+| B-11 | `apple-touch-icon.png` | 180×180 | 아이폰 홈 화면. 흰 배경, **투명 금지** |
+| B-12 | `pwa-192.png`, `pwa-512.png`, `pwa-maskable-512.png` | 표기대로 | 웹앱 매니페스트. 흰 배경 |
 | B-13 | `favicon.svg`, `favicon.ico` | 벡터, 16/32/48 | 웹 |
-| B-14 | `tray-paused`, `tray-offline` | B-07, B-08과 동일 | 일시정지/오프라인 상태 |
+| B-14 | `tray-paused.ico`, `tray-offline.ico`(각 `-light`), `trayPausedTemplate.png`, `trayOfflineTemplate.png`(각 `@2x`) | B-07, B-08과 동일 | 회색 로고 + 일시정지 막대 / × 표시 |
 
 **B-01 검수:** 원본과 겹쳐 봤을 때 윤곽 차이가 1024px 기준 2px 이하, 점(node) 수가 과하지 않음, 16px에서도 S로 읽힘.
 
@@ -171,7 +189,7 @@ A wide abstract background matching the attached reference: near-black blue (#0B
 
 | ID | 상태 | 비고 |
 |---|---|---|
-| B-01 ~ B-14 | 대기 | S01 |
+| B-01 ~ B-14 | 완료 | S01. macOS와 Android 실제 표시는 S12, S14에서 확인 |
 | A-01 ~ A-05 | 대기 | 사용자 생성 또는 연결된 생성 도구 사용 |
 | L-01 ~ L-04 | 대기 | A-01 완성 후 진행하면 스타일을 맞추기 쉬움 |
 | C-01 ~ C-08 | 대기 | S17 |
