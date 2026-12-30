@@ -1,15 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import zlib from 'node:zlib';
-import { fileURLToPath } from 'node:url';
-import { Resvg } from '@resvg/resvg-js';
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
+import { Resvg } from "@resvg/resvg-js";
 
-export const BRAND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const ICONS_DIR = path.join(BRAND_DIR, 'icons');
+export const BRAND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const ICONS_DIR = path.join(BRAND_DIR, "icons");
 
 /** Reads the body and overlap paths of a master logo SVG. */
 export function readMark(file) {
-  const svg = fs.readFileSync(path.join(BRAND_DIR, file), 'utf8');
+  const svg = fs.readFileSync(path.join(BRAND_DIR, file), "utf8");
   const pick = (id) => {
     const tag = svg.match(new RegExp(`<path id="${id}"[^>]*>`))?.[0];
     const d = tag?.match(/ d="([^"]+)"/)?.[1];
@@ -17,7 +17,7 @@ export function readMark(file) {
     if (!d || !fill) throw new Error(`${file}: path "${id}" not found`);
     return { d, fill };
   };
-  return { body: pick('body'), overlap: pick('overlap') };
+  return { body: pick("body"), overlap: pick("overlap") };
 }
 
 /** Bounds of the mark in its 1024 viewBox. Shared by both master files. */
@@ -30,10 +30,15 @@ const fmt = (n) => String(Number(n.toFixed(3)));
 /** Applies scale and translation to a path made of absolute M, C, H and Z commands. */
 export function transformPath(d, scale, dx, dy) {
   return d.replace(/([MCHZ])([^MCHZ]*)/g, (_, command, args) => {
-    const values = args.trim() ? args.trim().split(/[\s,]+/).map(Number) : [];
+    const values = args.trim()
+      ? args
+          .trim()
+          .split(/[\s,]+/)
+          .map(Number)
+      : [];
     if (values.some(Number.isNaN)) throw new Error(`Unsupported path data: ${args}`);
-    const moved = values.map((v, i) => fmt(v * scale + (command === 'H' || i % 2 === 0 ? dx : dy)));
-    return command + moved.join(' ');
+    const moved = values.map((v, i) => fmt(v * scale + (command === "H" || i % 2 === 0 ? dx : dy)));
+    return command + moved.join(" ");
   });
 }
 
@@ -50,7 +55,10 @@ export function placeMark(mark, height, cx, cy) {
 
 /** Full RGBA pixels (not premultiplied) of an SVG rendered at `width`. */
 export function renderPixels(svg, width) {
-  const image = new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } }).render();
+  const image = new Resvg(svg, {
+    fitTo: { mode: "width", value: width },
+    font: { loadSystemFonts: false },
+  }).render();
   const data = Buffer.from(image.pixels);
   for (let i = 0; i < data.length; i += 4) {
     const a = data[i + 3];
@@ -63,7 +71,7 @@ export function renderPixels(svg, width) {
 function pngChunk(type, body) {
   const out = Buffer.alloc(body.length + 12);
   out.writeUInt32BE(body.length, 0);
-  out.write(type, 4, 'latin1');
+  out.write(type, 4, "latin1");
   body.copy(out, 8);
   out.writeUInt32BE(zlib.crc32(out.subarray(4, 8 + body.length)), 8 + body.length);
   return out;
@@ -77,7 +85,7 @@ export function encodePng({ width, height, data }, { opaque = false } = {}) {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const from = (y * width + x) * 4;
-      if (opaque && data[from + 3] !== 255) throw new Error('Opaque PNG has a transparent pixel');
+      if (opaque && data[from + 3] !== 255) throw new Error("Opaque PNG has a transparent pixel");
       data.copy(raw, y * stride + 1 + x * channels, from, from + channels);
     }
   }
@@ -88,9 +96,9 @@ export function encodePng({ width, height, data }, { opaque = false } = {}) {
   header[9] = opaque ? 2 : 6;
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    pngChunk('IHDR', header),
-    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
-    pngChunk('IEND', Buffer.alloc(0)),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", zlib.deflateSync(raw, { level: 9 })),
+    pngChunk("IEND", Buffer.alloc(0)),
   ]);
 }
 
@@ -142,7 +150,7 @@ export function encodeIco(images) {
 
 /** ICNS "ARGB" data. Each channel is stored as literal runs of up to 128 bytes. */
 function encodeIcnsArgb({ width, height, data }) {
-  const parts = [Buffer.from('ARGB', 'latin1')];
+  const parts = [Buffer.from("ARGB", "latin1")];
   for (const channel of [3, 0, 1, 2]) {
     const plane = Buffer.alloc(width * height);
     for (let i = 0; i < plane.length; i++) plane[i] = data[i * 4 + channel];
@@ -155,21 +163,29 @@ function encodeIcnsArgb({ width, height, data }) {
 }
 
 export const ICNS_TYPES = [
-  ['ic04', 16], ['ic11', 32], ['ic05', 32], ['ic12', 64], ['ic07', 128],
-  ['ic13', 256], ['ic08', 256], ['ic14', 512], ['ic09', 512], ['ic10', 1024],
+  ["ic04", 16],
+  ["ic11", 32],
+  ["ic05", 32],
+  ["ic12", 64],
+  ["ic07", 128],
+  ["ic13", 256],
+  ["ic08", 256],
+  ["ic14", 512],
+  ["ic09", 512],
+  ["ic10", 1024],
 ];
 
 export function encodeIcns(renderAt) {
   const chunks = ICNS_TYPES.map(([type, size]) => {
     const image = renderAt(size);
-    const body = type === 'ic04' || type === 'ic05' ? encodeIcnsArgb(image) : encodePng(image);
+    const body = type === "ic04" || type === "ic05" ? encodeIcnsArgb(image) : encodePng(image);
     const header = Buffer.alloc(8);
-    header.write(type, 0, 'latin1');
+    header.write(type, 0, "latin1");
     header.writeUInt32BE(body.length + 8, 4);
     return Buffer.concat([header, body]);
   });
   const header = Buffer.alloc(8);
-  header.write('icns', 0, 'latin1');
+  header.write("icns", 0, "latin1");
   header.writeUInt32BE(8 + chunks.reduce((sum, c) => sum + c.length, 0), 4);
   return Buffer.concat([header, ...chunks]);
 }
