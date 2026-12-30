@@ -38,7 +38,7 @@ Windows · 브랜치 `chore/monorepo`
 5. 의존 규칙 표를 자동 검사로 구현하고, 일부러 위반했을 때 실패하는지 확인
 6. GitHub Actions: 변경 범위만 실행, 캐시, 동시 실행 취소, 최소 권한, 액션 버전 고정
 7. 비밀값 검사와 의존성 업데이트 설정
-8. S01 자산을 `packages/brand`로 옮기고 README의 로고 경로와 이미지 문서도 갱신
+8. `assets/brand` 전체(원본, SVG, `icons`, `review`, `scripts`, `.gitattributes`)를 `packages/brand`로 옮기고 README의 로고 경로와 이미지 문서도 갱신. `scripts/package.json`의 의존성은 `packages/brand`로 합치고 따로 만든 `pnpm-lock.yaml`은 삭제. `@fontsource/outfit`은 6.x에 `woff`가 없으므로 5.x 유지. `verify`를 `pnpm check`에 포함하고 CI(Linux)에서도 같은 파일이 나오는지 확인
 
 ## 완료 기준
 - [ ] 새로 받은 저장소에서 `pnpm install`과 `pnpm check` 한 번으로 전체 검사 통과
