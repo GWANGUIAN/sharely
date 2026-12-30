@@ -5,6 +5,7 @@ import { devicePictures } from "../app/device-picture.ts";
 import { useSecondsUntil, useValue } from "../hooks.ts";
 import { useText } from "../locale.tsx";
 import { JoinedCard, JoinedNotice } from "../pairing/joined.tsx";
+import { AccessCard } from "../shortcuts/access-card.tsx";
 import { isSame } from "../shortcuts/shortcut.ts";
 import { ShortcutPractice } from "../shortcuts/shortcut-practice.tsx";
 import type { ShortcutRunner } from "../state/shortcuts.ts";
@@ -22,7 +23,7 @@ interface WelcomeProps {
 /** The first steps: connect a device, hear that it worked, send something. */
 export function Welcome({ app, space, devices, isAlone, arrival }: WelcomeProps) {
   const text = useText();
-  const { hasPracticed, shortcuts } = useValue(app.preferences);
+  const { hasPracticed, hasSeenAccess, shortcuts } = useValue(app.preferences);
   const entries = useValue(space.entries);
   const { step } = useValue(space.inviting.state);
   const self = devices.find(({ isSelf }) => isSelf);
@@ -53,6 +54,12 @@ export function Welcome({ app, space, devices, isAlone, arrival }: WelcomeProps)
           onSendFirst={space.shortcuts ? undefined : greet}
         />
       )}
+      {space.shortcuts && !hasSeenAccess && (
+        <AskForAccess
+          runner={space.shortcuts}
+          onLater={() => void app.changePreferences({ hasSeenAccess: true })}
+        />
+      )}
       {space.shortcuts && !hasPracticed && (
         <Practice
           runner={space.shortcuts}
@@ -81,6 +88,19 @@ function Arrival({
   );
 }
 
+/** Until the permission is there, or the person has put it off. The settings have it as well. */
+function AskForAccess({ runner, onLater }: { runner: ShortcutRunner; onLater: () => void }) {
+  const access = useValue(runner.access);
+  if (!access || access.isGranted) return null;
+  const { keyboard } = runner;
+  return (
+    <AccessCard
+      {...{ keyboard, onLater, list: access.list }}
+      onRequest={() => void runner.requestAccess()}
+    />
+  );
+}
+
 interface PracticeProps {
   runner: ShortcutRunner;
   copy: Parameters<typeof isSame>[0];
@@ -100,5 +120,6 @@ function Practice({ runner, copy, onSend, onEnd }: PracticeProps) {
   );
   // Nothing would happen: another app has these keys. The settings say so.
   if (taken.some((shortcut) => isSame(shortcut, copy))) return null;
-  return <ShortcutPractice shortcut={copy} sentence={sentence} onSkip={onEnd} />;
+  const { keyboard } = runner;
+  return <ShortcutPractice {...{ shortcut: copy, keyboard, sentence }} onSkip={onEnd} />;
 }

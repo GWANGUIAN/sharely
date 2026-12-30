@@ -2,6 +2,8 @@ import { err, ok, type Result, safeFileName } from "@sharely/core";
 import type { ClipboardContent, ClipboardSnapshot } from "../clipboard.ts";
 import { createEmitter } from "../emitter.ts";
 import type {
+  Access,
+  AccessPort,
   AppsPort,
   FileError,
   FilePort,
@@ -63,18 +65,52 @@ export function createFakeApps(running: readonly string[] = []): FakeApps {
   };
 }
 
+export interface FakeAccess extends AccessPort {
+  /** What `request` and `openClipboardSettings` have opened, oldest first. */
+  readonly opened: readonly ("access" | "clipboard")[];
+  grant(): void;
+}
+
+export function createFakeAccess(access: Access): FakeAccess {
+  const granted = createEmitter<void>();
+  const opened: ("access" | "clipboard")[] = [];
+  let current = access;
+  return {
+    opened,
+    read: async () => current,
+    async request() {
+      opened.push("access");
+    },
+    async openClipboardSettings() {
+      opened.push("clipboard");
+    },
+    onGranted: granted.subscribe,
+    grant() {
+      current = { ...current, isGranted: true };
+      granted.emit();
+    },
+  };
+}
+
 export interface FakeSelection extends SelectionPort {
   select(result: Result<ClipboardSnapshot, SelectionError>): void;
+  /** Refuses every change until this is null. */
+  refuse(error: Exclude<SelectionError, "empty"> | null): void;
   /** What was put into the app in front, oldest first. */
   readonly inserted: readonly ClipboardContent[];
 }
 
 export function createFakeSelection(): FakeSelection {
   let current: Result<ClipboardSnapshot, SelectionError> = err("empty");
+  let refusal: Exclude<SelectionError, "empty"> | null = null;
   const inserted: ClipboardContent[] = [];
   return {
     inserted,
+    refuse(error) {
+      refusal = error;
+    },
     async replace(content) {
+      if (refusal) return err(refusal);
       inserted.push(content);
       return ok(undefined);
     },

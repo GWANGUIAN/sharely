@@ -9,7 +9,9 @@ export { LocaleProvider, useText } from "./locale.tsx";
 export { GetApp, type GetAppProps, InstallGuide } from "./pairing/web-visit.tsx";
 export {
   acceleratorOf,
+  type Keyboard,
   type KeyPress,
+  keyNames,
   readShortcut,
   type ShortcutAction,
 } from "./shortcuts/shortcut.ts";

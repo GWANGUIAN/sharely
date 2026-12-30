@@ -23,7 +23,10 @@ async function behindOtherApp(options: Parameters<typeof createPair>[0] = {}) {
 
 test("another window gets what it shows as plain data, and answers the same way", async () => {
   const { world, pc, mac, overlays } = await behindOtherApp();
-  expect(overlays.state.get()).toEqual({ locale: "en", hud: null, panel: null });
+  expect(overlays.state.get()).toEqual({
+    ...{ locale: "en", keyboard: "pc" },
+    ...{ hud: null, panel: null },
+  });
   await mac.space.sending.send("first", "all");
   await mac.space.sending.send("x".repeat(5_000), "all");
   await world.until(() => pc.entries.length === 2);

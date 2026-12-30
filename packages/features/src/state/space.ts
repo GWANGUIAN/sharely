@@ -120,7 +120,10 @@ export class Space {
       this.#shareCopies(),
       lifecycle.subscribe((event) => {
         if (event === "paused") this.removing.finish();
-        if (event === "resumed") void this.#readPermission();
+        if (event === "resumed") {
+          void this.#readPermission();
+          void this.shortcuts?.readAccess();
+        }
       }),
       ports.notifications.onOpen(this.#open),
       () => this.inviting.close(),

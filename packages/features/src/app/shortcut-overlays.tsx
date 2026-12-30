@@ -12,7 +12,7 @@ export interface ShortcutOverlayProps {
 
 /** The answer to a shortcut. Goes away by itself, but not under the pointer or the focus. */
 export function ShortcutHud({ state, onAction }: ShortcutOverlayProps) {
-  const { hud, locale } = state;
+  const { hud, locale, keyboard } = state;
   if (!hud) return null;
   const hold = () => onAction({ type: "hold" });
   const release = () => onAction({ type: "release" });
@@ -22,8 +22,11 @@ export function ShortcutHud({ state, onAction }: ShortcutOverlayProps) {
       <div key={hud.id} onMouseEnter={hold} onMouseLeave={release} onFocus={hold} onBlur={release}>
         <ShareHud
           message={hud.message}
+          keyboard={keyboard}
           onSendOnce={() => onAction({ type: "send-once" })}
           onYield={(app) => onAction({ type: "yield", app })}
+          onRequestAccess={() => onAction({ type: "request-access" })}
+          onOpenClipboardSettings={() => onAction({ type: "open-clipboard-settings" })}
         />
       </div>
     </OverlayLocale>

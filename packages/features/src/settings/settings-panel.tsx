@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { AppContext } from "../app/context.ts";
 import { useValue } from "../hooks.ts";
 import { useLocale, useText } from "../locale.tsx";
+import { copyKeys } from "../shortcuts/shortcut.ts";
 import type { Preferences } from "../state/preferences.ts";
 import type { Space } from "../state/space.ts";
 import { formatSize } from "../timeline/format.ts";
@@ -24,10 +25,13 @@ export function SettingsPanel({ app, space }: { app: AppContext; space: Space })
   const preferences = useValue(app.preferences);
   const { capabilities, linkTitles } = app.ports;
   const change = (changes: Partial<Preferences>) => void app.changePreferences(changes);
+  const keys = copyKeys(app.ports.shortcuts?.keyboard ?? "pc");
   const toggle = (key: Toggle) => (
     <Switch
       label={text(`settings.${key}`)}
-      description={text(`settings.${key}Body`)}
+      description={
+        key === "autoShare" ? text("settings.autoShareBody", { keys }) : text(`settings.${key}Body`)
+      }
       checked={preferences[key]}
       onCheckedChange={(isOn) => change({ [key]: isOn })}
     />

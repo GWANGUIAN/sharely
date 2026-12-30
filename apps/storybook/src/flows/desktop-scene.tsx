@@ -1,6 +1,7 @@
 import { err, ok } from "@sharely/core";
 import {
   acceleratorOf,
+  keyNames,
   readShortcut,
   type ShortcutAction,
   ShortcutHud,
@@ -50,6 +51,7 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
   const demo = demoText(locale);
   const { app, apps, hotkeys, lifecycle, selection } = device;
   const { shortcuts } = useValue(app.preferences);
+  const keyboard = device.ports.shortcuts?.keyboard ?? "pc";
   const overlays = useMemo(() => watchOverlays(app), [app]);
   const overlay = useValue(overlays.state);
   const inserted = useValue(device.inserted);
@@ -76,7 +78,7 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
     return isTaken;
   };
   const listen = (event: KeyboardEvent) => {
-    const reading = readShortcut(event);
+    const reading = readShortcut(event, keyboard);
     if (reading.kind !== "shortcut") return;
     const accelerator = acceleratorOf(reading.shortcut);
     const actions: readonly ShortcutAction[] = ["copy", "paste", "panel"];
@@ -121,7 +123,10 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
             <DemoButton onClick={() => press(acceleratorOf(shortcuts[action]))}>
               {demo[action]}
             </DemoButton>
-            <KeyCombo keys={[...shortcuts[action].modifiers, shortcuts[action].key]} />
+            <KeyCombo
+              keys={keyNames([...shortcuts[action].modifiers, shortcuts[action].key], keyboard)}
+              hasPlus={keyboard === "pc"}
+            />
           </span>
         ))}
       </div>

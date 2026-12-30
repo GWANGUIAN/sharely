@@ -112,10 +112,11 @@ function Running({ device, world, locale }: RunningProps) {
 }
 
 /** The system reports the shortcuts in every program. Here only while this window has the focus. */
-function useHotkeys({ hotkeys, lifecycle, apps }: RunningDevice) {
+function useHotkeys({ hotkeys, lifecycle, apps, ports }: RunningDevice) {
+  const keyboard = ports.shortcuts?.keyboard ?? "pc";
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
-      const reading = readShortcut(event);
+      const reading = readShortcut(event, keyboard);
       if (reading.kind !== "shortcut") return;
       if (hotkeys.press(acceleratorOf(reading.shortcut))) event.preventDefault();
     };
@@ -129,7 +130,7 @@ function useHotkeys({ hotkeys, lifecycle, apps }: RunningDevice) {
       window.removeEventListener("keydown", press);
       window.removeEventListener("focus", comeToFront);
     };
-  }, [hotkeys, lifecycle, apps]);
+  }, [hotkeys, lifecycle, apps, keyboard]);
 }
 
 /** S05 decides how the real title bar works. */

@@ -42,7 +42,7 @@ export interface AppCore {
 
 /** Opens the app. It works without a connection, and never fails: problems have their own phase. */
 export async function openApp(ports: AppPorts): Promise<AppCore> {
-  const preferences = await openPreferences(ports.preferences);
+  const preferences = await openPreferences(ports.preferences, ports.shortcuts?.keyboard ?? "pc");
   const phase = createObservable<AppPhase>({ step: "loading" });
   const isStorageFull = createObservable(false);
   const notices = createEmitter<Notice>();

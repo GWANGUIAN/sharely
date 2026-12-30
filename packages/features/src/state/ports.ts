@@ -1,5 +1,6 @@
 import type { ClientPorts, NewDevice } from "@sharely/client";
 import type {
+  AccessPort,
   AppsPort,
   ClipboardPort,
   DatabasePort,
@@ -14,6 +15,7 @@ import type {
   ShareIntakePort,
   UpdaterPort,
 } from "@sharely/platform";
+import type { Keyboard } from "../shortcuts/shortcut.ts";
 
 /** Everything the screens need from an app. A port that is null hides what depends on it. */
 export interface AppPorts {
@@ -42,4 +44,7 @@ export interface ShortcutPorts {
   hotkeys: HotkeyPort;
   selection: SelectionPort;
   apps: AppsPort;
+  /** Null where the system lets every program press keys. */
+  access: AccessPort | null;
+  keyboard: Keyboard;
 }
