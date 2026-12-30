@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-data"
+description = "Enables the data command without any pre-configured scope."
+commands.allow = ["data"]
+
+[[permission]]
+identifier = "deny-data"
+description = "Denies the data command without any pre-configured scope."
+commands.deny = ["data"]

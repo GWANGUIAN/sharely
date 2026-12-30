@@ -1,7 +1,7 @@
 import { err, ok } from "@sharely/core";
 import type { FrontApp } from "@sharely/platform";
 import { expect, test } from "vitest";
-import { createPair, type TestDevice } from "./world.ts";
+import { createPair, createWorld, type TestDevice } from "./world.ts";
 
 const COPY = "Ctrl+Shift+KeyC";
 const PASTE = "Ctrl+Shift+KeyV";
@@ -148,6 +148,29 @@ test("received text is copied only when that is on, and never sent back", async 
   mac.clipboard.copy("password", { isProtected: true });
   await world.clock.advance(60_000);
   expect(pc.entries).toHaveLength(3);
+});
+
+test("the clipboard is only watched while copies are shared", async () => {
+  const pc = createWorld().device("PC");
+  let watching = 0;
+  Object.assign(pc.clipboard, {
+    watch: () => {
+      watching += 1;
+      return () => {
+        watching -= 1;
+      };
+    },
+  });
+  await pc.create();
+  expect(watching).toBe(0);
+  await pc.app.changePreferences({ autoShare: true });
+  await pc.app.changePreferences({ autoCopy: true });
+  expect(watching).toBe(1);
+  await pc.app.changePreferences({ autoShare: false });
+  expect(watching).toBe(0);
+  await pc.app.changePreferences({ autoShare: true });
+  pc.app.close();
+  expect(watching).toBe(0);
 });
 
 test("notifications name the sender, and show content only when that is on", async () => {

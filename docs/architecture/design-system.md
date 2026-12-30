@@ -32,6 +32,8 @@
 | 빈 화면과 대기 | `EmptyState`, `Skeleton`, `Spinner` | `EmptyState`에는 다음 행동을 넣음 |
 | 기타 | `KeyCombo`, `ScrollArea`, `QrCode`, `DotBackground`, `Logo`, `LogoMark` | `Logo`는 높이만 정함. 20px보다 작으면 `LogoMark` |
 
+**스크롤바:** `styles.css`가 모든 스크롤 영역의 막대를 `ScrollArea`와 같은 모양(10px, 둥근 막대, 바탕과 화살표 없음)으로 그립니다. 컴포넌트에서 따로 꾸미지 않습니다. 터치 기기와 고대비 모드에서는 시스템 스크롤바를 씁니다.
+
 ## 새 컴포넌트
 - 여러 화면이 쓰고 제품 로직이 없으면 `packages/ui/src`에 두고 `index.ts`에 추가합니다. 제품 데이터를 알아야 하면 `packages/features`에 둡니다.
 - Radix에 해당 부품이 있으면 그것을 씁니다. 이름이 `unstable_`인 부품은 쓰지 않습니다.

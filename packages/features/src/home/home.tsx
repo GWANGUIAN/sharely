@@ -1,8 +1,10 @@
 import type { DeviceView } from "@sharely/client";
+import type { FileSource } from "@sharely/platform";
 import { Button, IconButton, Logo, Sheet, SheetContent } from "@sharely/ui";
 import { MonitorSmartphone, Settings, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AppContext } from "../app/context.ts";
+import { useScrollElement } from "../app/scroll-area.tsx";
 import { useNow, useValue } from "../hooks.ts";
 import { useText } from "../locale.tsx";
 import { DeviceList } from "../settings/device-list.tsx";
@@ -28,8 +30,6 @@ type Panel = "devices" | "add" | "settings";
 const isShutOut = (status: Status) =>
   status.step === "stopped" && (status.reason === "removed" || status.reason === "untrusted");
 
-const scrollToTop = () => window.scrollTo(0, 0);
-
 export function Home({ app, space }: HomeProps) {
   const devices = useValue(space.devices);
   const entries = useValue(space.entries);
@@ -46,12 +46,14 @@ export function Home({ app, space }: HomeProps) {
     if (arrival) setPanel(null);
   }, [arrival]);
 
-  const dropFiles = (files: readonly File[]) => {
-    void space.sending.sendWebFiles(files, "all");
+  const scroller = useScrollElement();
+  const scrollToTop = () => (scroller ?? window).scrollTo(0, 0);
+  const dropFiles = (files: readonly FileSource[]) => {
+    void space.sending.sendFiles(files, "all");
     scrollToTop();
   };
   return (
-    <DropZone onDrop={isAlone || isOut ? undefined : dropFiles}>
+    <DropZone port={app.ports.fileDrops} onDrop={isAlone || isOut ? undefined : dropFiles}>
       <main className="mx-auto flex w-full max-w-190 flex-1 flex-col gap-4 px-4 py-4">
         <Header {...{ space, devices }} onOpen={setPanel} />
         <Banners {...{ app, space }} />

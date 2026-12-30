@@ -1,13 +1,21 @@
-import { defaultRangeExtractor, type Range, useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  defaultRangeExtractor,
+  type Range,
+  useVirtualizer,
+  useWindowVirtualizer,
+  type Virtualizer,
+} from "@tanstack/react-virtual";
 import {
   type FocusEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { useScrollElement } from "../app/scroll-area.tsx";
 import type { TimelineRow } from "./group-entries.ts";
 
 const HEIGHTS = { heading: 32, entry: 68, "more-pinned": 40 } as const;
@@ -21,10 +29,42 @@ interface VirtualRowsProps {
   target: string | null;
 }
 
-/** Draws only the rows near the screen. The whole page scrolls, not a box inside it. */
-export function VirtualRows({ rows, children, target }: VirtualRowsProps) {
+/** Draws only the rows near the screen. The whole screen scrolls, not a box inside it. */
+export function VirtualRows(props: VirtualRowsProps) {
+  const scroller = useScrollElement();
+  return scroller ? <RowsInElement {...props} scroller={scroller} /> : <RowsInPage {...props} />;
+}
+
+function RowsInPage(props: VirtualRowsProps) {
   const list = useRef<HTMLUListElement>(null);
-  const margin = useDistanceFromTop(list);
+  const { margin, focused, ...options } = useRowOptions(props.rows, list, null);
+  const virtualizer = useWindowVirtualizer<HTMLLIElement>({
+    ...options,
+    scrollMargin: margin,
+    // Keeps what the person reads in place while new items come in above it.
+    anchorTo: globalThis.scrollY > margin ? "end" : "start",
+  });
+  return <Rows {...props} {...{ list, margin, focused, virtualizer }} />;
+}
+
+function RowsInElement({ scroller, ...props }: VirtualRowsProps & { scroller: HTMLElement }) {
+  const list = useRef<HTMLUListElement>(null);
+  const { margin, focused, ...options } = useRowOptions(props.rows, list, scroller);
+  const virtualizer = useVirtualizer<HTMLElement, HTMLLIElement>({
+    ...options,
+    getScrollElement: () => scroller,
+    scrollMargin: margin,
+    anchorTo: scroller.scrollTop > margin ? "end" : "start",
+  });
+  return <Rows {...props} {...{ list, margin, focused, virtualizer }} />;
+}
+
+function useRowOptions(
+  rows: readonly TimelineRow[],
+  list: RefObject<HTMLElement | null>,
+  scroller: HTMLElement | null,
+) {
+  const margin = useDistanceFromTop(list, scroller);
   const focused = useRef<string | null>(null);
 
   const rangeExtractor = useCallback(
@@ -38,18 +78,25 @@ export function VirtualRows({ rows, children, target }: VirtualRowsProps) {
     },
     [rows],
   );
-  const virtualizer = useWindowVirtualizer({
+  return {
+    ...{ margin, focused, rangeExtractor },
     count: rows.length,
-    estimateSize: (index) => HEIGHTS[rows[index]?.type ?? "entry"],
-    getItemKey: (index) => rows[index]?.key ?? index,
+    estimateSize: (index: number) => HEIGHTS[rows[index]?.type ?? "entry"],
+    getItemKey: (index: number) => rows[index]?.key ?? index,
     overscan: OVERSCAN,
-    scrollMargin: margin,
-    rangeExtractor,
-    // Keeps what the person reads in place while new items come in above it.
-    anchorTo: globalThis.scrollY > margin ? "end" : "start",
     useFlushSync: false,
-  });
+  };
+}
 
+interface RowsProps extends VirtualRowsProps {
+  list: RefObject<HTMLUListElement | null>;
+  margin: number;
+  /** Key of the row that has the focus. */
+  focused: RefObject<string | null>;
+  virtualizer: Virtualizer<Window, HTMLLIElement> | Virtualizer<HTMLElement, HTMLLIElement>;
+}
+
+function Rows({ rows, children, target, list, margin, focused, virtualizer }: RowsProps) {
   const position = useRef({ rows, virtualizer });
   useLayoutEffect(() => {
     position.current = { rows, virtualizer };
@@ -98,17 +145,21 @@ export function VirtualRows({ rows, children, target }: VirtualRowsProps) {
 }
 
 /** Of the list in the page. Changes when something above it comes or goes. */
-function useDistanceFromTop(list: React.RefObject<HTMLElement | null>): number {
+function useDistanceFromTop(
+  list: RefObject<HTMLElement | null>,
+  scroller: HTMLElement | null,
+): number {
   const [distance, setDistance] = useState(0);
   useLayoutEffect(() => {
     const measure = () => {
       const top = list.current?.getBoundingClientRect().top ?? 0;
-      setDistance(Math.round(top + window.scrollY));
+      const start = scroller ? scroller.getBoundingClientRect().top - scroller.scrollTop : -scrollY;
+      setDistance(Math.round(top - start));
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(document.body);
+    observer.observe(scroller?.firstElementChild ?? document.body);
     return () => observer.disconnect();
-  }, [list]);
+  }, [list, scroller]);
   return distance;
 }

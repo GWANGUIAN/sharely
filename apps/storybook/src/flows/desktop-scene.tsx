@@ -5,10 +5,11 @@ import {
   type ShortcutAction,
   ShortcutHud,
   ShortcutItems,
+  watchOverlays,
 } from "@sharely/features";
 import type { Locale } from "@sharely/i18n";
 import { Checkbox, KeyCombo, RadioGroup, Spinner, Textarea } from "@sharely/ui";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { DemoButton } from "./demo-button.tsx";
 import { demoText } from "./demo-text.ts";
 import type { DemoWorld, RunningDevice } from "./demo-world.ts";
@@ -49,6 +50,8 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
   const demo = demoText(locale);
   const { app, apps, hotkeys, lifecycle, selection } = device;
   const { shortcuts } = useValue(app.preferences);
+  const overlays = useMemo(() => watchOverlays(app), [app]);
+  const overlay = useValue(overlays.state);
   const inserted = useValue(device.inserted);
   const [front, setFront] = useState(NOTEPAD);
   const [isSelected, setSelected] = useState(true);
@@ -131,10 +134,10 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
         onChange={(event) => setDocument(event.target.value)}
       />
       <div className="absolute top-40 left-10 z-10 max-w-[calc(100%-40px)]">
-        <ShortcutItems app={app} />
+        <ShortcutItems state={overlay} onAction={overlays.act} />
       </div>
       <div className="absolute right-4 bottom-4">
-        <ShortcutHud app={app} />
+        <ShortcutHud state={overlay} onAction={overlays.act} />
       </div>
     </section>
   );

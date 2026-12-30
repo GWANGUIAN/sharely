@@ -1,84 +1,61 @@
-import { useNow, useValue } from "../hooks.ts";
+import { type ReactNode, useEffect } from "react";
+import { LocaleProvider } from "../locale.tsx";
 import { QuickPanel } from "../shortcuts/quick-panel.tsx";
 import { ShareHud } from "../shortcuts/share-hud.tsx";
-import type { AppCore } from "../state/app.ts";
-import type { ShortcutRunner } from "../state/shortcuts.ts";
-import type { Space } from "../state/space.ts";
-import { AppLocale } from "./app-locale.tsx";
+import type { OverlayAction, OverlayState } from "../state/overlays.ts";
 
 export interface ShortcutOverlayProps {
-  app: AppCore;
-}
-
-/** Null on phones, and until this device is in a space. */
-function useSpace(app: AppCore): { space: Space; runner: ShortcutRunner } | null {
-  const phase = useValue(app.phase);
-  if (phase.step !== "home" || !phase.space.shortcuts) return null;
-  return { space: phase.space, runner: phase.space.shortcuts };
+  /** From `watchOverlays`, also when that runs in another window. */
+  state: OverlayState;
+  onAction: (action: OverlayAction) => void;
 }
 
 /** The answer to a shortcut. Goes away by itself, but not under the pointer or the focus. */
-export function ShortcutHud({ app }: ShortcutOverlayProps) {
-  const open = useSpace(app);
-  return (
-    open && (
-      <AppLocale app={app}>
-        <Hud runner={open.runner} />
-      </AppLocale>
-    )
-  );
-}
-
-function Hud({ runner }: { runner: ShortcutRunner }) {
-  const hud = useValue(runner.hud);
+export function ShortcutHud({ state, onAction }: ShortcutOverlayProps) {
+  const { hud, locale } = state;
   if (!hud) return null;
+  const hold = () => onAction({ type: "hold" });
+  const release = () => onAction({ type: "release" });
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: only keeps the message on the screen.
-    <div
-      key={hud.id}
-      onMouseEnter={runner.holdHud}
-      onMouseLeave={runner.releaseHud}
-      onFocus={runner.holdHud}
-      onBlur={runner.releaseHud}
-    >
-      <ShareHud
-        message={hud.message}
-        onSendOnce={() => void runner.sendOnce()}
-        onYield={(app) => void runner.yieldTo(app)}
-      />
-    </div>
+    <OverlayLocale locale={locale}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: only keeps the message on the screen. */}
+      <div key={hud.id} onMouseEnter={hold} onMouseLeave={release} onFocus={hold} onBlur={release}>
+        <ShareHud
+          message={hud.message}
+          onSendOnce={() => onAction({ type: "send-once" })}
+          onYield={(app) => onAction({ type: "yield", app })}
+        />
+      </div>
+    </OverlayLocale>
   );
 }
 
 /** The window for earlier items. */
-export function ShortcutItems({ app }: ShortcutOverlayProps) {
-  const open = useSpace(app);
+export function ShortcutItems({ state, onAction }: ShortcutOverlayProps) {
+  const { panel, locale } = state;
+  if (!panel) return null;
   return (
-    open && (
-      <AppLocale app={app}>
-        <Items app={app} {...open} />
-      </AppLocale>
-    )
+    <OverlayLocale locale={locale}>
+      <QuickPanel
+        key={panel.openedAt}
+        entries={panel.entries}
+        now={panel.openedAt}
+        onPick={(id) => onAction({ type: "pick", id })}
+        onClose={() => onAction({ type: "close-panel" })}
+      />
+    </OverlayLocale>
   );
 }
 
-interface ItemsProps extends ShortcutOverlayProps {
-  space: Space;
-  runner: ShortcutRunner;
-}
-
-function Items({ app, space, runner }: ItemsProps) {
-  const isOpen = useValue(runner.isPanelOpen);
-  const now = useNow(app.ports.client.clock);
-  // Only to draw again when something arrives.
-  useValue(space.entries);
-  if (!isOpen) return null;
-  return (
-    <QuickPanel
-      entries={runner.pasteable}
-      now={now}
-      onPick={(id) => void runner.paste(id)}
-      onClose={runner.closePanel}
-    />
-  );
+function OverlayLocale({
+  locale,
+  children,
+}: {
+  locale: OverlayState["locale"];
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+  return <LocaleProvider locale={locale}>{children}</LocaleProvider>;
 }

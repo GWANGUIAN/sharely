@@ -1,5 +1,5 @@
 import { translate } from "@sharely/i18n";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, fireEvent, screen, waitFor } from "storybook/test";
 import preview from "../../.storybook/preview.tsx";
 import { demoText, localeOf } from "./demo-text.ts";
 import { DesktopScene } from "./desktop-scene.tsx";
@@ -67,6 +67,13 @@ export const Desktop = meta.story({
       await expect(
         await screen.findByRole("combobox", { name: translate(locale, "panel.search") }),
       ).toHaveFocus();
+      const [first, , third] = screen.getAllByRole("option");
+      if (!first || !third) throw new Error("the panel shows too little");
+      const rest = { screenX: 5, screenY: 5 };
+      fireEvent.mouseMove(first, rest);
+      await expect(first).toHaveAttribute("aria-selected", "false");
+      fireEvent.mouseMove(third, { ...rest, screenY: 6 });
+      await waitFor(() => expect(third).toHaveAttribute("aria-selected", "true"));
       await userEvent.keyboard("wi-fi{Enter}");
       await expect(screen.getByLabelText<HTMLTextAreaElement>(demo.target).value).toContain(
         "sharely-guest",

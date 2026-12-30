@@ -1,17 +1,33 @@
+import type { FileDropPort, FileSource } from "@sharely/platform";
 import { Upload } from "lucide-react";
-import { type DragEvent, type ReactNode, useState } from "react";
+import { type DragEvent, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { useText } from "../locale.tsx";
+import { sourceOfFile } from "../state/web-file.ts";
 
 interface DropZoneProps {
   /** Left out while there is no device to send to. */
-  onDrop?: ((files: readonly File[]) => void) | undefined;
+  onDrop?: ((files: readonly FileSource[]) => void) | undefined;
+  /** Tells about dropped files instead of the page. */
+  port: FileDropPort | null;
   children: ReactNode;
 }
 
 /** Takes files that are dropped anywhere on the screen. */
-export function DropZone({ onDrop, children }: DropZoneProps) {
+export function DropZone({ onDrop, port, children }: DropZoneProps) {
   const text = useText();
   const [over, setOver] = useState(false);
+  const take = useEffectEvent((files: readonly FileSource[]) => {
+    if (files.length > 0) onDrop?.(files);
+  });
+  const canDrop = useEffectEvent(() => onDrop !== undefined);
+  useEffect(
+    () =>
+      port?.subscribe((event) => {
+        setOver(event.kind === "over" && canDrop());
+        if (event.kind === "dropped") take(event.files);
+      }),
+    [port],
+  );
   const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: dropping is an extra way, the file button does the same.
@@ -32,7 +48,7 @@ export function DropZone({ onDrop, children }: DropZoneProps) {
         if (!hasFiles(event)) return;
         event.preventDefault();
         setOver(false);
-        onDrop?.([...event.dataTransfer.files]);
+        take([...event.dataTransfer.files].map(sourceOfFile));
       }}
     >
       {children}

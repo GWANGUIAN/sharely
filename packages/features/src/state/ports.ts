@@ -3,6 +3,7 @@ import type {
   AppsPort,
   ClipboardPort,
   DatabasePort,
+  FileDropPort,
   HotkeyPort,
   LinkTitlePort,
   NotificationPort,
@@ -29,6 +30,8 @@ export interface AppPorts {
   /** Work in every program of a computer. */
   shortcuts: ShortcutPorts | null;
   shareIntake: ShareIntakePort | null;
+  /** Null where the page itself notices dropped files. */
+  fileDrops: FileDropPort | null;
   linkTitles: LinkTitlePort | null;
   updater: UpdaterPort | null;
   /** Of the system, the most wanted first, such as `navigator.languages`. */

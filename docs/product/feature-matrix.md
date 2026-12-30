@@ -1,6 +1,6 @@
 # 기기별 기능표
 
-Windows는 [S05](../research/windows-hotkeys-result.md), Android는 [S06](../research/mobile-result.md)의 측정 결과입니다. 아이폰은 [S06b](../research/iphone-result.md)에서 시뮬레이터로 확인했으며, `미검증`인 항목은 [S15](../sessions/S15-iphone-web.md)의 실제 iPhone에서 확정합니다. macOS 항목은 [S12](../sessions/S12-macos-app.md)에서 확정합니다. 확정 전에는 랜딩이나 앱 문구에서 약속하지 않습니다.
+Windows는 [S05](../research/windows-hotkeys-result.md)와 [S11](../research/windows-app-result.md), Android는 [S06](../research/mobile-result.md)의 측정 결과입니다. 아이폰은 [S06b](../research/iphone-result.md)에서 시뮬레이터로 확인했으며, `미검증`인 항목은 [S15](../sessions/S15-iphone-web.md)의 실제 iPhone에서 확정합니다. macOS 항목은 [S12](../sessions/S12-macos-app.md)에서 확정합니다. 확정 전에는 랜딩이나 앱 문구에서 약속하지 않습니다.
 
 | 기능 | Windows | macOS | Android | iPhone 웹앱 |
 |---|---|---|---|---|

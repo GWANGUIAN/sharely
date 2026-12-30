@@ -14,13 +14,13 @@ export interface SheetContentProps extends DialogBodyProps {
 export function SheetContent({ className, ...body }: SheetContentProps) {
   return (
     <Primitive.Portal>
-      <Primitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+      <Primitive.Overlay className="fixed inset-x-0 top-(--title-bar) bottom-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <Primitive.Content
         {...descriptionAttributes(body.description)}
         className={cx(
           "fixed z-40 overflow-y-auto border-line bg-dialog-bg p-6 text-ink shadow-dialog outline-none",
           "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-dialog border-t pb-[max(24px,env(safe-area-inset-bottom))]",
-          "sm:inset-y-0 sm:right-0 sm:left-auto sm:max-h-none sm:w-100 sm:rounded-t-none sm:rounded-l-dialog sm:border-t-0 sm:border-l",
+          "sm:top-(--title-bar) sm:right-0 sm:bottom-0 sm:left-auto sm:max-h-none sm:w-100 sm:rounded-t-none sm:rounded-l-dialog sm:border-t-0 sm:border-l",
           "data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in",
           "motion-safe:data-[state=closed]:animate-down-out motion-safe:data-[state=open]:animate-up-in",
           "motion-safe:sm:data-[state=closed]:animate-right-out motion-safe:sm:data-[state=open]:animate-left-in",

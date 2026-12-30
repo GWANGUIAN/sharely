@@ -3,14 +3,16 @@ import { File, Image, Link, PackageOpen, Type } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Entry, EntryKind } from "./entry.ts";
 
+type Named = Pick<Entry, "kind" | "body" | "title">;
+
 /** How one kind of item looks. A new kind only needs a new line in `kindViews`. */
 export interface KindView {
   icon: ReactNode;
   /** Null when nobody would look for this kind. */
   filterLabel: `timeline.${"text" | "link" | "image" | "file"}` | null;
-  titleOf: (entry: Entry, text: Translate) => string;
+  titleOf: (entry: Named, text: Translate) => string;
   /** A second line below the title. */
-  detailOf?: (entry: Entry) => string | null;
+  detailOf?: (entry: Named) => string | null;
 }
 
 /** Two lines are shown, so more would only slow the list down. */
@@ -51,5 +53,5 @@ export const kindViews: Record<EntryKind, KindView> = {
   },
 };
 
-export const titleOfEntry = (entry: Entry, text: Translate) =>
+export const titleOfEntry = (entry: Named, text: Translate) =>
   kindViews[entry.kind].titleOf(entry, text);

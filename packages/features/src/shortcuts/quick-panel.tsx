@@ -1,6 +1,6 @@
 import { Input } from "@sharely/ui";
 import { Search } from "lucide-react";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useId, useRef, useState } from "react";
 import { useLocale, useText } from "../locale.tsx";
 import { type Entry, nameOfSender } from "../timeline/entry.ts";
 import { formatTime } from "../timeline/format.ts";
@@ -9,9 +9,12 @@ import { titleOfEntry } from "../timeline/kinds.tsx";
 
 const SHOWN = 6;
 
+/** What the panel shows of an item. */
+export type PanelEntry = Pick<Entry, "id" | "kind" | "body" | "title" | "sender" | "at">;
+
 export interface QuickPanelProps {
   /** Items that can be pasted, newest first. */
-  entries: readonly Entry[];
+  entries: readonly PanelEntry[];
   now: number;
   onPick: (id: string) => void;
   onClose: () => void;
@@ -29,6 +32,14 @@ export function QuickPanel({ entries, now, onPick, onClose }: QuickPanelProps) {
   const [index, setIndex] = useState(1);
   const found = filterEntries(entries, { query, kind: null }).slice(0, SHOWN);
   const active = Math.min(index, found.length - 1);
+
+  /** A window that opens under a resting pointer also gets an event. That is no choice. */
+  const pointer = useRef<string | null>(null);
+  const handleMove = ({ screenX, screenY }: MouseEvent, position: number) => {
+    const place = `${screenX} ${screenY}`;
+    if (pointer.current !== null && pointer.current !== place) setIndex(position);
+    pointer.current = place;
+  };
 
   const handleKey = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
@@ -84,7 +95,7 @@ export function QuickPanel({ entries, now, onPick, onClose }: QuickPanelProps) {
             // Keeps the focus in the field, so the panel stays open until the click.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onPick(entry.id)}
-            onMouseMove={() => setIndex(position)}
+            onMouseMove={(event) => handleMove(event, position)}
             className="cursor-pointer rounded-key px-3 py-2 -outline-offset-1 aria-selected:bg-raised-hover aria-selected:outline-1 aria-selected:outline-focus"
           >
             <p className="truncate text-body">{titleOfEntry(entry, text)}</p>

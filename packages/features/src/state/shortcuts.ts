@@ -1,5 +1,11 @@
 import { createObservable, type Observable, type SharelyClient } from "@sharely/client";
-import type { ClipboardSnapshot, FrontApp, HotkeyPort, Unsubscribe } from "@sharely/platform";
+import type {
+  ClipboardContent,
+  ClipboardSnapshot,
+  FrontApp,
+  HotkeyPort,
+  Unsubscribe,
+} from "@sharely/platform";
 import { type HudMessage, staysLonger } from "../shortcuts/hud-message.ts";
 import {
   acceleratorOf,
@@ -9,7 +15,7 @@ import {
   type ShortcutAction,
   type Shortcuts,
 } from "../shortcuts/shortcut.ts";
-import { type Entry, isCopied } from "../timeline/entry.ts";
+import type { Entry } from "../timeline/entry.ts";
 import type { AppPorts, ShortcutPorts } from "./ports.ts";
 import type { PreferenceStore } from "./preferences.ts";
 import type { Sending } from "./sending.ts";
@@ -149,23 +155,35 @@ export class ShortcutRunner {
 
   /** Newest first. */
   get pasteable(): readonly Entry[] {
-    return this.#parts.entries.get().filter((entry) => isCopied(entry) && entry.isAvailable);
+    return this.#parts.entries.get().filter(({ isAvailable }) => isAvailable);
   }
 
   /** The newest item unless it names one. */
   async paste(id?: string): Promise<void> {
     this.isPanelOpen.set(false);
-    const { client, shortcuts } = this.#parts;
+    const { shortcuts } = this.#parts;
     const app = await shortcuts.apps.inFront();
     if (app?.isElevated) return this.#show({ kind: "elevated" });
     const { pasteable } = this;
     const entry = id === undefined ? pasteable[0] : pasteable.find((other) => other.id === id);
     if (!entry) return this.#show({ kind: "nothingToPaste" });
-    const text = entry.kind === "text" ? await client.readText(entry.id) : null;
-    if (text && !text.ok) return this.#show({ kind: "notPasted" });
-    const content = { kind: "text", text: text ? text.value : entry.body } as const;
-    const replaced = await shortcuts.selection.replace(content);
-    this.#show({ kind: replaced.ok ? "pasted" : "notPasted" });
+    const content = await this.#contentOf(entry);
+    const replaced = content && (await shortcuts.selection.replace(content));
+    this.#show({ kind: replaced?.ok ? "pasted" : "notPasted" });
+  }
+
+  /** Null when it cannot be read any more. */
+  async #contentOf({ id, kind, body }: Entry): Promise<ClipboardContent | null> {
+    const { client, ports } = this.#parts;
+    if (kind === "link") return { kind: "text", text: body };
+    if (kind === "text") {
+      const text = await client.readText(id);
+      return text.ok ? { kind: "text", text: text.value } : null;
+    }
+    const item = client.items.get().find(({ itemId }) => itemId === id);
+    const ref = item && "ref" in item.body ? item.body.ref : null;
+    const file = ref === null ? null : await ports.client.files.open(ref);
+    return file?.ok ? { kind: "files", files: [file.value] } : null;
   }
 
   closePanel = () => this.isPanelOpen.set(false);

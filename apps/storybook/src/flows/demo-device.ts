@@ -70,6 +70,9 @@ export function createDemoDevice({ kind, locale, clock, relay, pace }: DemoDevic
     ...createFakeSelection(),
     replace: async (content: Parameters<AppPorts["clipboard"]["write"]>[0]) => {
       if (content.kind === "text") inserted.set({ text: content.text });
+      if (content.kind === "files") {
+        inserted.set({ text: content.files.map(({ name }) => name).join("\n") });
+      }
       return ok(undefined);
     },
   };
@@ -112,6 +115,7 @@ export function createDemoDevice({ kind, locale, clock, relay, pace }: DemoDevic
     scanner: isComputer ? null : camera,
     shortcuts: isComputer ? { hotkeys, selection, apps } : null,
     shareIntake,
+    fileDrops: null,
     linkTitles:
       kind === "iphone"
         ? null

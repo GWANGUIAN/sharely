@@ -1,5 +1,8 @@
 import type { Entry, EntryKind } from "./entry.ts";
 
+/** What is looked at to find an item. */
+export type Searchable = Pick<Entry, "kind" | "body" | "title" | "sender">;
+
 export interface EntryFilter {
   query: string;
   kind: EntryKind | null;
@@ -9,9 +12,9 @@ export const NO_FILTER: EntryFilter = { query: "", kind: null };
 export const isFiltering = ({ query, kind }: EntryFilter) => query.trim() !== "" || kind !== null;
 
 // Rows keep their object while nothing changes, so each text is prepared once.
-const haystacks = new WeakMap<Entry, string>();
+const haystacks = new WeakMap<Searchable, string>();
 
-function haystackOf(entry: Entry): string {
+function haystackOf(entry: Searchable): string {
   const known = haystacks.get(entry);
   if (known !== undefined) return known;
   const { body, title, sender } = entry;
@@ -21,7 +24,10 @@ function haystackOf(entry: Entry): string {
   return haystack;
 }
 
-export function filterEntries(entries: readonly Entry[], filter: EntryFilter): readonly Entry[] {
+export function filterEntries<Row extends Searchable>(
+  entries: readonly Row[],
+  filter: EntryFilter,
+): readonly Row[] {
   if (!isFiltering(filter)) return entries;
   const words = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter(

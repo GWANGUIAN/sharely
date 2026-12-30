@@ -1,6 +1,11 @@
 import type { SendError, SharelyClient } from "@sharely/client";
 import { decideShare, err, ok, type Result, type ShareTrigger, type Targets } from "@sharely/core";
-import type { ClipboardSnapshot, FileSource, SharedIntake } from "@sharely/platform";
+import type {
+  ClipboardContent,
+  ClipboardSnapshot,
+  FileSource,
+  SharedIntake,
+} from "@sharely/platform";
 import type { ClipboardMemory } from "./clipboard-memory.ts";
 import { previewOf } from "./image-preview.ts";
 import { linkIn, maySeeTitle } from "./link.ts";
@@ -104,16 +109,22 @@ export class Sending {
   ): Promise<Result<void, ShareFailure>> {
     const { trigger = "manual", allowProtected = false } = options;
     const { clipboard, ports } = this.#parts;
-    // A picture has no text to compare. Only its mark counts, and it is never sent by itself.
-    const text = content.kind === "text" ? content.text : content.mime;
+    const text = comparable(content);
     const attempt = { text, trigger, isProtected, allowProtected };
     const decision = decideShare(attempt, clipboard.lastKnown);
     if (decision === "skip-empty") return err("empty");
     if (decision === "skip-protected") return err("protected");
     if (decision === "skip-repeat") return err("repeat");
-    return content.kind === "text"
-      ? this.#sendText(content.text, options)
-      : this.#sendFile(sourceOfImage(content, ports.client.clock.now()), options);
+    if (content.kind === "text") return this.#sendText(content.text, options);
+    if (content.kind === "image") {
+      return this.#sendFile(sourceOfImage(content, ports.client.clock.now()), options);
+    }
+    let failure: Result<void, SendError> | null = null;
+    for (const file of content.files) {
+      const sent = await this.#sendFile(file, options);
+      if (!sent.ok) failure ??= sent;
+    }
+    return failure ?? ok(undefined);
   }
 
   /** Tries a failed item again, with another file if the first one is gone. */
@@ -186,6 +197,18 @@ export class Sending {
     const { error } = result;
     const key = error === "not-possible" ? "item.notPossible" : failureText[error];
     this.#parts.notify({ tone: "danger", say: (text) => text(key) });
+  }
+}
+
+/** Only text is compared with what was there before: nothing else is ever sent by itself. */
+function comparable(content: ClipboardContent): string {
+  switch (content.kind) {
+    case "text":
+      return content.text;
+    case "image":
+      return content.mime;
+    case "files":
+      return content.files.map(({ name }) => name).join("\n");
   }
 }
 
