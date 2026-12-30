@@ -1,0 +1,59 @@
+import type { Result } from "@sharely/core";
+import type { ClipboardSnapshot } from "./clipboard.ts";
+
+export type Unsubscribe = () => void;
+
+export type HotkeyError =
+  /** Another app or the system uses it already. */
+  "taken" | "unsupported";
+
+/** `accelerator` names physical keys, such as `Ctrl+Shift+KeyC`. */
+export interface HotkeyPort {
+  register(accelerator: string, onPress: () => void): Promise<Result<Unsubscribe, HotkeyError>>;
+}
+
+export type SelectionError =
+  /** Nothing is selected. Never replaced by older clipboard content. */
+  "empty" | "denied" | "timeout";
+
+export interface SelectionPort {
+  /** Reads what is selected in the app in front, and leaves the system clipboard as it was. */
+  read(): Promise<Result<ClipboardSnapshot, SelectionError>>;
+}
+
+export type SharedIntake =
+  { kind: "text"; text: string } | { kind: "files"; files: readonly FileSource[] };
+
+/** Content that other apps hand over, from a share sheet for example. */
+export interface ShareIntakePort {
+  onShare(listener: (intake: SharedIntake) => void): Unsubscribe;
+}
+
+export type ScanError = "cancelled" | "denied" | "unsupported";
+
+export interface ScannerPort {
+  /** Text of the first QR code in view. */
+  scan(): Promise<Result<string, ScanError>>;
+}
+
+/** A file that can be read in parts, so that a large one never has to fit in memory. */
+export interface FileSource {
+  name: string;
+  mime: string;
+  size: number;
+  read(offset: number, length: number): Promise<Result<Uint8Array, FileError>>;
+}
+
+export type FileError = "missing" | "denied" | "full";
+
+export interface FileSink {
+  write(offset: number, bytes: Uint8Array): Promise<Result<void, FileError>>;
+  /** Makes the finished file visible to the person. */
+  finish(): Promise<Result<void, FileError>>;
+  discard(): Promise<void>;
+}
+
+export interface FilePort {
+  pick(): Promise<readonly FileSource[]>;
+  create(file: { name: string; mime: string; size: number }): Promise<Result<FileSink, FileError>>;
+}
