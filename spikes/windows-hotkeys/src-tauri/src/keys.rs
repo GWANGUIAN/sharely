@@ -156,6 +156,8 @@ const MODIFIERS: [u16; 6] = [
 /// modifiers stay as the app needs them until [`Chord::finish`].
 pub struct Chord {
     modifier: u16,
+    /// The other side of `modifier`, if the user holds it.
+    held_side: Option<u16>,
     lifted: Vec<u16>,
 }
 
@@ -167,10 +169,10 @@ impl Chord {
             [VK_LCONTROL, VK_RCONTROL]
         };
         // The side that the user does not hold: letting go of the other one changes nothing.
-        let modifier = if is_down(family[0]) {
-            family[1]
+        let (modifier, held_side) = if is_down(family[0]) {
+            (family[1], Some(family[0]))
         } else {
-            family[0]
+            (family[0], is_down(family[1]).then_some(family[1]))
         };
         let lifted: Vec<u16> = MODIFIERS
             .into_iter()
@@ -188,7 +190,11 @@ impl Chord {
         events.extend(lifted.iter().map(|&vk| event(vk, false)));
         events.extend([event(key, true), event(key, false)]);
         send(&events);
-        Self { modifier, lifted }
+        Self {
+            modifier,
+            held_side,
+            lifted,
+        }
     }
 
     /// Puts the lifted modifiers back, except those the user let go in the meantime.
@@ -203,6 +209,13 @@ impl Chord {
             events.extend(MASK.map(|down| event(VK_MASK, down)));
         }
         events.push(event(self.modifier, false));
+        // Windows matches shortcuts against its own note of the modifiers, and the release of one
+        // side clears it for both. Without this the next shortcut is missed while Ctrl stays down.
+        events.extend(
+            self.held_side
+                .filter(|vk| !held.released_by_user.contains(vk))
+                .map(|vk| event(vk, true)),
+        );
         send(&events);
     }
 }

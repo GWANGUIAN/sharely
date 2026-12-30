@@ -214,6 +214,10 @@ fn main() {
             print(&json!({ "event": "panel_shortcut", "error": registered.err().map(|e| e.to_string()) }));
             // What the plugin says about a shortcut that the engine already holds.
             let taken = shortcuts.register("ctrl+shift+c");
+            if taken.is_ok() {
+                // Free after all, because another shortcut is saved.
+                shortcuts.unregister("ctrl+shift+c")?;
+            }
             print(&json!({ "event": "plugin_conflict", "error": taken.err().map(|e| e.to_string()) }));
 
             if control {

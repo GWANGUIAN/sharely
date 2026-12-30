@@ -4,6 +4,8 @@
 //! run fails. Any key press or click of the user stops the run. Only synthetic text is used and
 //! reports hold counts and times, never clipboard content.
 
+mod titlebar;
+
 use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 use std::os::windows::process::CommandExt;
@@ -48,6 +50,7 @@ fn main() {
         "paste" => paste_only(app, count, mode),
         "ime" => ime(app, count),
         "hold" => hold(app, count),
+        "rush" => rush(app, count),
         "yield" => yielding(app, count, mode),
         "bind" => bind(app),
         "probe" => Ok(probe()),
@@ -59,6 +62,9 @@ fn main() {
         "panel" => panel(app, count),
         "image" => image(count),
         "interrupt" => interrupt(),
+        "listen" => listen(count as u64, mode),
+        "history" => history(app, count),
+        "titlebar" => titlebar::run(app),
         _ => Err(format!("unknown suite {suite}")),
     };
     release_keys();
@@ -489,7 +495,7 @@ fn open_subject(name: &str) -> Outcome<Subject> {
     let window = match name {
         "discord" | "kakaotalk" => {
             own = false;
-            wait_for(30_000, "the prepared window in front", || {
+            wait_for(90_000, "the prepared window in front", || {
                 (exe_of(pid_of(front())) == exe).then(front)
             })?
         }
@@ -1077,7 +1083,10 @@ fn open_folders() -> Outcome<Folders> {
 fn drop_formats(count: usize) -> Outcome<Value> {
     let folders = open_folders()?;
     let mut results = serde_json::Map::new();
-    let list = Format { id: CF_HDROP, bytes: encode_files(&folders.files) };
+    let list = Format {
+        id: CF_HDROP,
+        bytes: encode_files(&folders.files),
+    };
     for wait in [30, 80, 120, 180, 250, 400] {
         let mut ok = 0;
         for i in 0..count {
@@ -1204,11 +1213,12 @@ fn ime(app: &str, count: usize) -> Outcome<Value> {
     let mut hangul = set_hangul(subject.window, true);
     // The mode is trusted only when real key presses give Hangul.
     subject.keys(&[&[b'R' as u16], &[b'K' as u16], &[VK_RIGHT]])?;
-    let mut typed = subject.read()?;
+    let read = || wait_for(4000, "typed text", || subject.read().ok());
+    let mut typed = read()?;
     if typed != "가" {
         subject.clear()?;
         subject.keys(&[&[VK_HANGUL], &[b'R' as u16], &[b'K' as u16], &[VK_RIGHT]])?;
-        typed = subject.read()?;
+        typed = read()?;
         hangul = typed == "가";
     }
     let (mut copy, mut paste, mut composing) =
@@ -1255,21 +1265,77 @@ fn hold(app: &str, count: usize) -> Outcome<Value> {
         }
         press(&[], VK_C, 20)?;
         let copied = spike.expect("copy", 5000);
+        let down: Vec<u16> = [
+            VK_LCONTROL,
+            VK_RCONTROL,
+            VK_CONTROL,
+            VK_LSHIFT,
+            VK_RSHIFT,
+            VK_SHIFT,
+        ]
+        .into_iter()
+        .filter(|&vk| is_down(vk))
+        .collect();
         press(&[], VK_V, 20)?;
-        let pasted = spike.expect("paste", 5000);
+        let pasted = spike.expect("paste", 1500);
         for &vk in CTRL_SHIFT.iter().rev() {
             send(&[event(vk, false)]);
         }
         let mut problems = vec![];
         if copied.is_err() || pasted.is_err() {
-            problems.push("second shortcut not seen".into());
+            problems.push(format!("second shortcut not seen, down {down:x?}"));
         }
         if !subject.holds(&token)? {
+            // Only text of this test is in the field.
+            let text = subject
+                .read()
+                .unwrap_or_else(|error| format!("unreadable: {error}"));
+            let of = |event: &Outcome<Value>| {
+                event
+                    .as_ref()
+                    .map(|event| event["result"].clone())
+                    .unwrap_or_default()
+            };
+            eprintln!(
+                "{token}: {text:?}, copy {}, paste {}",
+                of(&copied),
+                of(&pasted)
+            );
             problems.push("field changed in another way".into());
         }
         tally.add(problems);
     }
     Ok(json!({ "suite": "hold", "app": app, "copy_then_paste": tally.json() }))
+}
+
+/// Copies right after another clipboard change.
+fn rush(app: &str, count: usize) -> Outcome<Value> {
+    let subject = open_subject(app)?;
+    let mut spike = Spike::start(config("register", &[]))?;
+    activate(subject.window)?;
+    let token = String::from("rush");
+    subject.fill(&token)?;
+    subject.select_all()?;
+    sleep(Duration::from_millis(400));
+    let mut tally = Tally::default();
+    for i in 0..count {
+        set_clipboard(&[Format {
+            id: CF_UNICODETEXT,
+            bytes: encode_text(&format!("other{i}")),
+        }])?;
+        sleep(Duration::from_millis([20, 40, 60, 100][i % 4]));
+        spike.drain();
+        press(CTRL_SHIFT, VK_C, 20)?;
+        let report = spike.expect("copy", 5000)?;
+        let mut problems = vec![];
+        if report["result"] != "copied" {
+            problems.push(format!("result {}", report["result"]));
+        }
+        tally.time("total", &report["total_ms"]);
+        tally.add(problems);
+        sleep(Duration::from_millis(350));
+    }
+    Ok(json!({ "suite": "rush", "app": app, "copy": tally.json() }))
 }
 
 /// The app in front keeps its own Ctrl+Shift+V.
@@ -1598,6 +1664,10 @@ fn originals(count: usize) -> Outcome<Value> {
         let mut skipped = vec![];
         let mut formats = vec![];
         for i in 0..count {
+            // Filling uses the clipboard, so the field comes before the original.
+            activate(other.window)?;
+            other.fill("other")?;
+            other.select_all()?;
             activate(source.window)?;
             source.fill(&format!("rich{i}"))?;
             source.read()?;
@@ -1609,8 +1679,7 @@ fn originals(count: usize) -> Outcome<Value> {
                 .collect();
             skipped.clone_from(&original.skipped);
             activate(other.window)?;
-            other.fill("other")?;
-            other.select_all()?;
+            sleep(Duration::from_millis(120));
             let mut problems = vec![];
             spike.drain();
             press(CTRL_SHIFT, VK_C, 30)?;
@@ -1624,6 +1693,98 @@ fn originals(count: usize) -> Outcome<Value> {
         results.push(json!({ "source": name, "formats": formats, "not_restorable": skipped, "result": tally.json() }));
     }
     Ok(json!({ "suite": "originals", "results": results }))
+}
+
+/// Sends nothing. The user presses the real keys, for example with an elevated app in front.
+fn listen(seconds: u64, mode: &str) -> Outcome<Value> {
+    let mut spike = Spike::start(config(mode, &[]))?;
+    spike.set_slot("from the engine")?;
+    let (mut seen, mut fronts) = (vec![], vec![]);
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(seconds) {
+        let target = spike::process::Target::foreground();
+        let now = json!([target.exe, target.elevated]);
+        if fronts.last() != Some(&now) {
+            fronts.push(now);
+        }
+        for event in spike.drain() {
+            if event["event"] == "copy" || event["event"] == "paste" {
+                seen.push(json!([
+                    event["event"],
+                    event["result"],
+                    event["target"]["exe"],
+                    event["target"]["elevated"]
+                ]));
+            }
+        }
+        sleep(Duration::from_millis(50));
+    }
+    Ok(json!({ "suite": "listen", "mode": mode, "shortcuts": seen, "in_front": fronts }))
+}
+
+/// Which contents end up in the Windows clipboard history (Win+V).
+fn history(app: &str, count: usize) -> Outcome<Value> {
+    let subject = open_subject(app)?;
+    let mut spike = Spike::start(config("register", &[]))?;
+    let stamp = std::process::id();
+    let (mut texts, mut problems) = (vec![], 0);
+    for i in 0..count {
+        let [original, copied, pasted] =
+            ["original", "copied", "pasted"].map(|kind| format!("{kind}-{stamp}-{i}"));
+        activate(subject.window)?;
+        subject.clear()?;
+        // `fill` checks with a normal copy, which would put the text into the history itself.
+        set_clipboard(&[Format {
+            id: CF_UNICODETEXT,
+            bytes: encode_text(&copied),
+        }])?;
+        sleep(Duration::from_millis(250));
+        subject.keys(&[&[VK_CONTROL, VK_V]])?;
+        sleep(Duration::from_millis(250));
+        subject.select_all()?;
+        // Like a copy of the user: without the markers.
+        let clipboard =
+            Open::retry(no_owner(), Duration::from_secs(2), sleep).ok_or("clipboard is busy")?;
+        clipboard.empty();
+        clipboard.write(CF_UNICODETEXT, &encode_text(&original));
+        drop(clipboard);
+        sleep(Duration::from_millis(500));
+        spike.drain();
+        press(CTRL_SHIFT, VK_C, 30)?;
+        let copy = spike.expect("copy", 5000)?;
+        sleep(Duration::from_millis(200));
+        spike.set_slot(&pasted)?;
+        press(CTRL_SHIFT, VK_V, 30)?;
+        let paste = spike.expect("paste", 5000)?;
+        problems += usize::from(copy["result"] != "copied" || paste["result"] != "pasted");
+        sleep(Duration::from_millis(300));
+        texts.push([original, copied, pasted]);
+    }
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/src/bin/measure/history.ps1");
+    let wanted: Vec<String> = texts
+        .iter()
+        .flatten()
+        .map(|text| format!("'{text}'"))
+        .collect();
+    let output = Command::new("powershell.exe")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"])
+        .arg(format!("& '{script}' -Texts {}", wanted.join(",")))
+        .output()
+        .map_err(|error| error.to_string())?;
+    let found: Value = serde_json::from_slice(&output.stdout)
+        .map_err(|_| format!("history: {}", String::from_utf8_lossy(&output.stderr)))?;
+    let kept = |kind: usize| {
+        texts
+            .iter()
+            .filter(|text| found[&text[kind]] == json!(true))
+            .count()
+    };
+    Ok(json!({
+        "suite": "history", "app": app, "rounds": count, "status": found["status"],
+        "failed_shortcuts": problems, "kept_in_history": {
+            "original_control": kept(0), "copied_with_sharely": kept(1), "pasted_with_sharely": kept(2)
+        }
+    }))
 }
 
 fn big() -> Outcome<Value> {
@@ -1654,21 +1815,32 @@ fn big() -> Outcome<Value> {
         ),
     ];
     for (name, format) in cases {
-        activate(subject.window)?;
-        subject.fill("small")?;
-        let original = set_clipboard(&[format])?;
-        subject.select_all()?;
-        spike.drain();
-        press(CTRL_SHIFT, VK_C, 30)?;
-        let copy = spike.expect("copy", 20_000)?;
-        let after_copy = snapshot()?.same_content(&original);
-        press(CTRL_SHIFT, VK_V, 30)?;
-        let paste = spike.expect("paste", 20_000)?;
-        let after_paste = snapshot()?.same_content(&original);
-        results.push(json!({
-            "original": name, "copy": copy["result"], "copy_ms": copy["total_ms"], "backup_ms": copy["backup_ms"],
-            "paste": paste["result"], "paste_ms": paste["total_ms"], "restored": after_copy && after_paste
-        }));
+        for wait in [30, 1500] {
+            let (mut copied, mut pasted, mut restored) = (0, 0, 0);
+            let (mut copy_ms, mut paste_ms) = (vec![], vec![]);
+            for _ in 0..3 {
+                activate(subject.window)?;
+                subject.fill("small")?;
+                let original = set_clipboard(std::slice::from_ref(&format))?;
+                subject.select_all()?;
+                sleep(Duration::from_millis(wait));
+                spike.drain();
+                press(CTRL_SHIFT, VK_C, 30)?;
+                let copy = spike.expect("copy", 20_000)?;
+                let after_copy = snapshot()?.same_content(&original);
+                press(CTRL_SHIFT, VK_V, 30)?;
+                let paste = spike.expect("paste", 20_000)?;
+                copied += usize::from(copy["result"] == "copied");
+                pasted += usize::from(paste["result"] == "pasted");
+                restored += usize::from(after_copy && snapshot()?.same_content(&original));
+                copy_ms.push(copy["total_ms"].clone());
+                paste_ms.push(paste["total_ms"].clone());
+            }
+            results.push(json!({
+                "original": name, "changed_ms_ago": wait, "of": 3, "copied": copied,
+                "pasted": pasted, "restored": restored, "copy_ms": copy_ms, "paste_ms": paste_ms
+            }));
+        }
     }
     Ok(json!({ "suite": "big", "results": results }))
 }
