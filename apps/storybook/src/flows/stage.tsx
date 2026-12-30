@@ -3,6 +3,7 @@ import { Button, Checkbox } from "@sharely/ui";
 import { Copy, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { demoText } from "./demo-text.ts";
+import { DesktopScene } from "./desktop-scene.tsx";
 import type { Scene } from "./scenes.ts";
 import { useWorld } from "./use-world.ts";
 import { createWorld, DEMO_KEY, type DeviceKind, deviceNames } from "./world.ts";
@@ -10,12 +11,14 @@ import { createWorld, DEMO_KEY, type DeviceKind, deviceNames } from "./world.ts"
 export interface StageProps {
   devices: readonly DeviceKind[];
   scene?: Scene;
+  /** Adds a pretend desktop where the shortcuts work. */
+  desktop?: boolean;
   locale: Locale;
   theme: string;
 }
 
 /** Two devices side by side. Each is a frame of its own, so its screen width is the real one. */
-export function Stage({ devices, scene = "first", locale, theme }: StageProps) {
+export function Stage({ devices, scene = "first", desktop = false, locale, theme }: StageProps) {
   const demo = demoText(locale);
   const [store] = useState(() => {
     const created = createWorld({ locale, scene });
@@ -84,6 +87,7 @@ export function Stage({ devices, scene = "first", locale, theme }: StageProps) {
         </Button>
       </section>
       <div className="flex flex-wrap items-start justify-center gap-5">
+        {desktop && <DesktopScene key={round} {...{ store, locale }} />}
         {devices.map((kind) => (
           <iframe
             key={`${kind}-${round}`}

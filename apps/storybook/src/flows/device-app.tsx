@@ -27,13 +27,15 @@ export interface DeviceAppProps {
 }
 
 /** One whole device. */
-export function DeviceApp({ kind, locale, firstDevice, scene }: DeviceAppProps) {
+export function DeviceApp({ kind, locale: startLocale, firstDevice, scene }: DeviceAppProps) {
+  const [chosen, setChosen] = useState<Locale | null>(null);
+  const locale = chosen ?? startLocale;
   const store = useWorldStore({ locale, scene, firstDevice });
   return (
     <LocaleProvider locale={locale}>
       <DotBackground className="flex min-h-dvh flex-col">
         {!isPhone(kind) && <WindowBar />}
-        <Screens {...{ kind, locale, store }} />
+        <Screens {...{ kind, locale, store }} onLocaleChange={setChosen} />
       </DotBackground>
     </LocaleProvider>
   );
@@ -58,7 +60,12 @@ interface ScreenProps {
   store: WorldStore;
 }
 
-function Screens({ kind, store, locale }: ScreenProps & { locale: Locale }) {
+function Screens({
+  kind,
+  store,
+  locale,
+  onLocaleChange,
+}: ScreenProps & { locale: Locale; onLocaleChange: (locale: Locale) => void }) {
   const world = useWorld(store);
   const demo = demoText(locale);
   const [installed, setInstalled] = useState(kind !== "iphone");
@@ -92,7 +99,7 @@ function Screens({ kind, store, locale }: ScreenProps & { locale: Locale }) {
       />
     );
   }
-  if (isMember) return <Home {...{ kind, store, demo, openedId }} />;
+  if (isMember) return <Home {...{ kind, store, demo, openedId, onLocaleChange }} />;
   if (world.joining === kind) {
     return <PicturesToMatch set={picturesOf(world)} onCancel={store.stopJoining} />;
   }

@@ -202,3 +202,102 @@ export const FromNotification = meta.story({
     ).toBeVisible();
   },
 });
+
+export const ChangesShortcuts = meta.story({
+  args: { kind: "windows", scene: "few" },
+  play: async ({ globals, step, userEvent }) => {
+    const locale = localeOf(globals);
+    const copyKeys = () => window.sharelyWorld?.get().shortcuts.copy.modifiers;
+    await userEvent.click(
+      screen.getByRole("button", { name: translate(locale, "settings.title") }),
+    );
+    await step("keeps the old shortcut when another app has the new one", async () => {
+      await userEvent.click(await screen.findByRole("radio", { name: "Ctrl+Alt" }));
+      await expect(
+        screen.getByText(translate(locale, "shortcut.taken", { keys: "Ctrl+Alt+C" })),
+      ).toBeVisible();
+      await expect(copyKeys()).toEqual(["Ctrl", "Shift"]);
+    });
+    await step("changes both with one choice", async () => {
+      await userEvent.click(screen.getByRole("radio", { name: "Alt" }));
+      await expect(copyKeys()).toEqual(["Alt"]);
+    });
+    await step("records pressed keys and refuses basic ones", async () => {
+      await userEvent.click(
+        screen.getByRole("radio", { name: translate(locale, "shortcut.custom") }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: new RegExp(`^${translate(locale, "shortcut.copy")}`),
+        }),
+      );
+      await userEvent.keyboard("{Control>}c{/Control}");
+      await expect(
+        screen.getByText(translate(locale, "shortcut.reserved", { keys: "Ctrl+C" })),
+      ).toBeVisible();
+      await userEvent.keyboard("{Control>}{Shift>}9{/Shift}{/Control}");
+      await expect(window.sharelyWorld?.get().shortcuts.copy.key).toBe("9");
+    });
+  },
+});
+
+export const RemovesDevice = meta.story({
+  args: { kind: "windows", scene: "few" },
+  play: async ({ globals, userEvent }) => {
+    const locale = localeOf(globals);
+    await userEvent.click(
+      screen.getByRole("button", { name: translate(locale, "devices.open", { count: 3 }) }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: translate(locale, "devices.remove", { device: "MacBook Air" }),
+      }),
+    );
+    await expect(screen.getByText(translate(locale, "devices.removeBody"))).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: translate(locale, "devices.removeAction") }),
+    );
+    await expect(window.sharelyWorld?.get().members).toHaveLength(2);
+  },
+});
+
+export const CreatesRecoveryCode = meta.story({
+  args: { kind: "galaxy", scene: "few" },
+  play: async ({ globals, step, userEvent }) => {
+    const locale = localeOf(globals);
+    await userEvent.click(
+      screen.getByRole("button", { name: translate(locale, "settings.title") }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: translate(locale, "recovery.create") }),
+    );
+    await expect(screen.getByText(translate(locale, "recovery.keep"))).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: translate(locale, "recovery.done") }));
+    await step("switches the language", async () => {
+      const other = locale === "ko" ? "en" : "ko";
+      await userEvent.click(
+        screen.getByRole("combobox", { name: translate(locale, "settings.language") }),
+      );
+      await userEvent.click(
+        await screen.findByRole("option", { name: other === "en" ? "English" : "한국어" }),
+      );
+      await expect(await screen.findByText(translate(other, "recovery.title"))).toBeVisible();
+    });
+  },
+});
+
+export const PracticesShortcut = meta.story({
+  args: { kind: "windows", scene: "few" },
+  play: async ({ globals, userEvent }) => {
+    const locale = localeOf(globals);
+    window.sharelyWorld?.update({ practiced: [] });
+    const title = await screen.findByText(translate(locale, "practice.title"));
+    await userEvent.keyboard("{Control>}c{/Control}");
+    await expect(title).toBeVisible();
+    await userEvent.keyboard("{Control>}{Shift>}c{/Shift}{/Control}");
+    await expect(title).not.toBeInTheDocument();
+    await expect(window.sharelyWorld?.get().items[0]?.body).toBe(
+      translate(locale, "practice.sentence"),
+    );
+  },
+});

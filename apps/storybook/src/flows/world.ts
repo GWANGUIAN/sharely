@@ -1,4 +1,15 @@
-import type { Delivery, EntryKind, PictureSet, StartEntry, StartFailure } from "@sharely/features";
+import {
+  DEFAULT_SHORTCUTS,
+  type Delivery,
+  type EntryKind,
+  type PictureSet,
+  type Preferences,
+  type Shortcut,
+  type Shortcuts,
+  type StartFailure,
+  shortcutName,
+  type ValidEntry,
+} from "@sharely/features";
 import type { Locale } from "@sharely/i18n";
 import { demoClipboard, type Scene, sceneItems } from "./scenes.ts";
 import { createItemActions } from "./world-items.ts";
@@ -48,11 +59,23 @@ export interface World {
   notices: readonly string[];
   offline: boolean;
   cameraDenied: boolean;
+  shortcuts: Shortcuts;
+  /** Computers that tried the shortcut or put it off. */
+  practiced: readonly DeviceKind[];
+  /** Apps that keep their own shortcuts. */
+  exceptions: readonly string[];
+  /** Apps whose overlap was already pointed out. */
+  overlapsShown: readonly string[];
+  preferences: Preferences;
+  hasRecoveryCode: boolean;
 }
 
 export type Patch = Partial<World>;
 
 export const DEMO_KEY = "SHRL-7K4M-Q2XP-9RTD-H6WB";
+export const DEMO_RECOVERY = "SRCV-M4QX-7TBN-2HKD-W9RE-5CJP-V3YA-8GZF";
+/** Pretends that another program registered this first. */
+const TAKEN = "Ctrl+Alt+C";
 export const OFFER_SECONDS = 120;
 const UNDO_SECONDS = 10;
 const MAX_FAILURES = 5;
@@ -112,6 +135,12 @@ function startWorld({ locale, scene = "first", firstDevice }: WorldOptions): Wor
     notices: [],
     offline: false,
     cameraDenied: false,
+    shortcuts: DEFAULT_SHORTCUTS,
+    practiced: scene === "first" ? [] : ["windows", "mac"],
+    exceptions: [],
+    overlapsShown: [],
+    preferences: { autoCopy: false, autoShare: false, preview: false },
+    hasRecoveryCode: false,
   };
 }
 
@@ -144,9 +173,14 @@ export function createWorld(options: WorldOptions) {
     reset: () => update(startWorld(options)),
     renew,
 
-    enter(kind: DeviceKind, entry: Extract<StartEntry, { kind: "code" | "key" }>) {
+    enter(kind: DeviceKind, entry: ValidEntry) {
       const fail = (failure: StartFailure) => failure;
       if (world.offline) return fail("offline");
+      if (entry.kind === "recovery") {
+        if (!world.hasRecoveryCode || entry.code !== DEMO_RECOVERY) return fail("recoveryRejected");
+        update({ members: [...world.members, member(kind)], ended: null });
+        return null;
+      }
       if (entry.kind === "key") {
         if (entry.key !== DEMO_KEY) return fail("keyRejected");
         if (world.members.length > 0) return fail("keyUsed");
@@ -191,6 +225,23 @@ export function createWorld(options: WorldOptions) {
       update({
         members: world.members.map((other) => (other.kind === kind ? { ...other, name } : other)),
       }),
+    /** Takes all of them or none, like registering them with the system. */
+    setShortcuts(next: Shortcuts): { taken: Shortcut } | null {
+      const taken = Object.values(next).find((shortcut) => shortcutName(shortcut) === TAKEN);
+      if (taken) return { taken };
+      update({ shortcuts: next });
+      return null;
+    },
+    disconnect: (kind: DeviceKind) =>
+      update({
+        members: world.members.filter((other) => other.kind !== kind),
+        newest: null,
+        ...(world.members.length === 1 ? { items: [], hasRecoveryCode: false } : {}),
+      }),
+    createRecoveryCode() {
+      update({ hasRecoveryCode: true });
+      return DEMO_RECOVERY;
+    },
     ...createItemActions(() => world, update),
   };
 }

@@ -34,6 +34,18 @@ async function noSidewaysScroll(page, name) {
   if (extra > 0) throw new Error(`${name} is ${extra}px too wide`);
 }
 
+/** Reaches a control the way a keyboard user does. Counts only presses, never sets the focus. */
+async function tabTo(page, target, limit = 60) {
+  for (let presses = 0; presses <= limit; presses++) {
+    const focused = await target.evaluate(
+      (element) => document.hasFocus() && element === document.activeElement,
+    );
+    if (focused) return presses;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab never reached ${target}`);
+}
+
 const flows = {
   async qr() {
     const page = await open("flows-1-connect--pc-and-phone");
@@ -70,24 +82,24 @@ const flows = {
     const page = await open("flows-1-connect--pc-and-pc");
     const first = page.frameLocator('iframe[title="DESKTOP-7Q2"]');
     const second = page.frameLocator('iframe[title="MacBook Air"]');
-    await first.getByLabel("연결 코드 또는 등록키").focus();
+    await tabTo(page, first.getByLabel("연결 코드 또는 등록키"));
     await page.keyboard.type(KEY);
     await page.keyboard.press("Enter");
     await first.getByText("482 913").waitFor();
-    await second.getByLabel("연결 코드 또는 등록키").focus();
+    await tabTo(page, second.getByLabel("연결 코드 또는 등록키"));
     await page.keyboard.type("482913");
     await page.keyboard.press("Enter");
     await second.getByText("다른 기기에서 이 그림을 고르세요").waitFor();
     await shot(page, "code-1-pictures");
     const match = first.getByRole("button", { name: /고래.*선인장.*자전거/ });
-    await first.locator("body").press("Tab");
-    for (let presses = 0; presses < 10; presses++) {
-      if (await match.evaluate((element) => element === document.activeElement)) break;
-      await page.keyboard.press("Tab");
-    }
+    await match.waitFor();
+    await tabTo(page, match);
     await page.keyboard.press("Enter");
     await second.getByText("연결됐어요").waitFor();
     await shot(page, "code-2-connected");
+    await tabTo(page, second.getByRole("button", { name: "나중에 하기" }));
+    await page.keyboard.press("Control+Shift+KeyC");
+    await second.getByRole("button", { name: "복사: 단축키로 보낸 첫 문장이에요" }).waitFor();
   },
   async timeline() {
     const page = await open("flows-2-timeline--few");
@@ -120,6 +132,104 @@ const flows = {
     await pc.getByRole("button", { name: "받기" }).click();
     await pc.getByText(/받는 중/).waitFor();
     await shot(page, "files-moving");
+  },
+  async shortcuts() {
+    const page = await open("flows-3-shortcuts--desktop-and-settings");
+    const pc = page.frameLocator('iframe[title="DESKTOP-7Q2"]');
+    const press = (name) => page.getByRole("button", { name, exact: true }).click();
+    await page.getByText("Chrome", { exact: true }).click();
+    await press("복사 단축키 누르기");
+    await page.getByText("Chrome에도 같은 단축키가 있어요").waitFor();
+    await shot(page, "shortcuts-1-overlap");
+    await page.getByText("1Password", { exact: true }).click();
+    await press("복사 단축키 누르기");
+    await page.getByText("비밀번호로 표시된 내용이라").waitFor();
+    await shot(page, "shortcuts-2-password");
+    await page.getByText("Notepad", { exact: true }).click();
+    await press("지난 항목 단축키 누르기");
+    await page.getByRole("option").first().waitFor();
+    await shot(page, "shortcuts-3-panel");
+    await page.keyboard.press("Enter");
+    await pc.getByRole("button", { name: "설정" }).click();
+    await pc.getByText("Ctrl+Alt", { exact: true }).click();
+    await pc.getByText(/다른 앱이 Ctrl\+Alt\+C/).waitFor();
+    await shot(page, "shortcuts-4-taken");
+  },
+  /** One PC, from sending to disconnecting a device, with the keyboard only. */
+  async keyboard() {
+    const page = await open("flows-device--device", { args: "kind:windows;scene:few" });
+    const button = (name) => page.getByRole("button", { name });
+    const box = page.getByLabel("보낼 내용");
+    await box.waitFor();
+    await tabTo(page, box);
+    await page.keyboard.type("키보드로 보낸 글");
+    await page.keyboard.press("Enter");
+    const row = button("복사: 키보드로 보낸 글").first();
+    await row.waitFor();
+    await page.keyboard.press("Home");
+    await tabTo(page, row);
+    await page.keyboard.press("Enter");
+    await button("복사됨: 키보드로 보낸 글").first().waitFor();
+    await tabTo(page, button("설정"));
+    await page.keyboard.press("Enter");
+    const pair = page.getByRole("radio", { name: "Ctrl+Shift" });
+    await pair.waitFor();
+    await tabTo(page, pair);
+    await page.keyboard.press("ArrowDown");
+    await page.getByText("바꿨어요.").waitFor();
+    const recorder = button(/^지난 항목 고르기/);
+    await tabTo(page, recorder);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Control+Shift+Digit9");
+    await button(/^지난 항목 고르기.*9/).waitFor();
+    await shot(page, "keyboard-1-shortcut");
+    await page.keyboard.press("Escape");
+    await pair.waitFor({ state: "detached" });
+    await tabTo(page, button("내 기기 3대 보기"));
+    await page.keyboard.press("Enter");
+    const remove = button("MacBook Air 연결 끊기");
+    await remove.waitFor();
+    await tabTo(page, remove);
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("button", { name: "연결 끊기", exact: true }));
+    await shot(page, "keyboard-2-remove");
+    await page.keyboard.press("Enter");
+    await page.getByText("MacBook Air의 연결을 끊었어요").first().waitFor();
+  },
+  /** The panels behind the header, at every width and in both languages. */
+  async panels() {
+    const names = {
+      ko: { settings: "설정", devices: "내 기기 3대 보기", recovery: "복구 코드 만들기" },
+      en: { settings: "Settings", devices: "See my 3 devices", recovery: "Create a recovery code" },
+    };
+    await Promise.all(
+      WIDTHS.flatMap((width) =>
+        ["ko", "en"].map(async (locale) => {
+          const kind = width < 640 ? "galaxy" : "windows";
+          for (const panel of ["settings", "devices"]) {
+            const page = await open("flows-device--device", {
+              width,
+              locale,
+              args: `kind:${kind};scene:few`,
+            });
+            await page.getByRole("button", { name: names[locale][panel] }).click();
+            const dialog = page.getByRole("dialog");
+            await dialog.waitFor();
+            await dialog.evaluate((element) =>
+              Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+            );
+            const name = `${panel}-${width}-${locale}`;
+            await noSidewaysScroll(page, name);
+            await shot(page, name);
+            if (panel === "settings") {
+              await page.getByRole("button", { name: names[locale].recovery }).click();
+              await shot(page, `recovery-${width}-${locale}`);
+            }
+            await page.close();
+          }
+        }),
+      ),
+    );
   },
   /** Time to the first screen, and the longest frame while 1,000 items scroll by. */
   async thousand() {

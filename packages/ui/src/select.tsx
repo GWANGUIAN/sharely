@@ -52,6 +52,7 @@ export function Select({
         </Primitive.Trigger>
         <Primitive.Portal>
           <Primitive.Content
+            aria-label={label}
             position="popper"
             sideOffset={6}
             className={cx(

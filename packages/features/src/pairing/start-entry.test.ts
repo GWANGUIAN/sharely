@@ -27,3 +27,9 @@ test("says what is wrong", () => {
     characters: "0, O",
   });
 });
+
+test("tells a recovery code from a registration key", () => {
+  const code = "SRCV-ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2-3456";
+  expect(readStartEntry(code.toLowerCase())).toEqual({ kind: "recovery", code });
+  expect(readStartEntry("SRCV-ABCD-EFGH-JKMN-PQRS")).toEqual({ kind: "key-length", missing: 12 });
+});

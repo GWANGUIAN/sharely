@@ -5,13 +5,16 @@ import { type FormEvent, useState } from "react";
 import { useText } from "../locale.tsx";
 import { readStartEntry, type StartEntry } from "./start-entry.ts";
 
-export type StartFailure = "keyRejected" | "keyUsed" | "codeWrong" | "codeReplaced" | "offline";
+export type StartFailure =
+  "keyRejected" | "keyUsed" | "codeWrong" | "recoveryRejected" | "codeReplaced" | "offline";
+
+export type ValidEntry = Extract<StartEntry, { kind: "code" | "key" | "recovery" }>;
 
 export interface StartScreenProps {
   /** Shows scanning first. Leave out on devices without a scanner. */
   onScan?: () => void;
   /** Gets a complete code or key and returns why it did not work. */
-  onEnter: (entry: Extract<StartEntry, { kind: "code" | "key" }>) => StartFailure | null;
+  onEnter: (entry: ValidEntry) => StartFailure | null;
   /** Why an earlier connection ended. */
   notice?: "cancelled" | "mismatch" | undefined;
   /** Starts in the field, for people who chose the code over the camera. */
@@ -44,7 +47,7 @@ export function StartScreen({ onScan, onEnter, notice, focusEntry = false }: Sta
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const entry = readStartEntry(value);
-    if (entry.kind !== "code" && entry.kind !== "key") {
+    if (entry.kind !== "code" && entry.kind !== "key" && entry.kind !== "recovery") {
       setError(explain(text, entry));
       return;
     }

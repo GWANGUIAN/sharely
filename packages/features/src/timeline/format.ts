@@ -39,5 +39,5 @@ export function formatTime(
 export const formatDay = (at: number, locale: Locale) =>
   new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", weekday: "short" }).format(at);
 
-export const formatNames = (names: readonly string[], locale: Locale) =>
-  new Intl.ListFormat(locale, { type: "unit", style: "short" }).format(names);
+/** Commas only. In Korean, `Intl.ListFormat` leaves the commas out or adds "및". */
+export const formatNames = (names: readonly string[]) => names.join(", ");

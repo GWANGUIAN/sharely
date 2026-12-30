@@ -9,7 +9,7 @@ import {
 } from "@sharely/ui";
 import { ChevronDown, ClipboardPaste, Paperclip, Pencil, Send } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
-import { useLocale, useText } from "../locale.tsx";
+import { useText } from "../locale.tsx";
 import { formatNames } from "./format.ts";
 
 export interface Recipient {
@@ -141,7 +141,6 @@ interface RecipientPickerProps {
 
 function RecipientPicker({ recipients, picked, onPick }: RecipientPickerProps) {
   const text = useText();
-  const locale = useLocale();
   const names = recipients.filter(({ id }) => picked.includes(id)).map(({ name }) => name);
   return (
     <Popover>
@@ -150,7 +149,7 @@ function RecipientPicker({ recipients, picked, onPick }: RecipientPickerProps) {
           <span className="flex items-center gap-1">
             {names.length === 0
               ? text("compose.toAll")
-              : text("compose.toSome", { devices: formatNames(names, locale) })}
+              : text("compose.toSome", { devices: formatNames(names) })}
             <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
           </span>
         </Button>

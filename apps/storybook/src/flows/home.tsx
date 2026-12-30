@@ -1,19 +1,25 @@
 import {
   AddDevice,
   Composer,
+  DeviceList,
   type EntryRowActions,
   JoinedCard,
   JoinedNotice,
   PicturePicker,
+  SettingsPanel,
+  ShortcutPractice,
+  ShortcutSettings,
   Timeline,
   useText,
 } from "@sharely/features";
-import { Badge, Button, Dialog, DialogContent, IconButton, Logo, useToast } from "@sharely/ui";
-import { Plus, Upload, WifiOff } from "lucide-react";
+import type { Locale } from "@sharely/i18n";
+import { Button, IconButton, Logo, Sheet, SheetContent, useToast } from "@sharely/ui";
+import { MonitorSmartphone, Settings, Upload, WifiOff } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { DemoButton } from "./demo-button.tsx";
 import type { demoText } from "./demo-text.ts";
 import { isPhone, pictureOf, qrValue } from "./device-kind.ts";
+import { runningApps } from "./running-apps.ts";
 import { useNow, useSecondsUntil, useWorld } from "./use-world.ts";
 import { codeOf, type DeviceKind, nameOf, pictureChoices, type WorldStore } from "./world.ts";
 import { entriesFor } from "./world-items.ts";
@@ -26,20 +32,39 @@ interface HomeProps {
   openedId: string | null;
 }
 
-export function Home({ kind, store, demo, openedId }: HomeProps) {
+export function Home({
+  kind,
+  store,
+  demo,
+  openedId,
+  onLocaleChange,
+}: HomeProps & { onLocaleChange: (locale: Locale) => void }) {
+  const showToast = useToast();
   const text = useText();
   const world = useWorld(store);
   const { members, newest, joining, offline } = world;
   const alone = members.length === 1;
   const undoSeconds = useSecondsUntil(newest?.undoUntil ?? null);
-  const [adding, setAdding] = useState(false);
+  const [panel, setPanel] = useState<"devices" | "add" | "settings" | null>(null);
   const recipients = members
     .filter((member) => member.kind !== kind)
     .map(({ kind: id, name }) => ({ id, name }));
   const everyone = recipients.map(({ id }) => id);
+  // Not while the connection can still be taken back: that notice comes first.
+  const practicing =
+    !isPhone(kind) &&
+    !alone &&
+    (!newest || newest.kind === kind) &&
+    !world.practiced.includes(kind);
+  const endPractice = () =>
+    store.update({ practiced: [...world.practiced, kind], ...(newest ? { newest: null } : {}) });
+  const sendFirst = (body: string) => {
+    store.send(kind, { body }, everyone);
+    store.update({ newest: null });
+  };
 
   useEffect(() => {
-    if (newest) setAdding(false);
+    if (newest) setPanel(null);
   }, [newest]);
 
   const addDevice = joining ? (
@@ -69,22 +94,20 @@ export function Home({ kind, store, demo, openedId }: HomeProps) {
           <h1>
             <Logo className="h-8" />
           </h1>
-          <Badge {...(offline ? { tone: "warning", icon: <WifiOff /> } : {})}>
-            {offline ? text("home.offline") : text("home.devices", { count: members.length })}
-          </Badge>
-          {!alone && (
-            <div className="ml-auto">
-              {isPhone(kind) ? (
-                <IconButton label={text("add.open")} onClick={() => setAdding(true)}>
-                  <Plus />
-                </IconButton>
-              ) : (
-                <Button size="sm" icon={<Plus />} onClick={() => setAdding(true)}>
-                  {text("add.open")}
-                </Button>
-              )}
-            </div>
-          )}
+          <div className="ml-auto flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={offline ? <WifiOff /> : <MonitorSmartphone />}
+              aria-label={text("devices.open", { count: members.length })}
+              onClick={() => setPanel("devices")}
+            >
+              {offline ? text("home.offline") : text("home.devices", { count: members.length })}
+            </Button>
+            <IconButton label={text("settings.title")} onClick={() => setPanel("settings")}>
+              <Settings />
+            </IconButton>
+          </div>
         </div>
         {offline && !alone && (
           <div
@@ -108,11 +131,21 @@ export function Home({ kind, store, demo, openedId }: HomeProps) {
             name={nameOf(world, kind)}
             device={pictureOf[kind]}
             onRename={(name) => store.rename(kind, name)}
-            onSendFirst={() => {
-              const body = text("joined.greeting", { device: nameOf(world, kind) });
-              store.send(kind, { body }, everyone);
-              store.update({ newest: null });
+            onSendFirst={
+              practicing
+                ? undefined
+                : () => sendFirst(text("joined.greeting", { device: nameOf(world, kind) }))
+            }
+          />
+        )}
+        {practicing && (
+          <ShortcutPractice
+            shortcut={world.shortcuts.copy}
+            onDone={(sentence) => {
+              endPractice();
+              sendFirst(sentence);
             }}
+            onSkip={endPractice}
           />
         )}
         {newest && newest.kind !== kind && (
@@ -127,11 +160,67 @@ export function Home({ kind, store, demo, openedId }: HomeProps) {
       {!alone && !newest && (
         <BottomBar {...{ kind, store, demo, recipients }} onFiles={sendFiles} />
       )}
-      <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogContent title={text("add.title")} closeLabel={text("common.close")}>
-          {addDevice}
-        </DialogContent>
-      </Dialog>
+      <Sheet open={panel !== null} onOpenChange={(open) => !open && setPanel(null)}>
+        <SheetContent
+          title={text(
+            panel === "add"
+              ? "add.title"
+              : panel === "settings"
+                ? "settings.title"
+                : "devices.title",
+          )}
+          closeLabel={text("common.close")}
+        >
+          {panel === "add" && addDevice}
+          {panel === "devices" && (
+            <DeviceList
+              devices={members.map((member) => ({
+                id: member.kind,
+                name: member.name,
+                picture: pictureOf[member.kind],
+                online: member.online,
+                thisDevice: member.kind === kind,
+              }))}
+              onAdd={() => setPanel("add")}
+              onRemove={(id) => {
+                const removed = members.find((member) => member.kind === id);
+                if (!removed) return;
+                store.disconnect(removed.kind);
+                showToast({
+                  tone: "success",
+                  title: text("devices.removed", { device: removed.name }),
+                });
+              }}
+            />
+          )}
+          {panel === "settings" && (
+            <SettingsPanel
+              preferences={world.preferences}
+              onChange={(change) =>
+                store.update({ preferences: { ...world.preferences, ...change } })
+              }
+              onLocaleChange={onLocaleChange}
+              can={{ autoCopy: kind !== "iphone", autoShare: !isPhone(kind) }}
+              recovery={{
+                active: world.hasRecoveryCode,
+                onCreate: store.createRecoveryCode,
+                onCopy: (code) => void navigator.clipboard.writeText(code),
+              }}
+              shortcuts={
+                !isPhone(kind) && (
+                  <ShortcutSettings
+                    shortcuts={world.shortcuts}
+                    onChange={store.setShortcuts}
+                    exceptions={world.exceptions}
+                    runningApps={runningApps}
+                    onExceptionsChange={(exceptions) => store.update({ exceptions })}
+                  />
+                )
+              }
+            />
+          )}
+        </SheetContent>
+      </Sheet>
     </DropZone>
   );
 }

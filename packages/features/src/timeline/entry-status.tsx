@@ -2,7 +2,7 @@ import type { Translate } from "@sharely/i18n";
 import { Button, Progress } from "@sharely/ui";
 import { CircleAlert, Clock, Moon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useLocale, useText } from "../locale.tsx";
+import { useText } from "../locale.tsx";
 import type { Entry } from "./entry.ts";
 import { formatNames } from "./format.ts";
 
@@ -24,7 +24,6 @@ const failures = {
 /** What happens to the item now, always with the next thing to do when it is stuck. */
 export function EntryStatus({ entry, actions }: { entry: Entry; actions: EntryActions }) {
   const text = useText();
-  const locale = useLocale();
   const { id, mine, delivery } = entry;
   switch (delivery.state) {
     case "received":
@@ -34,7 +33,7 @@ export function EntryStatus({ entry, actions }: { entry: Entry; actions: EntryAc
     case "sent":
       return (
         <Line icon={<Moon />}>
-          {text("item.pending", { devices: formatNames(delivery.pending, locale) })}
+          {text("item.pending", { devices: formatNames(delivery.pending) })}
         </Line>
       );
     case "offered":

@@ -6,7 +6,8 @@ export interface JoinedCardProps {
   name: string;
   device: AvatarProps["device"];
   onRename: (name: string) => void;
-  onSendFirst: () => void;
+  /** Left out on a computer, where practicing the shortcut sends the first item. */
+  onSendFirst?: (() => void) | undefined;
 }
 
 /** On the new device. The name is already filled in, so changing it is optional. */
@@ -31,9 +32,11 @@ export function JoinedCard({ name, device, onRename, onSendFirst }: JoinedCardPr
             <>
               <p className="mt-1 text-body text-muted">{text("joined.body", { device: name })}</p>
               <div className="mt-4 flex flex-wrap gap-2.5">
-                <Button variant="primary" onClick={onSendFirst}>
-                  {text("joined.sendFirst")}
-                </Button>
+                {onSendFirst && (
+                  <Button variant="primary" onClick={onSendFirst}>
+                    {text("joined.sendFirst")}
+                  </Button>
+                )}
                 <Button variant="ghost" onClick={() => setDraft(name)}>
                   {text("joined.rename")}
                 </Button>
