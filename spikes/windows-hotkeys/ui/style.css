@@ -1,0 +1,98 @@
+:root {
+  color-scheme: dark;
+  font:
+    14px / 1.5 "Segoe UI",
+    "Malgun Gothic",
+    sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  background: #0b1220;
+  color: #e6edf7;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+#bar {
+  app-region: drag;
+  display: flex;
+  justify-content: space-between;
+  height: 32px;
+  flex: none;
+  user-select: none;
+}
+#title {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+#buttons {
+  app-region: no-drag;
+  display: flex;
+}
+#buttons button {
+  width: 46px;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+#buttons svg {
+  width: 10px;
+  fill: none;
+  stroke: currentColor;
+}
+#buttons button:is(:hover, [data-snap="hover"]) {
+  background: #ffffff1f;
+}
+#buttons button[data-snap="press"] {
+  background: #ffffff33;
+}
+#buttons #close:hover {
+  background: #c42b1c;
+}
+#buttons button:focus-visible {
+  outline: 2px solid #7cc7ff;
+  outline-offset: -2px;
+}
+main {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  overflow: auto;
+}
+main p {
+  margin: 0;
+}
+label {
+  display: grid;
+  gap: 4px;
+}
+ol {
+  margin: 0;
+  padding-left: 24px;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}
+.toast {
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid #7cc7ff66;
+}
+@media (forced-colors: active) {
+  #bar {
+    border-bottom: 1px solid CanvasText;
+  }
+  #buttons button {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  #buttons button:is(:hover, [data-snap="hover"]) {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
