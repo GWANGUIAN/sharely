@@ -13,8 +13,5 @@
     "@sharely/config-typescript": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "dependencies": {
-    "@sharely/features": "workspace:*"
   }
 }
