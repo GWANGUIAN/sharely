@@ -13,7 +13,7 @@ export interface DialogContentProps extends DialogBodyProps {
 export function DialogContent({ className, ...body }: DialogContentProps) {
   return (
     <Primitive.Portal>
-      <Primitive.Overlay className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-scrim p-4 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in">
+      <Primitive.Overlay className="fixed inset-x-0 top-(--title-bar) bottom-0 z-40 grid place-items-center overflow-y-auto bg-scrim p-4 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in">
         <Primitive.Content
           {...descriptionAttributes(body.description)}
           className={cx(

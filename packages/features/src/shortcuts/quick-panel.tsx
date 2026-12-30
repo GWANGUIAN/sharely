@@ -9,9 +9,12 @@ import { titleOfEntry } from "../timeline/kinds.tsx";
 
 const SHOWN = 6;
 
+/** What the panel shows of an item. */
+export type PanelEntry = Pick<Entry, "id" | "kind" | "body" | "title" | "sender" | "at">;
+
 export interface QuickPanelProps {
   /** Items that can be pasted, newest first. */
-  entries: readonly Entry[];
+  entries: readonly PanelEntry[];
   now: number;
   onPick: (id: string) => void;
   onClose: () => void;

@@ -8,6 +8,7 @@ import { AppLocale } from "./app-locale.tsx";
 import type { AppContext, AppSlots } from "./context.ts";
 import { Notices } from "./notices.tsx";
 import { Damaged, Loading, Unavailable } from "./problem-screens.tsx";
+import { ScreenScrollArea } from "./scroll-area.tsx";
 import { StartFlow } from "./start-flow.tsx";
 
 export interface SharelyAppProps {
@@ -25,10 +26,18 @@ export function SharelyApp({ app, slots = NO_SLOTS }: SharelyAppProps) {
     <AppLocale app={app}>
       <Toasts>
         <Notices app={app} />
-        <DotBackground className="flex min-h-dvh flex-col">
-          {slots.titleBar}
-          <Screen app={context} />
-        </DotBackground>
+        {slots.titleBar ? (
+          <DotBackground className="flex h-dvh flex-col">
+            {slots.titleBar}
+            <ScreenScrollArea>
+              <Screen app={context} />
+            </ScreenScrollArea>
+          </DotBackground>
+        ) : (
+          <DotBackground className="flex min-h-dvh flex-col">
+            <Screen app={context} />
+          </DotBackground>
+        )}
       </Toasts>
     </AppLocale>
   );

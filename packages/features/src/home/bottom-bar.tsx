@@ -1,5 +1,6 @@
 import type { DeviceView } from "@sharely/client";
 import { useEffect, useRef } from "react";
+import { useScrollElement } from "../app/scroll-area.tsx";
 import type { Space } from "../state/space.ts";
 import { Composer } from "./composer.tsx";
 
@@ -13,23 +14,25 @@ interface BottomBarProps {
 export function BottomBar({ space, recipients, onSent }: BottomBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   const { sending } = space;
+  const scroller = useScrollElement();
 
   // Toasts and the focus ring of a row must not end up behind the bar.
   useEffect(() => {
     if (!bar.current) return;
     const { style } = document.documentElement;
+    const scrolled = (scroller ?? document.documentElement).style;
     const observer = new ResizeObserver(([entry]) => {
       const height = `${entry?.borderBoxSize[0]?.blockSize ?? 0}px`;
       style.setProperty("--toast-lift", height);
-      style.setProperty("scroll-padding-bottom", height);
+      scrolled.setProperty("scroll-padding-bottom", height);
     });
     observer.observe(bar.current);
     return () => {
       observer.disconnect();
       style.removeProperty("--toast-lift");
-      style.removeProperty("scroll-padding-bottom");
+      scrolled.removeProperty("scroll-padding-bottom");
     };
-  }, []);
+  }, [scroller]);
 
   return (
     <div ref={bar} className="sticky bottom-0 z-20 border-line border-t bg-surface">

@@ -10,6 +10,11 @@
 @source "./";
 
 @layer base {
+  :root {
+    /* Height of a title bar that the app draws. Dialogs stay below it. */
+    --title-bar: 0px;
+  }
+
   :root,
   [data-theme] {
     background-color: var(--color-bg);

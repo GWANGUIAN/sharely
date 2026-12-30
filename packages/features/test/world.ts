@@ -87,6 +87,7 @@ function createDevice({ clock, relay, random }: Shared, name: string, options: D
     scanner: scans ? { scan: async () => ({ ok: true, value: scans() }) } : null,
     shortcuts: { hotkeys, selection, apps },
     shareIntake,
+    fileDrops: null,
     linkTitles: createFakeLinkTitles(TITLES),
     updater: null,
     languages: ["en"],

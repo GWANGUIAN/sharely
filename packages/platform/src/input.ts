@@ -47,6 +47,15 @@ export interface ShareIntakePort {
   onShare(listener: (intake: SharedIntake) => void): Unsubscribe;
 }
 
+export type FileDropEvent =
+  /** Files are held over the window. */
+  { kind: "over" } | { kind: "left" } | { kind: "dropped"; files: readonly FileSource[] };
+
+/** Files dropped on the window, where the system tells more about them than a web page does. */
+export interface FileDropPort {
+  subscribe(listener: (event: FileDropEvent) => void): Unsubscribe;
+}
+
 export type ScanError = "cancelled" | "denied" | "unsupported";
 
 export interface ScannerPort {

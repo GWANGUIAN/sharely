@@ -1,8 +1,11 @@
 import type { Result } from "@sharely/core";
-import type { Unsubscribe } from "./input.ts";
+import type { FileSource, Unsubscribe } from "./input.ts";
 
 export type ClipboardContent =
-  { kind: "text"; text: string } | { kind: "image"; mime: string; bytes: Uint8Array };
+  | { kind: "text"; text: string }
+  | { kind: "image"; mime: string; bytes: Uint8Array }
+  /** Copied in the file manager of a computer. To write them, each needs a `ref`. */
+  | { kind: "files"; files: readonly FileSource[] };
 
 export interface ClipboardSnapshot {
   content: ClipboardContent;
