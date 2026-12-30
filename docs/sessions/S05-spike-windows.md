@@ -96,7 +96,7 @@ Sharely S05 "Windows 단축키와 상단바 검증" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-2026-12-30, PRLINK. 수치는 [측정 결과](../research/windows-hotkeys-result.md)에 있습니다.
+2026-12-30, [#8](https://github.com/GWANGUIAN/sharely/pull/8). 수치는 [측정 결과](../research/windows-hotkeys-result.md)에 있습니다.
 
 **결론:** Tauri와 `Ctrl+Shift+C/V`를 유지합니다. 등록은 `RegisterHotKey`, 스냅 레이아웃은 직접 만든 네이티브 창으로 합니다.
 
