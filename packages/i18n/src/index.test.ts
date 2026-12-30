@@ -10,8 +10,8 @@ test("every locale has the same keys and no empty text", () => {
 });
 
 test("picks the text of the requested locale", () => {
-  expect(translate("en", "share.manual")).toBe(messages.en["share.manual"]);
-  expect(translate("ko", "share.manual")).toBe(messages.ko["share.manual"]);
+  expect(translate("en", "item.copy")).toBe(messages.en["item.copy"]);
+  expect(translate("ko", "item.copy")).toBe(messages.ko["item.copy"]);
 });
 
 test("every locale uses the same values in a message", () => {
@@ -22,8 +22,8 @@ test("every locale uses the same values in a message", () => {
 });
 
 test("fills in values without reading them as patterns", () => {
-  expect(translate("ko", "share.sentToMany", { device: "$& {count}", count: 2 })).toBe(
-    "$& {count} 외 2대로 보냄",
+  expect(translate("ko", "shortcut.pairExample", { copy: "$& {paste}", paste: 2 })).toBe(
+    "복사 $& {paste}, 붙여넣기 2",
   );
 });
 

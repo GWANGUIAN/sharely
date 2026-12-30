@@ -1,4 +1,4 @@
 {
   "extends": "@sharely/config-typescript/react.json",
-  "include": ["src"]
+  "include": ["src", "test"]
 }

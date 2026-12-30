@@ -2,9 +2,10 @@ import { Input } from "@sharely/ui";
 import { Search } from "lucide-react";
 import { type KeyboardEvent, useId, useState } from "react";
 import { useLocale, useText } from "../locale.tsx";
-import type { Entry } from "../timeline/entry.ts";
+import { type Entry, nameOfSender } from "../timeline/entry.ts";
 import { formatTime } from "../timeline/format.ts";
 import { filterEntries } from "../timeline/group-entries.ts";
+import { titleOfEntry } from "../timeline/kinds.tsx";
 
 const SHOWN = 6;
 
@@ -86,9 +87,9 @@ export function QuickPanel({ entries, now, onPick, onClose }: QuickPanelProps) {
             onMouseMove={() => setIndex(position)}
             className="cursor-pointer rounded-key px-3 py-2 -outline-offset-1 aria-selected:bg-raised-hover aria-selected:outline-1 aria-selected:outline-focus"
           >
-            <p className="truncate text-body">{entry.body}</p>
+            <p className="truncate text-body">{titleOfEntry(entry, text)}</p>
             <p className="text-caption text-muted">
-              {entry.mine ? text("timeline.me") : entry.from} ·{" "}
+              {nameOfSender(text, entry.sender)} ·{" "}
               {formatTime(entry.at, now, locale, true) ?? text("timeline.now")}
             </p>
           </div>

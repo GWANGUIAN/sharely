@@ -1,35 +1,68 @@
-import type { Translate } from "@sharely/i18n";
+import type { Locale, MessageKey, Translate } from "@sharely/i18n";
 import { Button, Progress } from "@sharely/ui";
 import { CircleAlert, Clock, Moon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useText } from "../locale.tsx";
-import type { Entry } from "./entry.ts";
-import { formatNames } from "./format.ts";
+import { useLocale, useText } from "../locale.tsx";
+import { type Delivery, type Entry, isMine, type Movement } from "./entry.ts";
+import { formatDuration, formatNames } from "./format.ts";
 
-export interface EntryActions {
+export interface EntryStatusActions {
   onPause: (id: string) => void;
   onResume: (id: string) => void;
   onRetry: (id: string) => void;
   onDownload: (id: string) => void;
   onChooseFile: (id: string) => void;
-  onRemove: (id: string) => void;
 }
 
-const failures = {
-  connection: "item.failedConnection",
-  tooLarge: "item.failedTooLarge",
-  missing: "item.failedMissing",
-} as const;
+type Failure = Extract<Delivery, { state: "failed" }>;
+type Reasons = Record<Failure["reason"], MessageKey>;
+
+const sendFailures = {
+  expired: "item.expiredMine",
+  "file-changed": "item.failedChanged",
+  "file-missing": "item.failedMissing",
+  "file-denied": "item.failedDenied",
+  "disk-full": "item.failedDiskFull",
+  "too-large": "item.failedTooLarge",
+  "relay-full": "item.failedRelayFull",
+  damaged: "item.failedChanged",
+  refused: "item.failedRefused",
+} as const satisfies Reasons;
+
+const receiveFailures = {
+  expired: "item.expiredPlain",
+  "file-changed": "item.failedDamaged",
+  "file-missing": "item.failedSave",
+  "file-denied": "item.failedSave",
+  "disk-full": "item.failedDiskFull",
+  "too-large": "item.failedSave",
+  "relay-full": "item.failedSave",
+  damaged: "item.failedDamaged",
+  refused: "item.failedSave",
+} as const satisfies Reasons;
+
+/** Whether the item needs a line of its own. What just works is part of the description. */
+export const hasStatus = ({ delivery }: Entry) =>
+  delivery.state !== "received" && (delivery.state !== "sent" || delivery.pending.length > 0);
+
+export interface EntryStatusProps {
+  entry: Entry;
+  /** Names the progress for screen readers. */
+  title: string;
+  actions: EntryStatusActions & { onDelete: (entry: Entry) => void };
+}
 
 /** What happens to the item now, always with the next thing to do when it is stuck. */
-export function EntryStatus({ entry, actions }: { entry: Entry; actions: EntryActions }) {
+export function EntryStatus({ entry, title, actions }: EntryStatusProps) {
   const text = useText();
-  const { id, mine, delivery } = entry;
+  const locale = useLocale();
+  const { id, delivery } = entry;
+  const mine = isMine(entry);
   switch (delivery.state) {
     case "received":
       return null;
     case "waiting":
-      return <Line icon={<Clock />}>{text("item.waiting")}</Line>;
+      return <Line icon={<Clock />}>{text(mine ? "item.waiting" : "item.waitingToReceive")}</Line>;
     case "sent":
       return (
         <Line icon={<Moon />}>
@@ -49,59 +82,73 @@ export function EntryStatus({ entry, actions }: { entry: Entry; actions: EntryAc
         <div className="flex flex-col gap-1.5">
           <Line
             action={
-              delivery.paused ? (
+              // Text is gone before anyone could press it.
+              entry.size !== null &&
+              (delivery.isPaused ? (
                 <Small onClick={() => actions.onResume(id)}>{text("item.resume")}</Small>
               ) : (
                 <Small onClick={() => actions.onPause(id)}>{text("item.pause")}</Small>
-              )
+              ))
             }
           >
-            {movement(text, delivery, mine)}
+            {describe(text, locale, delivery, mine)}
           </Line>
-          <Progress label={entry.body} value={delivery.percent} />
+          {entry.size !== null && <Progress label={title} value={delivery.percent} />}
         </div>
       );
     case "failed":
       return (
         <Line
-          icon={<CircleAlert />}
-          tone="danger"
-          action={
-            delivery.reason === "connection" ? (
-              <Small onClick={() => actions.onRetry(id)}>{text("item.retry")}</Small>
-            ) : (
-              <Small onClick={() => actions.onChooseFile(id)}>{text("item.chooseFile")}</Small>
-            )
-          }
+          icon={delivery.reason === "expired" ? <Clock /> : <CircleAlert />}
+          tone={delivery.reason === "expired" ? "muted" : "danger"}
+          action={<NextStep {...{ entry, delivery, actions }} />}
         >
-          {text(failures[delivery.reason])}
-        </Line>
-      );
-    case "expired":
-      return (
-        <Line
-          icon={<Clock />}
-          action={
-            mine ? (
-              <Small onClick={() => actions.onRetry(id)}>{text("item.sendAgain")}</Small>
-            ) : (
-              <Small onClick={() => actions.onRemove(id)}>{text("item.remove")}</Small>
-            )
-          }
-        >
-          {mine ? text("item.expiredMine") : text("item.expired", { device: entry.from })}
+          {reasonOf(text, entry, delivery)}
         </Line>
       );
   }
 }
 
-function movement(
-  text: Translate,
-  { percent, secondsLeft, paused }: Extract<Entry["delivery"], { state: "moving" }>,
-  mine: boolean,
-) {
-  if (paused) return text("item.paused", { percent });
-  return text(mine ? "item.sending" : "item.receiving", { percent, seconds: secondsLeft });
+function NextStep({
+  entry,
+  delivery,
+  actions,
+}: Pick<EntryStatusProps, "entry" | "actions"> & { delivery: Failure }) {
+  const text = useText();
+  const { id } = entry;
+  switch (delivery.next) {
+    case "retry": {
+      const isAgain = delivery.reason === "expired" && isMine(entry);
+      return (
+        <Small onClick={() => actions.onRetry(id)}>
+          {text(isAgain ? "item.sendAgain" : "item.retry")}
+        </Small>
+      );
+    }
+    case "choose-file":
+      return <Small onClick={() => actions.onChooseFile(id)}>{text("item.chooseFile")}</Small>;
+    case "remove":
+      return <Small onClick={() => actions.onDelete(entry)}>{text("item.remove")}</Small>;
+  }
+}
+
+function reasonOf(text: Translate, entry: Entry, { reason }: Failure): string {
+  if (isMine(entry)) return text(sendFailures[reason]);
+  if (reason === "expired" && entry.sender.kind === "device") {
+    return text("item.expired", { device: entry.sender.name });
+  }
+  return text(receiveFailures[reason]);
+}
+
+function describe(text: Translate, locale: Locale, movement: Movement, mine: boolean): string {
+  const { percent, secondsLeft, isPaused } = movement;
+  if (isPaused) {
+    return percent === null ? text("item.paused") : text("item.pausedPercent", { percent });
+  }
+  const step = mine ? "sending" : "receiving";
+  if (percent === null) return text(`item.${step}`);
+  if (secondsLeft === null) return text(`item.${step}Percent`, { percent });
+  return text(`item.${step}Time`, { percent, time: formatDuration(secondsLeft, locale) });
 }
 
 function Small({ onClick, children }: { onClick: () => void; children: ReactNode }) {
@@ -114,16 +161,16 @@ function Small({ onClick, children }: { onClick: () => void; children: ReactNode
 
 interface LineProps {
   icon?: ReactNode;
-  tone?: "danger";
+  tone?: "danger" | "muted";
   action?: ReactNode;
   children: ReactNode;
 }
 
-function Line({ icon, tone, action, children }: LineProps) {
+function Line({ icon, tone = "muted", action, children }: LineProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <p
-        className={`flex min-w-40 flex-1 gap-1.5 text-label ${tone ? "text-danger-text" : "text-muted"}`}
+        className={`flex min-w-40 flex-1 gap-1.5 text-label ${tone === "danger" ? "text-danger-text" : "text-muted"}`}
       >
         {icon && (
           <span aria-hidden="true" className="mt-0.5 shrink-0 *:size-4">

@@ -29,6 +29,12 @@ export const keysOf = ({ modifiers, key }: Shortcut) => [...modifiers, key];
 export const nameOf = (shortcut: Shortcut) => keysOf(shortcut).join("+");
 export const isSame = (one: Shortcut, other: Shortcut) => nameOf(one) === nameOf(other);
 
+/** The name of the same keys for the system, such as `Ctrl+Shift+KeyC`. */
+export function acceleratorOf({ modifiers, key }: Shortcut): string {
+  const code = /^[A-Z]$/.test(key) ? `Key${key}` : /^\d$/.test(key) ? `Digit${key}` : key;
+  return [...modifiers, code].join("+");
+}
+
 export interface KeyPress {
   ctrlKey: boolean;
   altKey: boolean;

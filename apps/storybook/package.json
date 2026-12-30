@@ -9,8 +9,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@sharely/client": "workspace:*",
+    "@sharely/core": "workspace:*",
     "@sharely/features": "workspace:*",
     "@sharely/i18n": "workspace:*",
+    "@sharely/platform": "workspace:*",
     "@sharely/tokens": "workspace:*",
     "@sharely/ui": "workspace:*",
     "lucide-react": "1.96.0",
@@ -19,6 +22,7 @@
   },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",
+    "@sharely/testing": "workspace:*",
     "@storybook/addon-a11y": "11.1.2",
     "@storybook/addon-docs": "11.1.2",
     "@storybook/addon-vitest": "11.1.2",

@@ -36,6 +36,37 @@
           }
         }
       }
+    },
+    {
+      "includes": ["packages/features/src/**/*.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@sharely/client": {
+                    "message": "Screens only show state. Put what talks to the client in features/src/state.",
+                    "allowImportNames": ["ClientSettings", "DeviceView", "Pictures"]
+                  }
+                }
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "WebSocket": "Screens do not use the network.",
+                  "crypto": "Screens do not encrypt.",
+                  "fetch": "Screens do not use the network.",
+                  "indexedDB": "Screens do not store anything. Use the preferences."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "css": {

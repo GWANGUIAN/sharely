@@ -7,7 +7,7 @@ const meta = preview.meta({
   title: "Flows/1 Connect",
   component: Stage,
   tags: ["!test"],
-  args: { devices: ["windows", "galaxy"], locale: "ko", theme: "dark" },
+  args: { devices: ["windows", "android"], locale: "ko", theme: "dark" },
   parameters: { controls: { disable: true } },
   render: ({ devices }, { globals }) => (
     <Stage {...{ devices }} locale={localeOf(globals)} theme={String(globals.theme)} />
@@ -15,6 +15,6 @@ const meta = preview.meta({
 });
 
 export const PcAndPhone = meta.story({});
-export const PcAndPc = meta.story({ args: { devices: ["windows", "mac"] } });
+export const PcAndPc = meta.story({ args: { devices: ["windows", "macos"] } });
 export const PcAndIphone = meta.story({ args: { devices: ["windows", "iphone"] } });
-export const PhoneAndPhone = meta.story({ args: { devices: ["galaxy", "iphone"] } });
+export const PhoneAndPhone = meta.story({ args: { devices: ["android", "iphone"] } });

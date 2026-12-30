@@ -30,6 +30,25 @@ export interface LifecyclePort {
   subscribe(listener: (event: LifecycleEvent) => void): Unsubscribe;
 }
 
+export type OpenError = "missing" | "unavailable";
+
+/** Hands something over to the app that the system uses for it. */
+export interface OpenerPort {
+  /** Only for `http` and `https`. */
+  openLink(url: string): Promise<Result<void, OpenError>>;
+  /** `ref` comes from a `FileSink` or a `FileSource`. Never runs a program without asking. */
+  openFile(ref: string): Promise<Result<void, OpenError>>;
+}
+
+/** Reads the title of a web page, on the device that sends the link. */
+export interface LinkTitlePort {
+  /**
+   * Null when there is none. Asks without cookies, reads only the start of the page and refuses
+   * addresses of the local network. Stops when `signal` aborts.
+   */
+  titleOf(url: string, signal: AbortSignal): Promise<string | null>;
+}
+
 export interface AvailableUpdate {
   version: string;
 }

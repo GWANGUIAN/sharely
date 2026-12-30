@@ -9,7 +9,7 @@ import {
   RadioGroup,
 } from "@sharely/ui";
 import { CircleAlert, Plus, X } from "lucide-react";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { useText } from "../locale.tsx";
 import { formatNames } from "../timeline/format.ts";
 import {
@@ -28,7 +28,9 @@ import {
 export interface ShortcutSettingsProps {
   shortcuts: Shortcuts;
   /** Tries to register everything and changes nothing when another app has one of them. */
-  onChange: (next: Shortcuts) => { taken: Shortcut } | null;
+  onChange: (next: Shortcuts) => Promise<{ taken: Shortcut } | null>;
+  /** Another app had them when Sharely started. */
+  inactive: readonly Shortcut[];
   exceptions: readonly string[];
   runningApps: readonly string[];
   onExceptionsChange: (apps: readonly string[]) => void;
@@ -39,6 +41,7 @@ const CUSTOM = "custom";
 export function ShortcutSettings({
   shortcuts,
   onChange,
+  inactive,
   exceptions,
   runningApps,
   onExceptionsChange,
@@ -55,8 +58,10 @@ export function ShortcutSettings({
     ...new Set([...overlapsOf(shortcuts.copy), ...overlapsOf(shortcuts.paste)]),
   ].filter((app) => !exceptions.includes(app));
 
-  const apply = (next: Shortcuts) => {
-    const failure = onChange(next);
+  const addable = runningApps.filter((app) => !exceptions.includes(app));
+
+  const apply = async (next: Shortcuts) => {
+    const failure = await onChange(next);
     setMessage(
       failure
         ? { error: true, text: text("shortcut.taken", { keys: nameOf(failure.taken) }) }
@@ -68,13 +73,13 @@ export function ShortcutSettings({
     setCustom(value === CUSTOM);
     const modifiers = PAIRS.find((option) => option.join("+") === value);
     if (!modifiers) return;
-    apply({ ...shortcuts, copy: { modifiers, key: "C" }, paste: { modifiers, key: "V" } });
+    void apply({ ...shortcuts, copy: { modifiers, key: "C" }, paste: { modifiers, key: "V" } });
   };
   const row = (action: ShortcutAction) => (
     <Recorder
       key={action}
       {...{ action, shortcuts }}
-      onRecord={(shortcut) => apply({ ...shortcuts, [action]: shortcut })}
+      onRecord={(shortcut) => void apply({ ...shortcuts, [action]: shortcut })}
       onProblem={(problem) => setMessage({ error: true, text: problem })}
     />
   );
@@ -112,11 +117,11 @@ export function ShortcutSettings({
       >
         {message?.text}
       </p>
+      {inactive.length > 0 && (
+        <Warning>{text("shortcut.inactive", { keys: formatNames(inactive.map(nameOf)) })}</Warning>
+      )}
       {overlaps.length > 0 && (
-        <p className="flex gap-2 rounded-card bg-warning-soft px-4 py-3 text-label text-warning-text">
-          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {text("shortcut.overlaps", { apps: formatNames(overlaps) })}
-        </p>
+        <Warning>{text("shortcut.overlaps", { apps: formatNames(overlaps) })}</Warning>
       )}
       <section>
         <h3 className="font-semibold text-label">{text("exception.title")}</h3>
@@ -145,20 +150,27 @@ export function ShortcutSettings({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            {runningApps
-              .filter((app) => !exceptions.includes(app))
-              .map((app) => (
-                <DropdownMenuItem
-                  key={app}
-                  onSelect={() => onExceptionsChange([...exceptions, app])}
-                >
-                  {app}
-                </DropdownMenuItem>
-              ))}
+            {addable.length === 0 && (
+              <DropdownMenuItem disabled>{text("shortcut.noApps")}</DropdownMenuItem>
+            )}
+            {addable.map((app) => (
+              <DropdownMenuItem key={app} onSelect={() => onExceptionsChange([...exceptions, app])}>
+                {app}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </section>
     </div>
+  );
+}
+
+function Warning({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex gap-2 rounded-card bg-warning-soft px-4 py-3 text-label text-warning-text">
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      {children}
+    </p>
   );
 }
 

@@ -1,41 +1,35 @@
-import type { MessageKey } from "@sharely/i18n";
+import type { Pictures } from "@sharely/client";
+import { pictureOf } from "@sharely/i18n";
 import { Button, Card } from "@sharely/ui";
-import { useText } from "../locale.tsx";
+import { useLocale, useText } from "../locale.tsx";
 
-/** Emoji look different on each system, so the name is always shown with them. */
-const pictures = {
-  whale: "🐳",
-  cactus: "🌵",
-  bike: "🚲",
-  moon: "🌙",
-  apple: "🍎",
-  key: "🔑",
-  boat: "⛵",
-  umbrella: "☂️",
-  cat: "🐱",
-} as const;
-
-export type Picture = keyof typeof pictures;
-export type PictureSet = readonly [Picture, Picture, Picture];
-
-function PictureRow({ set }: { set: PictureSet }) {
-  const text = useText();
+function PictureRow({ set }: { set: Pictures }) {
+  const locale = useLocale();
   return (
     <span className="flex justify-center gap-5">
-      {set.map((picture) => (
-        <span key={picture} className="flex w-16 flex-col items-center gap-1">
-          <span aria-hidden="true" className="text-display">
-            {pictures[picture]}
+      {set.map((number, place) => {
+        const { emoji, name } = pictureOf(number, locale);
+        return (
+          // By place: a picture can come twice, and never moves.
+          <span key={place} className="flex w-20 flex-col items-center gap-1">
+            <span aria-hidden="true" className="text-display">
+              {emoji}
+            </span>
+            <span className="text-label">{name}</span>
           </span>
-          <span className="text-label">{text(`picture.${picture}` satisfies MessageKey)}</span>
-        </span>
-      ))}
+        );
+      })}
     </span>
   );
 }
 
+export interface PicturesToMatchProps {
+  set: Pictures;
+  onCancel: () => void;
+}
+
 /** On the new device, while the other device is asked to pick the same pictures. */
-export function PicturesToMatch({ set, onCancel }: { set: PictureSet; onCancel: () => void }) {
+export function PicturesToMatch({ set, onCancel }: PicturesToMatchProps) {
   const text = useText();
   return (
     <div className="mx-auto flex w-full max-w-100 flex-col gap-6 px-5 py-10 text-center">
@@ -53,11 +47,35 @@ export function PicturesToMatch({ set, onCancel }: { set: PictureSet; onCancel: 
   );
 }
 
+/**
+ * On the new device, at the end. The answer has to come from the person: a relay that plays the
+ * other device could otherwise pull this one into its own space.
+ */
+export function ConfirmConnection({ onAnswer }: { onAnswer: (isConnected: boolean) => void }) {
+  const text = useText();
+  return (
+    <div className="mx-auto flex w-full max-w-100 flex-col gap-6 px-5 py-10 text-center">
+      <div role="status">
+        <h1 className="font-semibold text-title">{text("pictures.askTitle")}</h1>
+        <p className="mt-2 text-body text-muted">{text("pictures.askBody")}</p>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        <Button variant="primary" size="lg" onClick={() => onAnswer(true)}>
+          {text("pictures.yes")}
+        </Button>
+        <Button size="lg" onClick={() => onAnswer(false)}>
+          {text("pictures.no")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export interface PicturePickerProps {
   device: string;
-  choices: readonly PictureSet[];
+  choices: readonly Pictures[];
   /** `null` when none of the choices match. */
-  onPick: (set: PictureSet | null) => void;
+  onPick: (set: Pictures | null) => void;
 }
 
 /** On the device that is already connected. Picking makes people look, unlike an OK button. */

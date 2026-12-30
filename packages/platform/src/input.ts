@@ -1,5 +1,5 @@
 import type { Result } from "@sharely/core";
-import type { ClipboardSnapshot } from "./clipboard.ts";
+import type { ClipboardContent, ClipboardSnapshot } from "./clipboard.ts";
 
 export type Unsubscribe = () => void;
 
@@ -10,6 +10,8 @@ export type HotkeyError =
 /** `accelerator` names physical keys, such as `Ctrl+Shift+KeyC`. */
 export interface HotkeyPort {
   register(accelerator: string, onPress: () => void): Promise<Result<Unsubscribe, HotkeyError>>;
+  /** While one of these apps is in front, it gets the keys instead. Replaces the earlier list. */
+  yieldTo(apps: readonly string[]): void;
 }
 
 export type SelectionError =
@@ -19,6 +21,22 @@ export type SelectionError =
 export interface SelectionPort {
   /** Reads what is selected in the app in front, and leaves the system clipboard as it was. */
   read(): Promise<Result<ClipboardSnapshot, SelectionError>>;
+  /** Puts content where the cursor of the app in front is. Leaves the system clipboard as it was. */
+  replace(content: ClipboardContent): Promise<Result<void, Exclude<SelectionError, "empty">>>;
+}
+
+export interface FrontApp {
+  /** As people know it, for example `Chrome`. */
+  name: string;
+  /** Runs as administrator, so that it does not take keys from Sharely. */
+  isElevated: boolean;
+}
+
+/** The other programs on a computer. */
+export interface AppsPort {
+  inFront(): Promise<FrontApp | null>;
+  /** Names of programs with a window. */
+  running(): Promise<readonly string[]>;
 }
 
 export type SharedIntake =
@@ -32,8 +50,8 @@ export interface ShareIntakePort {
 export type ScanError = "cancelled" | "denied" | "unsupported";
 
 export interface ScannerPort {
-  /** Text of the first QR code in view. */
-  scan(): Promise<Result<string, ScanError>>;
+  /** Text of the first QR code in view. Turns the camera off when `signal` aborts. */
+  scan(signal: AbortSignal): Promise<Result<string, ScanError>>;
 }
 
 /** A file that can be read in parts, so that a large one never has to fit in memory. */

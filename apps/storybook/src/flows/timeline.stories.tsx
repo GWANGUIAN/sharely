@@ -7,7 +7,7 @@ const meta = preview.meta({
   title: "Flows/2 Timeline",
   component: Stage,
   tags: ["!test"],
-  args: { devices: ["windows", "galaxy"], scene: "few", locale: "ko", theme: "dark" },
+  args: { devices: ["windows", "android"], scene: "few", locale: "ko", theme: "dark" },
   parameters: { controls: { disable: true } },
   render: ({ devices, scene = "few" }, { globals }) => (
     <Stage {...{ devices, scene }} locale={localeOf(globals)} theme={String(globals.theme)} />

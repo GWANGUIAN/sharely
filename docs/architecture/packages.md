@@ -42,7 +42,7 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 | `apps/desktop, android, web` | `features` 이하 전부 |
 | `apps/relay` | `core`, `protocol`, `crypto`(**`@sharely/crypto/seal`만**) |
 | `apps/landing` | `ui`, `tokens`, `brand`, `i18n` |
-| `apps/storybook` | `features`, `ui`, `tokens`, `brand`, `i18n` |
+| `apps/storybook` | `features`, `client`, `platform`, `core`, `ui`, `tokens`, `brand`, `i18n` |
 | `testing` | `core`, `protocol`, `crypto`, `platform` |
 | `tools/admin` | `core` |
 | `tools/device` | `client`, `platform`, `core` |
@@ -69,24 +69,23 @@ OS마다 다른 기능은 `platform`에 약속만 두고 앱이 구현을 넣습
 export interface ClipboardPort {
   read(): Promise<Result<ClipboardSnapshot, ClipboardError>>;
   write(content: ClipboardContent): Promise<Result<void, ClipboardError>>;
+  watch(listener: (snapshot: ClipboardSnapshot) => void): Unsubscribe;
 }
 
 export interface PlatformCapabilities {
-  globalHotkeys: boolean;
   autoShareOnCopy: boolean;
   backgroundClipboardWrite: boolean;
-  receiveFromShareSheet: boolean;
   push: "fcm" | "web-push" | "none";
 }
 ```
 
-인터페이스: `ClipboardPort`, `HotkeyPort`, `SelectionPort`, `ShareIntakePort`, `NotificationPort`, `SecureStorePort`, `DatabasePort`, `FilePort`, `ScannerPort`, `LifecyclePort`, `UpdaterPort`.
+인터페이스: `ClipboardPort`, `HotkeyPort`, `SelectionPort`, `ShareIntakePort`, `NotificationPort`, `OpenerPort`, `AppsPort`, `LinkTitlePort`, `SecureStorePort`, `DatabasePort`, `FilePort`, `ScannerPort`, `LifecyclePort`, `UpdaterPort`.
 
 `client`가 쓰는 네트워크(`TransportPort`)와 시계(`ClockPort`)도 인터페이스입니다. `fetch`와 `WebSocket`이 있는 곳에서는 `createWebTransport`와 `systemClock`을 그대로 씁니다.
 
 `DatabasePort`, `SecureStorePort`, `FilePort`를 구현하면 [계약 테스트](client.md#어댑터-계약-테스트)를 통과해야 합니다.
 
-화면은 `if (isAndroid)` 대신 **기능 여부**(`capabilities`)로 나눕니다. 새 플랫폼은 어댑터만 추가하면 됩니다.
+화면은 `if (isAndroid)` 대신 **어댑터가 있는지와 기능 여부**(`capabilities`)로 나눕니다. 새 플랫폼은 어댑터만 추가하면 됩니다. 앱이 넘길 전체 목록은 [공용 화면](features.md#앱이-구현할-어댑터)에 있습니다.
 
 ## 새 콘텐츠 종류 추가
 `core`의 항목 종류 → `protocol` 스키마 → `features`의 표시 부품 등록 순서로 추가합니다. 모르는 종류를 받은 구버전은 오류 대신 "업데이트가 필요한 항목"으로 표시합니다.

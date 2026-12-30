@@ -1,0 +1,240 @@
+import { createObservable, type Observable, type SharelyClient } from "@sharely/client";
+import type { ClipboardSnapshot, FrontApp, HotkeyPort, Unsubscribe } from "@sharely/platform";
+import { type HudMessage, staysLonger } from "../shortcuts/hud-message.ts";
+import {
+  acceleratorOf,
+  isSame,
+  overlapsOf,
+  type Shortcut,
+  type ShortcutAction,
+  type Shortcuts,
+} from "../shortcuts/shortcut.ts";
+import { type Entry, isCopied } from "../timeline/entry.ts";
+import type { AppPorts, ShortcutPorts } from "./ports.ts";
+import type { PreferenceStore } from "./preferences.ts";
+import type { Sending } from "./sending.ts";
+
+const HUD_MS = { short: 1_500, long: 8_000 };
+const ACTIONS: readonly ShortcutAction[] = ["copy", "paste", "panel"];
+
+export interface ShortcutRunnerParts {
+  ports: AppPorts;
+  shortcuts: ShortcutPorts;
+  client: SharelyClient;
+  preferences: PreferenceStore;
+  sending: Sending;
+  entries: Observable<readonly Entry[]>;
+  isOnline: Observable<boolean>;
+  isInFront: () => boolean;
+}
+
+/** The shortcuts that work in every program, and the small answers to them. */
+export class ShortcutRunner {
+  /** For the corner of the screen. */
+  readonly hud = createObservable<{ message: HudMessage; id: number } | null>(null);
+  /** Whether the window for earlier items is open. */
+  readonly isPanelOpen = createObservable(false);
+  /** Shortcuts that belong to another app, so that they do nothing here. */
+  readonly taken = createObservable<readonly Shortcut[]>([]);
+  readonly #parts: ShortcutRunnerParts;
+  readonly #registry: Registry;
+  #practice: (() => void) | null = null;
+  /** What was marked as not to be recorded, until the message about it is gone. */
+  #refused: { snapshot: ClipboardSnapshot; app: FrontApp | null } | null = null;
+  #cancelHud: Unsubscribe = () => undefined;
+  #hudCount = 0;
+
+  constructor(parts: ShortcutRunnerParts) {
+    this.#parts = parts;
+    const run: Record<ShortcutAction, () => void> = {
+      copy: () => void this.copy(),
+      paste: () => void this.paste(),
+      panel: () => this.isPanelOpen.set(true),
+    };
+    this.#registry = new Registry(parts.shortcuts.hotkeys, run);
+  }
+
+  async start(): Promise<void> {
+    const { shortcuts, exceptions } = this.#parts.preferences.get();
+    this.#parts.shortcuts.hotkeys.yieldTo(exceptions);
+    this.taken.set(await this.#registry.register(shortcuts));
+  }
+
+  async close(): Promise<void> {
+    this.hideHud();
+    this.isPanelOpen.set(false);
+    await this.#registry.clear();
+  }
+
+  /** Keeps everything as it was when another app has one of the new ones. Returns that one. */
+  async change(next: Shortcuts): Promise<{ taken: Shortcut } | null> {
+    const before = this.#parts.preferences.get().shortcuts;
+    const all = await this.#registry.register(next);
+    // One that did not work before either is no reason to refuse the others.
+    const [taken] = all.filter((shortcut) =>
+      ACTIONS.some((action) => isSame(next[action], shortcut) && !isSame(before[action], shortcut)),
+    );
+    if (taken) {
+      this.taken.set(await this.#registry.register(before));
+      return { taken };
+    }
+    this.taken.set(all);
+    await this.#parts.preferences.change({ shortcuts: next });
+    return null;
+  }
+
+  async setExceptions(exceptions: readonly string[]): Promise<void> {
+    this.#parts.shortcuts.hotkeys.yieldTo(exceptions);
+    if (await this.#parts.preferences.change({ exceptions: [...exceptions] })) return;
+    this.#parts.shortcuts.hotkeys.yieldTo(this.#parts.preferences.get().exceptions);
+  }
+
+  runningApps = () => this.#parts.shortcuts.apps.running();
+
+  /** While this is on, the copy shortcut calls `onPress` instead if the app is in front. */
+  practice(onPress: () => void): Unsubscribe {
+    this.#practice = onPress;
+    return () => {
+      if (this.#practice === onPress) this.#practice = null;
+    };
+  }
+
+  async copy(): Promise<void> {
+    if (this.#practice && this.#parts.isInFront()) return this.#practice();
+    const { selection, apps } = this.#parts.shortcuts;
+    const app = await apps.inFront();
+    if (app?.isElevated) return this.#show({ kind: "elevated" });
+    const selected = await selection.read();
+    if (selected.ok) return this.#send(selected.value, app, false);
+    this.#show({ kind: selected.error === "empty" ? "nothing" : "unreadable" });
+  }
+
+  async sendOnce(): Promise<void> {
+    if (this.#refused) await this.#send(this.#refused.snapshot, this.#refused.app, true);
+  }
+
+  async #send(snapshot: ClipboardSnapshot, app: FrontApp | null, allowProtected: boolean) {
+    const { client, sending, isOnline } = this.#parts;
+    const others = client.devices.get().filter(({ isSelf }) => !isSelf);
+    if (others.length === 0) return this.#show({ kind: "alone" });
+    const options = app ? { sourceApp: app.name, allowProtected } : { allowProtected };
+    const shared = await sending.share(snapshot, options);
+    if (!shared.ok) {
+      const refused = shared.error === "protected";
+      const kind = refused ? "protected" : shared.error === "empty" ? "nothing" : "notSent";
+      this.#show({ kind });
+      this.#refused = refused ? { snapshot, app } : null;
+      return;
+    }
+    if (!isOnline.get()) return this.#show({ kind: "offline" });
+    const devices = others.map(({ name }) => name);
+    this.#show({ kind: "sent", devices, overlap: this.#newOverlap(app) });
+  }
+
+  /** Mentions a shared shortcut once for each app. */
+  #newOverlap(app: FrontApp | null): string | null {
+    const { preferences } = this.#parts;
+    const { shortcuts, exceptions, overlapsShown } = preferences.get();
+    if (!app || !overlapsOf(shortcuts.copy).includes(app.name)) return null;
+    if (exceptions.includes(app.name) || overlapsShown.includes(app.name)) return null;
+    void preferences.change({ overlapsShown: [...overlapsShown, app.name] });
+    return app.name;
+  }
+
+  async yieldTo(app: string): Promise<void> {
+    const { exceptions } = this.#parts.preferences.get();
+    if (!exceptions.includes(app)) await this.setExceptions([...exceptions, app]);
+    this.#show({ kind: "yielded", app });
+  }
+
+  /** Newest first. */
+  get pasteable(): readonly Entry[] {
+    return this.#parts.entries.get().filter((entry) => isCopied(entry) && entry.isAvailable);
+  }
+
+  /** The newest item unless it names one. */
+  async paste(id?: string): Promise<void> {
+    this.isPanelOpen.set(false);
+    const { client, shortcuts } = this.#parts;
+    const app = await shortcuts.apps.inFront();
+    if (app?.isElevated) return this.#show({ kind: "elevated" });
+    const { pasteable } = this;
+    const entry = id === undefined ? pasteable[0] : pasteable.find((other) => other.id === id);
+    if (!entry) return this.#show({ kind: "nothingToPaste" });
+    const text = entry.kind === "text" ? await client.readText(entry.id) : null;
+    if (text && !text.ok) return this.#show({ kind: "notPasted" });
+    const content = { kind: "text", text: text ? text.value : entry.body } as const;
+    const replaced = await shortcuts.selection.replace(content);
+    this.#show({ kind: replaced.ok ? "pasted" : "notPasted" });
+  }
+
+  closePanel = () => this.isPanelOpen.set(false);
+
+  #show(message: HudMessage) {
+    this.#refused = null;
+    this.#hudCount += 1;
+    this.hud.set({ message, id: this.#hudCount });
+    this.releaseHud();
+  }
+
+  /** While the pointer or the focus is on it. */
+  holdHud = () => this.#cancelHud();
+
+  releaseHud = () => {
+    this.#cancelHud();
+    const current = this.hud.get();
+    if (!current) return;
+    const { clock } = this.#parts.ports.client;
+    const duration = staysLonger(current.message) ? HUD_MS.long : HUD_MS.short;
+    this.#cancelHud = clock.schedule(duration, this.hideHud);
+  };
+
+  hideHud = () => {
+    this.#cancelHud();
+    this.#refused = null;
+    if (this.hud.get()) this.hud.set(null);
+  };
+}
+
+/** Holds the registered shortcuts. One change after the other, because the system answers late. */
+class Registry {
+  readonly #hotkeys: HotkeyPort;
+  readonly #run: Record<ShortcutAction, () => void>;
+  #held: Unsubscribe[] = [];
+  #last: Promise<unknown> = Promise.resolve();
+
+  constructor(hotkeys: HotkeyPort, run: Record<ShortcutAction, () => void>) {
+    this.#hotkeys = hotkeys;
+    this.#run = run;
+  }
+
+  /** Replaces all of them. Returns the ones that did not work. */
+  register(shortcuts: Shortcuts): Promise<readonly Shortcut[]> {
+    return this.#queue(async () => {
+      this.#release();
+      const failed: Shortcut[] = [];
+      for (const action of ACTIONS) {
+        const shortcut = shortcuts[action];
+        const registered = await this.#hotkeys.register(acceleratorOf(shortcut), this.#run[action]);
+        if (registered.ok) this.#held.push(registered.value);
+        else failed.push(shortcut);
+      }
+      return failed;
+    });
+  }
+
+  clear(): Promise<void> {
+    return this.#queue(async () => this.#release());
+  }
+
+  #release() {
+    for (const release of this.#held) release();
+    this.#held = [];
+  }
+
+  #queue<Value>(work: () => Promise<Value>): Promise<Value> {
+    const done = this.#last.then(work);
+    this.#last = done;
+    return done;
+  }
+}

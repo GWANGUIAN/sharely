@@ -1,5 +1,5 @@
 /**
- * Walks through the prototype flows in a running Storybook and saves a picture of each step.
+ * Walks through the flows in a running Storybook and saves a picture of each step.
  * Usage: node scripts/walk-flows.mjs <output folder> [http://localhost:6006] [flow names]
  */
 import { mkdir } from "node:fs/promises";
@@ -10,7 +10,8 @@ const [folder, origin = "http://localhost:6006", ...only] = process.argv.slice(2
 if (!folder) throw new Error("Give an output folder");
 await mkdir(folder, { recursive: true });
 
-const KEY = "SHRL-7K4M-Q2XP-9RTD-H6WB";
+/** Works with the relay in memory only. */
+const KEY = "SHRL-2222-2222-2222-2222";
 const WIDTHS = [375, 768, 1280];
 const browser = await chromium.launch();
 
@@ -57,7 +58,7 @@ const flows = {
     await pc.getByRole("img", { name: "다른 기기를 연결하는 QR 코드" }).waitFor();
     await phone.getByRole("button", { name: "QR 찍기" }).click();
     await shot(page, "qr-2-scan");
-    await phone.getByRole("button", { name: /시연: QR/ }).click();
+    await phone.getByRole("button", { name: "시연: QR이 카메라에 들어옴" }).click();
     await phone.getByText("연결됐어요").waitFor();
     await pc.getByRole("button", { name: "연결 취소" }).waitFor();
     await shot(page, "qr-3-connected");
@@ -71,8 +72,9 @@ const flows = {
     const phone = page.frameLocator('iframe[title="Galaxy S20+"]');
     await pc.getByLabel("연결 코드 또는 등록키").fill(KEY);
     await pc.getByRole("button", { name: "계속" }).click();
+    await pc.getByRole("img", { name: "다른 기기를 연결하는 QR 코드" }).waitFor();
     await phone.getByRole("button", { name: "QR 찍기" }).click();
-    await phone.getByRole("button", { name: /시연: QR/ }).click();
+    await phone.getByRole("button", { name: "시연: QR이 카메라에 들어옴" }).click();
     await pc.getByRole("button", { name: "연결 취소" }).click();
     await phone.getByText(/다른 기기에서 연결을 취소했어요/).waitFor();
     await shot(page, "undo");
@@ -85,18 +87,24 @@ const flows = {
     await tabTo(page, first.getByLabel("연결 코드 또는 등록키"));
     await page.keyboard.type(KEY);
     await page.keyboard.press("Enter");
-    await first.getByText("482 913").waitFor();
+    const code = await first.getByText(/^\d{3} \d{3}$/).textContent();
     await tabTo(page, second.getByLabel("연결 코드 또는 등록키"));
-    await page.keyboard.type("482913");
+    await page.keyboard.type(code);
     await page.keyboard.press("Enter");
     await second.getByText("다른 기기에서 이 그림을 고르세요").waitFor();
     await shot(page, "code-1-pictures");
-    const match = first.getByRole("button", { name: /고래.*선인장.*자전거/ });
+    const shown = await second.getByRole("main").locator("span.text-label").allTextContents();
+    const match = first.getByRole("button", { name: new RegExp(shown.join(".*")) });
     await match.waitFor();
     await tabTo(page, match);
     await page.keyboard.press("Enter");
-    await second.getByText("연결됐어요").waitFor();
-    await shot(page, "code-2-connected");
+    const yes = second.getByRole("button", { name: "네", exact: true });
+    await yes.waitFor();
+    await shot(page, "code-2-asks");
+    await tabTo(page, yes);
+    await page.keyboard.press("Enter");
+    await second.getByText("연결됐어요").first().waitFor();
+    await shot(page, "code-3-connected");
     await tabTo(page, second.getByRole("button", { name: "나중에 하기" }));
     await page.keyboard.press("Control+Shift+KeyC");
     await second.getByRole("button", { name: "복사: 단축키로 보낸 첫 문장이에요" }).waitFor();
@@ -113,7 +121,8 @@ const flows = {
     await page.keyboard.press("Enter");
     await pc.getByText("연결되면 보내요").waitFor();
     await shot(page, "timeline-2-offline");
-    await pc.getByRole("button", { name: "다시 확인" }).click();
+    await pc.getByRole("button", { name: "다시 확인" }).waitFor();
+    await page.getByText("인터넷 끊기").click();
     await phone.getByText("오프라인에서 보낸 글").waitFor();
     await page.getByText("폰 화면 잠그기").click();
     await pc.getByLabel("보낼 내용").fill("알림으로 온 글");
@@ -128,7 +137,7 @@ const flows = {
     const page = await open("flows-2-timeline--every-state");
     const pc = page.frameLocator('iframe[title="DESKTOP-7Q2"]');
     await pc.getByRole("button", { name: "이어서 하기" }).click();
-    await pc.getByText("36%").waitFor({ state: "detached" });
+    await pc.getByText("이어서 하기").waitFor({ state: "detached" });
     await pc.getByRole("button", { name: "받기" }).click();
     await pc.getByText(/받는 중/).waitFor();
     await shot(page, "files-moving");
@@ -143,7 +152,7 @@ const flows = {
     await shot(page, "shortcuts-1-overlap");
     await page.getByText("1Password", { exact: true }).click();
     await press("복사 단축키 누르기");
-    await page.getByText("비밀번호로 표시된 내용이라").waitFor();
+    await page.getByText("기록하지 않도록 표시된 내용이라").waitFor();
     await shot(page, "shortcuts-2-password");
     await page.getByText("Notepad", { exact: true }).click();
     await press("지난 항목 단축키 누르기");
@@ -199,13 +208,13 @@ const flows = {
   /** The panels behind the header, at every width and in both languages. */
   async panels() {
     const names = {
-      ko: { settings: "설정", devices: "내 기기 3대 보기", recovery: "복구 코드 만들기" },
-      en: { settings: "Settings", devices: "See my 3 devices", recovery: "Create a recovery code" },
+      ko: { settings: "설정", devices: "내 기기 3대 보기" },
+      en: { settings: "Settings", devices: "See my 3 devices" },
     };
     await Promise.all(
       WIDTHS.flatMap((width) =>
         ["ko", "en"].map(async (locale) => {
-          const kind = width < 640 ? "galaxy" : "windows";
+          const kind = width < 640 ? "android" : "windows";
           for (const panel of ["settings", "devices"]) {
             const page = await open("flows-device--device", {
               width,
@@ -221,44 +230,63 @@ const flows = {
             const name = `${panel}-${width}-${locale}`;
             await noSidewaysScroll(page, name);
             await shot(page, name);
-            if (panel === "settings") {
-              await page.getByRole("button", { name: names[locale].recovery }).click();
-              await shot(page, `recovery-${width}-${locale}`);
-            }
             await page.close();
           }
         }),
       ),
     );
   },
-  /** Time to the first screen, and the longest frame while 1,000 items scroll by. */
+  /** Frames while 1,000 items scroll by, and from a key in the search to the result. */
   async thousand() {
     const page = await open("flows-device--device", { args: "kind:windows;scene:many" });
-    await page.getByText("오늘", { exact: true }).waitFor();
-    const { rows, longest } = await page.evaluate(async () => {
-      let longest = 0;
+    await page.getByText("오늘", { exact: true }).waitFor({ timeout: 30_000 });
+    const scrolled = await page.evaluate(async () => {
+      const frames = [];
+      let rows = 0;
       let before = performance.now();
-      const count = () => document.querySelectorAll("li").length;
-      for (let frame = 0; frame < 2000 && count() < 1000; frame++) {
+      const bottom = () =>
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      for (let frame = 0; frame < 1500 && !bottom(); frame++) {
         window.scrollBy(0, 400);
         await new Promise(requestAnimationFrame);
         const now = performance.now();
-        longest = Math.max(longest, now - before);
+        frames.push(now - before);
         before = now;
+        rows = Math.max(rows, document.querySelectorAll("[data-index]").length);
       }
-      return { rows: count(), longest: Math.round(longest) };
+      frames.sort((a, b) => a - b);
+      const at = (part) => Math.round(frames[Math.floor((frames.length - 1) * part)]);
+      return { count: frames.length, rows, median: at(0.5), p95: at(0.95), longest: at(1) };
     });
-    console.log(`     1,000 items: ${rows} rows drawn at the end, longest frame ${longest}ms`);
+    console.log("     scrolling 1,000 items (ms per frame):", JSON.stringify(scrolled));
+    await page.getByText("주문 번호 996").waitFor();
+    await page.keyboard.press("Home");
+    await page.getByRole("button", { name: "찾기" }).click();
+    const typed = await page.evaluate(async () => {
+      const field = document.activeElement;
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      const times = [];
+      for (const value of ["1", "10", "100", "1000", "100", "10", "1", ""]) {
+        const start = performance.now();
+        set.call(field, value);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        await new Promise(requestAnimationFrame);
+        await new Promise((resolve) => setTimeout(resolve));
+        times.push(Math.round(performance.now() - start));
+      }
+      return times;
+    });
+    console.log("     searching 1,000 items (ms per key):", JSON.stringify(typed));
   },
   async widths() {
     const screens = [
       ["first-pc", "flows-device--device", "kind:windows"],
-      ["phone", "flows-device--device", "kind:galaxy"],
+      ["phone", "flows-device--device", "kind:android"],
       ["add-device", "flows-device--device", "kind:windows;firstDevice:windows"],
       ["few-pc", "flows-device--device", "kind:windows;scene:few"],
-      ["few-phone", "flows-device--device", "kind:galaxy;scene:few"],
+      ["few-phone", "flows-device--device", "kind:android;scene:few"],
       ["states", "flows-device--device", "kind:windows;scene:states"],
-      ["empty", "flows-device--device", "kind:galaxy;scene:empty"],
+      ["empty", "flows-device--device", "kind:android;scene:empty"],
       ["android-web", "flows-web-visit--android", ""],
       ["iphone-web", "flows-web-visit--iphone", ""],
     ];
@@ -267,7 +295,7 @@ const flows = {
         ["ko", "en"].map(async (locale) => {
           for (const [name, story, args] of screens) {
             const page = await open(story, { width, locale, args });
-            await page.locator("#storybook-root h1").first().waitFor();
+            await page.locator("#storybook-root h1").first().waitFor({ timeout: 30_000 });
             await noSidewaysScroll(page, `${name} ${width} ${locale}`);
             await shot(page, `${name}-${width}-${locale}`);
             await page.close();

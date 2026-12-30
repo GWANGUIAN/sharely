@@ -1,31 +1,28 @@
-import { Avatar, type AvatarProps, Button, IconButton, ListRow } from "@sharely/ui";
+import type { DeviceView } from "@sharely/client";
+import { Avatar, Button, IconButton, ListRow } from "@sharely/ui";
 import { Plus, Unplug } from "lucide-react";
 import { useState } from "react";
+import { devicePictures } from "../app/device-picture.ts";
 import { useText } from "../locale.tsx";
 
-export interface ListedDevice {
-  id: string;
-  name: string;
-  picture: AvatarProps["device"];
-  online: boolean;
-  thisDevice: boolean;
-}
-
 export interface DeviceListProps {
-  devices: readonly ListedDevice[];
+  devices: readonly DeviceView[];
+  /** Without a connection nobody knows which devices are on. */
+  isOnline: boolean;
   onAdd: () => void;
-  onRemove: (id: string) => void;
+  onRemove: (device: DeviceView) => Promise<void>;
 }
 
-export function DeviceList({ devices, onAdd, onRemove }: DeviceListProps) {
+export function DeviceList({ devices, isOnline, onAdd, onRemove }: DeviceListProps) {
   const text = useText();
-  const [removing, setRemoving] = useState<ListedDevice | null>(null);
+  const [removing, setRemoving] = useState<DeviceView | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
 
   if (removing) {
     const body =
       devices.length === 1
         ? "devices.removeLastBody"
-        : removing.thisDevice
+        : removing.isSelf
           ? "devices.removeSelfBody"
           : "devices.removeBody";
     return (
@@ -35,13 +32,16 @@ export function DeviceList({ devices, onAdd, onRemove }: DeviceListProps) {
         </h3>
         <p className="mt-2 text-body text-muted">{text(body)}</p>
         <div className="mt-5 flex flex-wrap gap-2.5">
-          <Button autoFocus onClick={() => setRemoving(null)}>
+          <Button autoFocus disabled={isBusy} onClick={() => setRemoving(null)}>
             {text("common.cancel")}
           </Button>
           <Button
             variant="danger"
-            onClick={() => {
-              onRemove(removing.id);
+            loading={isBusy}
+            onClick={async () => {
+              setIsBusy(true);
+              await onRemove(removing);
+              setIsBusy(false);
               setRemoving(null);
             }}
           >
@@ -51,23 +51,25 @@ export function DeviceList({ devices, onAdd, onRemove }: DeviceListProps) {
       </section>
     );
   }
+  const statusOf = (device: DeviceView) => {
+    if (device.isSelf) return "devices.this";
+    if (!isOnline) return "devices.unknown";
+    return device.isOnline ? "devices.online" : "devices.offline";
+  };
   return (
     <div className="flex flex-col gap-4">
       <ul className="-mx-3.5">
         {devices.map((device) => (
-          <li key={device.id}>
+          <li key={device.deviceId}>
             <ListRow
               leading={
-                <Avatar device={device.picture} status={device.online ? "online" : "offline"} />
+                <Avatar
+                  device={devicePictures[device.kind]}
+                  status={isOnline && (device.isOnline || device.isSelf) ? "online" : "offline"}
+                />
               }
               title={device.name}
-              description={text(
-                device.thisDevice
-                  ? "devices.this"
-                  : device.online
-                    ? "devices.online"
-                    : "devices.offline",
-              )}
+              description={text(statusOf(device))}
               trailing={
                 <IconButton
                   label={text("devices.remove", { device: device.name })}

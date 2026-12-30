@@ -1,0 +1,42 @@
+import type { ClientPorts, NewDevice } from "@sharely/client";
+import type {
+  AppsPort,
+  ClipboardPort,
+  DatabasePort,
+  HotkeyPort,
+  LinkTitlePort,
+  NotificationPort,
+  OpenerPort,
+  PlatformCapabilities,
+  ScannerPort,
+  SelectionPort,
+  ShareIntakePort,
+  UpdaterPort,
+} from "@sharely/platform";
+
+/** Everything the screens need from an app. A port that is null hides what depends on it. */
+export interface AppPorts {
+  client: ClientPorts;
+  /** Not the one of the client: that is emptied when the device leaves the space. */
+  preferences: DatabasePort;
+  /** `name` is what the system calls this device. The person can change it later. */
+  device: NewDevice;
+  capabilities: PlatformCapabilities;
+  clipboard: ClipboardPort;
+  opener: OpenerPort;
+  notifications: NotificationPort;
+  scanner: ScannerPort | null;
+  /** Work in every program of a computer. */
+  shortcuts: ShortcutPorts | null;
+  shareIntake: ShareIntakePort | null;
+  linkTitles: LinkTitlePort | null;
+  updater: UpdaterPort | null;
+  /** Of the system, the most wanted first, such as `navigator.languages`. */
+  languages: readonly string[];
+}
+
+export interface ShortcutPorts {
+  hotkeys: HotkeyPort;
+  selection: SelectionPort;
+  apps: AppsPort;
+}

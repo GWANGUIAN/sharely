@@ -10,14 +10,19 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@sharely/client": "workspace:*",
+    "@sharely/core": "workspace:*",
     "@sharely/i18n": "workspace:*",
     "@sharely/platform": "workspace:*",
     "@sharely/ui": "workspace:*",
+    "@tanstack/react-virtual": "3.15.4",
     "lucide-react": "1.96.0",
-    "react": "catalog:"
+    "react": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",
+    "@sharely/testing": "workspace:*",
     "@types/react": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

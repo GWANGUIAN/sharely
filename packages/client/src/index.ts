@@ -16,7 +16,12 @@ export type {
 } from "./item-actions.ts";
 export type { Item, ItemBody, ItemProgress } from "./item-view.ts";
 export { forgetSpace } from "./membership.ts";
-export type { Observable } from "./observable.ts";
+export {
+  createComputed,
+  createObservable,
+  type MutableObservable,
+  type Observable,
+} from "./observable.ts";
 export type { GuestView, Invitation, InvitationState } from "./pairing/invite.ts";
 export {
   type JoinFailure,

@@ -1,35 +1,16 @@
 import { Button, Card, KeyCombo } from "@sharely/ui";
-import { useEffect, useRef } from "react";
 import { useText } from "../locale.tsx";
-import { isSame, keysOf, readShortcut, type Shortcut } from "./shortcut.ts";
+import { keysOf, type Shortcut } from "./shortcut.ts";
 
 export interface ShortcutPracticeProps {
   shortcut: Shortcut;
-  /** The sentence was sent with the shortcut. */
-  onDone: (sentence: string) => void;
+  sentence: string;
   onSkip: () => void;
 }
 
 /** Shown once on a computer. The sentence counts as selected, so only the keys are left to press. */
-export function ShortcutPractice({ shortcut, onDone, onSkip }: ShortcutPracticeProps) {
+export function ShortcutPractice({ shortcut, sentence, onSkip }: ShortcutPracticeProps) {
   const text = useText();
-  const sentence = text("practice.sentence");
-  const done = useRef(onDone);
-  useEffect(() => {
-    done.current = onDone;
-  });
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => {
-      const reading = readShortcut(event);
-      if (event.repeat || reading.kind !== "shortcut" || !isSame(reading.shortcut, shortcut)) {
-        return;
-      }
-      event.preventDefault();
-      done.current(sentence);
-    };
-    window.addEventListener("keydown", listen);
-    return () => window.removeEventListener("keydown", listen);
-  }, [shortcut, sentence]);
   return (
     <Card>
       <h2 className="font-semibold text-heading">{text("practice.title")}</h2>

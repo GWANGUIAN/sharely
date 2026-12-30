@@ -204,7 +204,7 @@ export function sampleText(globals: Record<string, unknown>) {
   const text = locale === "en" ? en : ko;
   return {
     ...text,
-    toastSent: translate(locale, "share.sentToMany", { device: text.deviceMac, count: 2 }),
+    toastSent: translate(locale, "hud.sent", { device: text.deviceMac }),
     cancel: translate(locale, "common.cancel"),
     close: translate(locale, "common.close"),
   };

@@ -3,20 +3,19 @@ import { Button, Input, Logo } from "@sharely/ui";
 import { ArrowRight, CircleAlert, ScanLine } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useText } from "../locale.tsx";
+import type { StartNotice, StartProblem, ValidEntry } from "../state/start.ts";
 import { readStartEntry, type StartEntry } from "./start-entry.ts";
-
-export type StartFailure =
-  "keyRejected" | "keyUsed" | "codeWrong" | "recoveryRejected" | "codeReplaced" | "offline";
-
-export type ValidEntry = Extract<StartEntry, { kind: "code" | "key" | "recovery" }>;
 
 export interface StartScreenProps {
   /** Shows scanning first. Leave out on devices without a scanner. */
-  onScan?: () => void;
-  /** Gets a complete code or key and returns why it did not work. */
-  onEnter: (entry: ValidEntry) => StartFailure | null;
+  onScan?: (() => void) | undefined;
+  /** Gets a complete code or key. */
+  onEnter: (entry: ValidEntry) => void;
+  isBusy: boolean;
+  /** Why the last code or key did not work. */
+  problem: StartProblem | null;
   /** Why an earlier connection ended. */
-  notice?: "cancelled" | "mismatch" | undefined;
+  notice: StartNotice | null;
   /** Starts in the field, for people who chose the code over the camera. */
   focusEntry?: boolean;
 }
@@ -33,26 +32,35 @@ function explain(text: Translate, entry: StartEntry): string | undefined {
       return text("start.keyLength", { count: entry.missing });
     case "key-too-long":
       return text("start.keyTooLong");
+    case "recovery":
+      return text("start.recovery");
     default:
       return undefined;
   }
 }
 
 /** The first screen. The same field starts a new space or joins an existing one. */
-export function StartScreen({ onScan, onEnter, notice, focusEntry = false }: StartScreenProps) {
+export function StartScreen({
+  onScan,
+  onEnter,
+  isBusy,
+  problem,
+  notice,
+  focusEntry = false,
+}: StartScreenProps) {
   const text = useText();
   const [value, setValue] = useState("");
-  const [error, setError] = useState<string>();
+  /** Null while the person changes the text: an old message would only confuse. */
+  const [checked, setChecked] = useState<StartEntry | null>(null);
+  const isValid = checked?.kind === "code" || checked?.kind === "key";
+  const error = checked && (isValid ? problem && text(`start.${problem}`) : explain(text, checked));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (isBusy) return;
     const entry = readStartEntry(value);
-    if (entry.kind !== "code" && entry.kind !== "key" && entry.kind !== "recovery") {
-      setError(explain(text, entry));
-      return;
-    }
-    const failure = onEnter(entry);
-    setError(failure ? text(`start.${failure}`) : undefined);
+    setChecked(entry);
+    if (entry.kind === "code" || entry.kind === "key") onEnter(entry);
   };
 
   return (
@@ -87,11 +95,11 @@ export function StartScreen({ onScan, onEnter, notice, focusEntry = false }: Sta
         <Input
           label={text("start.entryLabel")}
           hint={text("start.entryHint")}
-          error={error}
+          error={(!isBusy && error) || undefined}
           value={value}
           onChange={(event) => {
             setValue(event.target.value);
-            setError(undefined);
+            setChecked(null);
           }}
           autoFocus={focusEntry || !onScan}
           autoComplete="off"
@@ -101,6 +109,7 @@ export function StartScreen({ onScan, onEnter, notice, focusEntry = false }: Sta
         <Button
           type="submit"
           size="lg"
+          loading={isBusy}
           variant={onScan ? "secondary" : "primary"}
           icon={<ArrowRight />}
         >

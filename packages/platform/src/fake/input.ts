@@ -1,11 +1,13 @@
 import { err, ok, type Result, safeFileName } from "@sharely/core";
-import type { ClipboardSnapshot } from "../clipboard.ts";
+import type { ClipboardContent, ClipboardSnapshot } from "../clipboard.ts";
 import { createEmitter } from "../emitter.ts";
 import type {
+  AppsPort,
   FileError,
   FilePort,
   FileSink,
   FileSource,
+  FrontApp,
   HotkeyPort,
   ScanError,
   ScannerPort,
@@ -16,12 +18,17 @@ import type {
 } from "../input.ts";
 
 export interface FakeHotkeys extends HotkeyPort {
-  press(accelerator: string): void;
+  /** Returns false when the app in front got the keys. */
+  press(accelerator: string): boolean;
 }
 
 /** `taken` lists the shortcuts that another app holds. */
-export function createFakeHotkeys(taken: readonly string[] = []): FakeHotkeys {
+export function createFakeHotkeys(
+  taken: readonly string[] = [],
+  apps: FakeApps = createFakeApps(),
+): FakeHotkeys {
   const handlers = new Map<string, () => void>();
+  let yielding: readonly string[] = [];
   return {
     async register(accelerator, onPress) {
       if (taken.includes(accelerator) || handlers.has(accelerator)) return err("taken");
@@ -30,17 +37,47 @@ export function createFakeHotkeys(taken: readonly string[] = []): FakeHotkeys {
         handlers.delete(accelerator);
       });
     },
-    press: (accelerator) => handlers.get(accelerator)?.(),
+    yieldTo(names) {
+      yielding = names;
+    },
+    press(accelerator) {
+      const handler = handlers.get(accelerator);
+      if (!handler || yielding.includes(apps.front?.name ?? "")) return false;
+      handler();
+      return true;
+    },
+  };
+}
+
+export interface FakeApps extends AppsPort {
+  front: FrontApp | null;
+}
+
+export function createFakeApps(running: readonly string[] = []): FakeApps {
+  return {
+    front: null,
+    async inFront() {
+      return this.front;
+    },
+    running: async () => running,
   };
 }
 
 export interface FakeSelection extends SelectionPort {
   select(result: Result<ClipboardSnapshot, SelectionError>): void;
+  /** What was put into the app in front, oldest first. */
+  readonly inserted: readonly ClipboardContent[];
 }
 
 export function createFakeSelection(): FakeSelection {
   let current: Result<ClipboardSnapshot, SelectionError> = err("empty");
+  const inserted: ClipboardContent[] = [];
   return {
+    inserted,
+    async replace(content) {
+      inserted.push(content);
+      return ok(undefined);
+    },
     read: async () => current,
     select(result) {
       current = result;
