@@ -15,7 +15,12 @@ export interface RelayHarness {
 const textOf = (content: ItemContent | UnknownContent) =>
   "text" in content ? content.text : undefined;
 
-const patterned = (size: number) => Uint8Array.from({ length: size }, (_, index) => index % 251);
+/** With a loop: `Uint8Array.from` takes seconds for megabytes on a slow computer. */
+function patterned(size: number): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(size);
+  for (let index = 0; index < size; index++) bytes[index] = index % 251;
+  return bytes;
+}
 
 /** What devices rely on. The fake relay is only worth something while it behaves like the real one. */
 export function relayContract(name: string, harness: RelayHarness) {
