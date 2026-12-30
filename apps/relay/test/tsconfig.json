@@ -1,0 +1,6 @@
+{
+  "extends": "@sharely/config-typescript/base.json",
+  "compilerOptions": { "types": ["@cloudflare/vitest-plugin/types"] },
+  "files": ["../types/web-crypto.d.ts", "../worker-configuration.d.ts", "setup.ts"],
+  "include": [".", "../src"]
+}

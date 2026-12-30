@@ -1,0 +1,6 @@
+{
+  "extends": "@sharely/config-typescript/base.json",
+  // First, because TypeScript prefers the declaration that it sees first.
+  "files": ["types/web-crypto.d.ts", "worker-configuration.d.ts"],
+  "include": ["src"]
+}
