@@ -56,6 +56,16 @@ export async function post(url: string, init: RequestInit): Promise<Answer | nul
   }
 }
 
+/** Null for anything but a JSON object. */
+export function readJson(text: string): Record<string, unknown> | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === "object" && value !== null ? { ...value } : null;
+  } catch {
+    return null; // Something in between answered instead of Google.
+  }
+}
+
 export const NO_ANSWER: PushResult = { kind: "retry", code: "NO_ANSWER" };
 
 /** For what every service means the same way. Null when the status needs a closer look. */

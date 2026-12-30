@@ -14,6 +14,7 @@ import {
   type PushResult,
   type PushSender,
   post,
+  readJson,
   type TokenCache,
 } from "./push-sender.ts";
 import { encryptForBrowser } from "./web-push-encryption.ts";
@@ -33,6 +34,9 @@ const TOKEN_MS = 12 * 60 * 60 * 1000;
 const MARGIN_MS = 60 * 60 * 1000;
 /** A browser that is offline gets only the newest push with this name. */
 const TOPIC = "items";
+
+/** Apple answers an address that it does not know with status 400. Seen on 2026-12-31, not in its docs. */
+const DEAD_REASONS = new Set(["BadWebPushToken", "BadDeviceToken"]);
 
 /** Apple for the iPhone web app, Google for Chrome. The relay never calls any other address. */
 export function isPushService(endpoint: string): boolean {
@@ -91,9 +95,10 @@ export class WebPushSender implements PushSender<WebPushAddress> {
     if (!answer) return NO_ANSWER;
     const common = commonResult(answer, this.#now());
     if (common) return common;
-    // The standard says 404 and the services also say 410.
-    const isGone = answer.status === 404 || answer.status === 410;
-    return { kind: isGone ? "gone" : "failed", code: String(answer.status) };
+    const reason = readReason(answer.body);
+    // The standard says 404, and Google and Apple also say 410.
+    const isGone = answer.status === 404 || answer.status === 410 || DEAD_REASONS.has(reason ?? "");
+    return { kind: isGone ? "gone" : "failed", code: reason ?? String(answer.status) };
   }
 
   async #tokenFor(audience: string): Promise<string> {
@@ -111,4 +116,10 @@ export class WebPushSender implements PushSender<WebPushAddress> {
     this.#tokens.write(name, { value, expiresAt });
     return value;
   }
+}
+
+/** Apple names a reason. Google answers with a sentence, which is not for our log. */
+function readReason(body: string): string | null {
+  const { reason } = readJson(body) ?? {};
+  return typeof reason === "string" && /^[A-Za-z]{1,40}$/.test(reason) ? reason : null;
 }

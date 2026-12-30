@@ -7,6 +7,7 @@ import {
   type PushResult,
   type PushSender,
   post,
+  readJson,
   type TokenCache,
 } from "./push-sender.ts";
 
@@ -122,15 +123,6 @@ function importPrivateKey(pem: string): Promise<CryptoKey> {
   const base64 = pem.replace(/-----[^-]+-----|\s/g, "");
   const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
   return crypto.subtle.importKey("pkcs8", bytes, RSA, false, ["sign"]);
-}
-
-function readJson(text: string): Record<string, unknown> | null {
-  try {
-    const value: unknown = JSON.parse(text);
-    return typeof value === "object" && value !== null ? { ...value } : null;
-  } catch {
-    return null; // Something in between answered instead of Google.
-  }
 }
 
 /** Takes only the code. The message can quote the address. */

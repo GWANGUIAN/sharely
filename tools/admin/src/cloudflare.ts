@@ -54,7 +54,7 @@ export async function openAccount(): Promise<Account> {
     { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], env: localEnvironment() },
   );
   const { token } = JSON.parse(output.slice(output.indexOf("{"), output.lastIndexOf("}") + 1));
-  if (typeof token !== "string") throw new Error("log in first: wrangler login --profile default");
+  if (typeof token !== "string") throw new Error("log in first: wrangler login");
   const zones = await call<{ account: { id: string } }[]>(token, `/zones?name=${ZONE}`);
   const [zone] = zones;
   if (!zone) throw new Error(`the profile "default" does not own ${ZONE}`);

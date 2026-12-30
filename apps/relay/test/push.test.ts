@@ -12,6 +12,7 @@ import { addDevice, requestJson, type VirtualDevice } from "@sharely/testing";
 import { describe, expect, it, vi } from "vitest";
 import { retryDelay } from "../src/space/push.ts";
 import {
+  appleError,
   createBrowser,
   fakePushServices,
   fcmError,
@@ -320,6 +321,8 @@ describe("addresses", () => {
     ["FCM: invalid", null, () => fcmError(400, "INVALID_ARGUMENT")],
     ["Web Push: 404", createBrowser, answerWith(404)],
     ["Web Push: 410", createBrowser, answerWith(410)],
+    ["Apple: not its address", createBrowser, () => appleError(400, "BadWebPushToken")],
+    ["Apple: no such device", createBrowser, () => appleError(400, "BadDeviceToken")],
   ])("are not used again after %s", async (_, browser, answer) => {
     const { pc, pushes, answers } = await pcAndPhone((await browser?.())?.address);
     answers.push(answer);
@@ -335,6 +338,7 @@ describe("addresses", () => {
     ["FCM: wrong sender", null, () => fcmError(403, "SENDER_ID_MISMATCH")],
     ["FCM: not found, but for another reason", null, answerWith(404)],
     ["Web Push: refused", createBrowser, answerWith(403)],
+    ["Apple: wrong request", createBrowser, () => appleError(400, "BadWebPushRequest")],
   ])("stay after a mistake of the relay (%s)", async (_, browser, answer) => {
     const { pc, phone, pushes, answers } = await pcAndPhone((await browser?.())?.address);
     answers.push(answer);

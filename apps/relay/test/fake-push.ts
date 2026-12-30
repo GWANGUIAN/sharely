@@ -26,6 +26,8 @@ export const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
 export const fcmError = (status: number, errorCode: string) =>
   Response.json({ error: { code: status, details: [{ errorCode }] } }, { status });
 
+export const appleError = (status: number, reason: string) => Response.json({ reason }, { status });
+
 /** Takes the place of Google and Apple. Refuses to let a test call anyone else. */
 export function fakePushServices() {
   const pushes: SentPush[] = [];

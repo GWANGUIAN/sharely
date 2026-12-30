@@ -1,7 +1,8 @@
-// node spikes/push/check.ts <address of the preview relay> android|web [count]
+// node spikes/push/check.ts <address of the preview relay> android|doze|web|gone [count]
 // A virtual PC sends items to a virtual phone that is offline. Its push address is a real one: the
 // test app on the connected phone, or a browser that opens the page of this script.
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { addDevice, createWebTransport, VirtualDevice } from "../../packages/testing/src/index.ts";
@@ -27,7 +28,7 @@ interface Arrival {
 interface Receiver {
   address: object;
   /** Makes sure that nothing of the app runs. */
-  close(): void;
+  close(): Promise<void>;
   /** Resolves with the push that names this item. */
   arrival(itemId: string): Promise<Arrival>;
   stop(): void;
@@ -69,19 +70,28 @@ function clockOffset(): number {
   return best.offset;
 }
 
-async function openAndroid(): Promise<Receiver> {
+async function openAndroid(isDozing: boolean): Promise<Receiver> {
   adb("logcat", "-c");
   adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS");
-  adb("shell", "am", "start", "-W", "-n", `${APP}/app.sharely.spike.push.MainActivity`);
+  adb("shell", "am", "start", "-S", "-W", "-n", `${APP}/app.sharely.spike.push.MainActivity`);
   const find = () => /registered (\S+)/.exec(logs())?.[1] ?? null;
   const installationId = await until(find, 20_000, "the address of the app");
   const offset = clockOffset();
   return {
     address: { kind: "fcm", installationId },
-    close() {
+    async close() {
       adb("shell", "input", "keyevent", "HOME");
-      adb("shell", "am", "kill", APP);
-      if (isRunning()) throw new Error("the app still runs");
+      // Like the system, `am kill` only ends apps that have been in the background for a moment.
+      const isGone = () => {
+        adb("shell", "am", "kill", APP);
+        return isRunning() ? null : true;
+      };
+      await until(isGone, 30_000, "the end of the app");
+      if (!isDozing) return;
+      adb("shell", "input", "keyevent", "SLEEP");
+      adb("shell", "dumpsys", "deviceidle", "force-idle");
+      const state = adb("shell", "dumpsys", "deviceidle", "get", "deep");
+      if (state !== "IDLE") throw new Error(`the phone does not doze: ${state}`);
     },
     arrival: (itemId) =>
       until(
@@ -95,7 +105,9 @@ async function openAndroid(): Promise<Receiver> {
         ARRIVAL_MS,
         "the push",
       ),
-    stop: () => undefined,
+    stop: () => {
+      if (isDozing) adb("shell", "dumpsys", "deviceidle", "unforce");
+    },
   };
 }
 
@@ -135,7 +147,7 @@ async function openWeb(relay: string): Promise<Receiver> {
   const found = await until(() => address, 5 * 60_000, "the subscription of the browser");
   return {
     address: found,
-    close: () => undefined,
+    close: () => Promise.resolve(),
     arrival: (itemId) =>
       until(
         () => arrivals.find(({ data }) => data.includes(itemId)) ?? null,
@@ -149,7 +161,7 @@ async function openWeb(relay: string): Promise<Receiver> {
 async function measure(pc: VirtualDevice, receiver: Receiver, count: number) {
   const times: number[] = [];
   for (let index = 0; index < count; index++) {
-    receiver.close();
+    await receiver.close();
     const item = await pc.seal({ kind: "text", text: `sharely push test ${index}` });
     const sentAt = Date.now();
     await pc.put(item);
@@ -165,26 +177,65 @@ async function measure(pc: VirtualDevice, receiver: Receiver, count: number) {
   );
 }
 
+/** Addresses that the services have never given out. The log of the relay shows what they say. */
+async function sendToNobody(pc: VirtualDevice) {
+  const keys = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveBits",
+  ]);
+  const point = Buffer.from(await crypto.subtle.exportKey("raw", keys.publicKey));
+  const browser = {
+    kind: "web-push",
+    p256dh: point.toString("base64url"),
+    auth: Buffer.alloc(16, 7).toString("base64url"),
+  };
+  const nobody = randomBytes(60).toString("base64url");
+  for (const wrong of [
+    { kind: "fcm", installationId: `c${randomBytes(16).toString("base64url").slice(1)}` },
+    { ...browser, endpoint: `https://fcm.googleapis.com/fcm/send/${nobody}` },
+    { ...browser, endpoint: `https://web.push.apple.com/${nobody}` },
+  ]) {
+    const phone = await addDevice(pc);
+    await phone.request("PUT", "/push", JSON.stringify(wrong));
+    phone.disconnect();
+    await pause(1_000);
+    // The second one shows whether the relay still uses the address.
+    for (let count = 0; count < 2; count++) {
+      await pc.sendText("sharely push test");
+      await pause(PAUSE_MS);
+    }
+    await pc.removeDevice(phone.id);
+    console.log(`two items for ${"endpoint" in wrong ? wrong.endpoint.slice(0, 34) : "fcm"}`);
+  }
+}
+
 const [address = "", kind, count = "10"] = process.argv.slice(2);
 if (!address.includes("sharely-relay-preview")) throw new Error("only for the preview relay");
 const pepper = readPepper("preview");
 if (!pepper) throw new Error("the pepper of the preview relay is not on this computer");
 const query = await openDatabase(await openAccount(), "preview");
-const receiver = kind === "web" ? await openWeb(address) : await openAndroid();
+async function openReceiver(): Promise<Receiver | null> {
+  if (kind === "gone") return null;
+  return kind === "web" ? openWeb(address) : openAndroid(kind === "doze");
+}
+const receiver = await openReceiver();
 const relay = { transport: createWebTransport(address), audience: "sharely-relay-preview" };
 const { id, key } = await createKey(query, pepper, { memo: "push test", uses: 1, days: 1 });
 const pc = await VirtualDevice.createSpace(relay, key);
 await pc.connect();
 try {
-  const phone = await addDevice(pc);
-  await phone.request("PUT", "/push", JSON.stringify(receiver.address));
-  phone.disconnect();
-  await pause(1_000);
-  await measure(pc, receiver, Number(count));
-  await pc.removeDevice(phone.id);
+  if (!receiver) {
+    await sendToNobody(pc);
+  } else {
+    const phone = await addDevice(pc);
+    await phone.request("PUT", "/push", JSON.stringify(receiver.address));
+    phone.disconnect();
+    await pause(1_000);
+    await measure(pc, receiver, Number(count));
+    await pc.removeDevice(phone.id);
+  }
 } finally {
   pc.channel.send({ type: "device.leave" });
   await pc.channel.closed;
   await revokeKey(query, id);
-  receiver.stop();
+  receiver?.stop();
 }

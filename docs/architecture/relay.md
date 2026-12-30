@@ -72,7 +72,7 @@ GET    /healthz                                  비밀값과 D1 확인, 배포 
 | 연결되지 않은 기기 | 바로 보냄. 앞의 푸시에서 5초가 지나지 않았으면 그때까지 모아 가장 새 항목으로 하나만 |
 | 꺼져 있던 기기 | FCM `collapse_key`와 Web Push `Topic`으로 가장 새 푸시 하나만 받음 |
 | 429, 5xx, 응답 없음 | 10초부터 두 배씩 늘려 8번까지. `Retry-After`가 있으면 지키고, 없는 429는 60초 이상 |
-| FCM `UNREGISTERED`, `INVALID_ARGUMENT`, Web Push 404, 410 | 주소 삭제. 앱은 켤 때마다 다시 등록해야 함 |
+| FCM `UNREGISTERED`, `INVALID_ARGUMENT`, Web Push 404, 410, Apple 400의 `BadWebPushToken`과 `BadDeviceToken` | 주소 삭제. 앱은 켤 때마다 다시 등록해야 함 |
 | 그 밖의 오류 | 기록하고 그만둠. 주소는 남김 |
 
 계획은 `SpaceObject`의 저장소에 두고 알람이 보냅니다. 서버가 잠들거나 다시 시작해도 남습니다. 알람은 하나뿐이라 정리 작업과 함께 쓰며, 푸시가 먼저입니다. FCM 접속 토큰(1시간)과 VAPID 토큰(12시간)은 공간마다 저장해 다시 씁니다.
