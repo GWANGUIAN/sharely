@@ -23,8 +23,11 @@ export interface ToastMessage {
   action?: { label: string; hint: string; onPress: () => void };
   /** Milliseconds. Hovering or focusing the toast pauses it. */
   duration?: number;
+  /** It is gone: time ran out, someone closed it or used its button, or newer ones took its place. */
+  onClose?: () => void;
 }
 
+type ShownToast = ToastMessage & { id: number };
 type ShowToast = (message: ToastMessage) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
@@ -37,19 +40,30 @@ export interface ToastProviderProps {
 }
 
 export function ToastProvider({ label, closeLabel, children }: ToastProviderProps) {
-  const [toasts, setToasts] = useState<(ToastMessage & { id: number })[]>([]);
+  const [toasts, setToasts] = useState<readonly ShownToast[]>([]);
+  // The latest list, so that each toast ends exactly once however quickly they follow.
+  const latest = useRef<readonly ShownToast[]>([]);
   const nextId = useRef(0);
-  const show = useCallback<ShowToast>((message) => {
-    const id = nextId.current++;
-    setToasts((current) => [...current, { ...message, id }].slice(-VISIBLE_TOASTS));
+  const keep = useCallback((next: readonly ShownToast[]) => {
+    const gone = latest.current.filter((toast) => !next.includes(toast));
+    latest.current = next;
+    setToasts(next);
+    for (const toast of gone) toast.onClose?.();
   }, []);
-  const remove = (id: number) => setToasts((current) => current.filter((toast) => toast.id !== id));
+  const show = useCallback<ShowToast>(
+    (message) => {
+      const toast = { ...message, id: nextId.current++ };
+      keep([...latest.current, toast].slice(-VISIBLE_TOASTS));
+    },
+    [keep],
+  );
+  const remove = (id: number) => keep(latest.current.filter((toast) => toast.id !== id));
 
   return (
     <ToastContext value={show}>
       <Primitive.Provider label={label} swipeDirection="right">
         {children}
-        {toasts.map(({ id, ...message }) => (
+        {toasts.map(({ id, onClose: _, ...message }) => (
           <ToastItem key={id} {...message} closeLabel={closeLabel} onClosed={() => remove(id)} />
         ))}
         <Primitive.Viewport

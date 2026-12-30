@@ -1,6 +1,8 @@
 import { en } from "./messages/en.ts";
 import { ko } from "./messages/ko.ts";
 
+export { type Picture, pictureOf } from "./pictures.ts";
+
 export type MessageKey = keyof typeof ko;
 export type Locale = "ko" | "en";
 
