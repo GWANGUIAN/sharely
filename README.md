@@ -19,5 +19,6 @@
 
 - [문서 지도와 진행 상황](docs/README.md)
 - [세션별 계획과 프롬프트](docs/sessions/README.md)
+- [세션 프롬프트 모음](docs/sessions/prompts.md)
 - [직접 해야 할 작업](docs/manual-tasks.md)
 - [이미지 목록과 프롬프트](docs/assets/image-prompts.md)

@@ -16,7 +16,7 @@
 | 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) |
 | 이미지 | [이미지 목록과 프롬프트](assets/image-prompts.md) |
 | 이전 앱 | [디자인 값과 교훈](reference/legacy-app.md) |
-| 진행 | [세션 문서](sessions/README.md) · [직접 할 작업](manual-tasks.md) |
+| 진행 | [세션 문서](sessions/README.md) · [프롬프트 모음](sessions/prompts.md) · [직접 할 작업](manual-tasks.md) |
 
 내용이 서로 다르면 **결정 기록 → 구조/제품 문서 → 세션 문서** 순으로 우선합니다. 다른 점을 발견하면 같은 PR에서 고칩니다.
 
