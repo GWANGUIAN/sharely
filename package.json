@@ -1,0 +1,17 @@
+{
+  "name": "sharely",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "biome check --error-on-warnings . && node --test \"scripts/*.test.mjs\" && node scripts/check-dependencies.mjs && turbo boundaries && turbo run typecheck test build",
+    "fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "turbo": "catalog:"
+  }
+}

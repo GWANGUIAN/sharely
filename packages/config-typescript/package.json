@@ -1,0 +1,7 @@
+{
+  "name": "@sharely/config-typescript",
+  "private": true,
+  "exports": {
+    "./*.json": "./*.json"
+  }
+}

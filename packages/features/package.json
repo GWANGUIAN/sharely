@@ -1,0 +1,21 @@
+{
+  "name": "@sharely/features",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sharely/i18n": "workspace:*",
+    "@sharely/platform": "workspace:*"
+  },
+  "devDependencies": {
+    "@sharely/config-typescript": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
