@@ -89,7 +89,7 @@ Sharely S04 "UX 프로토타입" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: PR_LINK
+PR: [#7](https://github.com/GWANGUIAN/sharely/pull/7)
 
 **완료한 것**
 - Storybook `Flows`에 연결, 타임라인, 단축키와 설정, 설치 전 접속 화면. PC와 폰이 같은 가짜 데이터를 보며 서로 주고받음
