@@ -41,10 +41,10 @@ Windows · 브랜치 `chore/monorepo`
 8. `assets/brand` 전체(원본, SVG, `icons`, `fonts`, `review`, `scripts`, `.gitattributes`)를 `packages/brand`로 옮기고 README의 로고 경로와 이미지 문서도 갱신. `scripts/package.json`의 의존성은 `packages/brand`로 합치고 따로 만든 `pnpm-lock.yaml`은 삭제. `verify`를 `pnpm check`에 포함하고 CI(Linux)에서도 같은 파일이 나오는지 확인
 
 ## 완료 기준
-- [ ] 새로 받은 저장소에서 `pnpm install`과 `pnpm check` 한 번으로 전체 검사 통과
-- [ ] 두 번째 실행은 캐시 사용
-- [ ] 금지된 의존 관계를 넣으면 CI 실패
-- [ ] PR에서 CI 통과
+- [x] 새로 받은 저장소에서 `pnpm install`과 `pnpm check` 한 번으로 전체 검사 통과
+- [x] 두 번째 실행은 캐시 사용
+- [x] 금지된 의존 관계를 넣으면 CI 실패
+- [x] PR에서 CI 통과
 
 ## 검증 방법
 - 임시 폴더에 새로 복제해 처음부터 실행
@@ -86,4 +86,31 @@ Sharely S02 "모노레포와 CI" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-_세션이 끝나면 작성합니다: 완료한 것, 계획과 달라진 것, 확인하지 못한 것, PR 링크._
+PR: [#2](https://github.com/GWANGUIAN/sharely/pull/2), 병합 뒤 찾은 CI 수정과 이 결과 문서는 [#3](https://github.com/GWANGUIAN/sharely/pull/3)
+
+**완료한 것**
+- pnpm 12와 Turborepo 작업 공간, 버전 catalog, 패키지 11개와 공유 tsconfig
+- `pnpm check` 하나로 형식, 린트, 의존 규칙, 타입, 테스트, 빌드를 검사
+- CI(PR과 `main`), 비밀값 검사(gitleaks), Dependabot
+- `assets/brand`를 `packages/brand`로 이동. 다시 만든 아이콘이 기존 파일과 모두 일치
+
+**검증한 것** (2026-12-30, Windows 11, Node 24.18)
+- 공백과 한글이 든 임시 폴더에 새로 복제해 `pnpm install`과 `pnpm check` 통과. 두 번째 실행은 21개 작업 모두 캐시 사용
+- 일부러 넣은 위반이 모두 실패: 표에 없는 의존성, 선언하지 않은 import(타입만 가져온 경우 포함), 다른 패키지 파일 import, `core`의 DOM과 Node 사용, 빠진 번역, `any`, 빈 `catch`
+- `platform`만 고치면 `platform`과 `features`만 실행
+- CI(Linux)에서도 아이콘이 기존 파일과 똑같이 만들어짐
+- CI에서 `core` → `features` 의존을 넣은 커밋은 실패하고 되돌린 커밋은 통과(#3)
+- #2의 `--affected`는 기준 브랜치를 찾지 못해 전체를 실행했음. PR의 기준 커밋을 넘기도록 #3에서 수정
+
+**계획과 달라진 것**
+- `lint`는 Turborepo 작업으로 만들지 않음. Biome이 저장소 전체를 1초 안에 검사해 캐시할 이유가 없고, 패키지 밖의 파일도 함께 검사할 수 있음
+- `build` 작업은 정의만 있고 실행할 대상이 없음. 패키지는 소스를 그대로 공개하며 첫 앱부터 쓰임
+- `config-tailwind`는 쓰는 곳이 없어 만들지 않음. S03에서 필요한지 결정
+- `wrangler`는 S08에서 `apps/relay`에 설치. 그 전의 M-04는 `pnpm dlx`로 실행
+- brand 스크립트 이름을 `build` → `icons`, `verify` → `test`로 변경. `build`로 두면 `pnpm check`가 아이콘을 덮어쓴 뒤 검사하게 됨
+- 의존 규칙 표에 `testing`과 `apps/storybook`을 추가. `tools/admin`은 S08에서 결정
+- 줄바꿈을 저장소 전체에서 LF로 고정. Windows의 자동 변환 때문에 형식 검사가 실패하는 것을 막음
+
+**확인하지 못한 것**
+- macOS에서의 `pnpm check`: S12에서 확인
+- Dependabot의 첫 실행: 병합한 뒤에 동작함
