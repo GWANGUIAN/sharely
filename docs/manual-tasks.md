@@ -24,13 +24,13 @@ gh secret set 이름 --env production
 | ID | 작업 | 필요한 시점 | 상태 |
 |---|---|---|---|
 | [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☑ (MacBook은 S12 전) |
-| [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ (Android Studio 업데이트만 남음, S06 전) |
+| [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ (Android Studio 업데이트만 남음, S14 전) |
 | [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☐ |
 | [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☐ |
 | [M-05](#m-05-r2-켜기) | R2 켜기 | S08 전 | ☐ |
 | [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☐ |
-| [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S06, S15 전 | ☐ |
-| [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☐ |
+| [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S15 전 | ☐ |
+| [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☑ (S14 때 다시 연결) |
 | [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ |
 | [M-10](#m-10-android-배포-서명키) | Android 배포 서명키 | S14 전 | ☐ |
 | [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
@@ -39,6 +39,7 @@ gh secret set 이름 --env production
 | [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ |
 | [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
+| [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☐ |
 
 ---
 
@@ -112,7 +113,7 @@ gh secret set CLOUDFLARE_ACCOUNT_ID --env production
 **확인:** Actions의 배포 작업이 성공합니다.
 
 ## M-07 테스트용 iPhone
-S06과 S15에 iOS 16.4 이상인 실제 iPhone이 필요합니다. 홈 화면 설치, 알림, 카메라, 단축어는 실제 기기에서 확인해야 합니다. 직접 가진 기기가 없으면 지인에게 30분 정도 빌릴 일정을 잡아 주세요. 없으면 해당 항목은 "미검증"으로 남기고 진행합니다.
+S15에 iOS 16.4 이상인 실제 iPhone이 필요합니다. 2026-12-30 기준으로 가진 기기가 없어 S15 전에 지인에게 빌릴 일정을 잡아 주세요. 카메라 QR, 잠금 화면 알림, 오래 닫아 둔 뒤의 연결은 시뮬레이터로 확인할 수 없습니다. 시뮬레이터로 되는 것은 [M-17](#m-17-맥북의-xcode)과 S06b에서 먼저 확인합니다.
 
 ## M-08 Android 폰 연결
 S20+는 2026-12-30에 연결된 것을 확인했습니다. 다시 연결할 때:
@@ -238,3 +239,15 @@ VAPID 키가 바뀌면 모든 아이폰에서 알림을 다시 켜야 하고, `R
 
 ## M-16 예전 Google 인증 정보 정리
 이전 앱이 쓰던 Google Drive 로그인 정보는 새 버전에서 쓰지 않습니다. [Google Cloud 사용자 인증 정보](https://console.cloud.google.com/apis/credentials)에서 예전 OAuth 클라이언트를 삭제하는 것을 권합니다. 삭제하면 이미 설치된 이전 앱의 Google Drive 연동도 멈춥니다.
+
+## M-17 맥북의 Xcode
+S06b에서 iOS 시뮬레이터를 쓰기 위한 준비입니다. **맥북에서** 합니다. 용량이 크므로 저장 공간과 시간을 넉넉히 잡습니다.
+
+1. App Store에서 **Xcode**를 설치하고 한 번 열어 약관에 동의합니다. 시뮬레이터만 쓸 때는 유료 Apple 개발자 계정이 필요 없습니다.
+2. Xcode → Settings → **Components**에서 최신 iOS 시뮬레이터를 받습니다.
+3. [Node.js](https://nodejs.org/) 24 이상을 설치하고, `gh auth login` 후 저장소를 받아 [M-01](#m-01-커밋-이메일-설정)을 실행합니다.
+
+**확인:** 맥북 터미널에서 아래 명령에 iPhone 목록이 나옵니다.
+```bash
+xcrun simctl list devices available
+```

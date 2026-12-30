@@ -8,8 +8,8 @@
 | [0002](0002-no-account.md) | 계정 없이 공간과 등록키 | 확정 |
 | [0003](0003-e2ee.md) | 내용은 종단간 암호화 | 확정 |
 | [0004](0004-desktop-hotkeys.md) | `Ctrl+Shift+C/V` 기본, 예외 앱 제공 | Windows 확정, macOS는 S12 검증 후 확정 |
-| [0005](0005-android-clipboard.md) | Android 자동 공유는 검증 후 선택 기능 | S06 검증 후 확정 |
-| [0006](0006-iphone-web.md) | 아이폰은 홈 화면 웹앱 | 확정, 단축어는 S06 |
+| [0005](0005-android-clipboard.md) | Android는 타일과 공유 시트가 기본, 자동 공유는 실험 기능 | 확정 |
+| [0006](0006-iphone-web.md) | 아이폰은 홈 화면 웹앱 | 확정, 단축어는 S06b까지 보류 |
 | [0007](0007-distribution.md) | 스토어 없이 직접 배포 | 확정 |
 
 형식: 배경 / 결정 / 이유 / 영향 / 다시 검토할 조건

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sharely 실험</string>
+    <string name="tile_label">Sharely 실험 보내기</string>
+    <string name="service_summary">복사 감지 실험용입니다. 측정이 끝나면 삭제합니다.</string>
+    <style name="Transparent" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>
