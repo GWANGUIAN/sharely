@@ -21,6 +21,7 @@ export class FakeItems {
   readonly #space: FakeSpace;
   readonly #rows = new Map<string, Row>();
   readonly #joinedSeq = new Map<string, number>();
+  #isDamaging = false;
 
   constructor(space: FakeSpace) {
     this.#space = space;
@@ -29,6 +30,26 @@ export class FakeItems {
   /** How many items still wait for a device. */
   get waiting() {
     return [...this.#rows.values()].filter(({ kind }) => kind === "item").length;
+  }
+
+  /** IDs in the order in which the relay took them. */
+  get order() {
+    return [...this.#rows.keys()];
+  }
+
+  /** Sends an item again to everyone it was for, as a broken or hostile relay might. */
+  repeat(itemId: string) {
+    const row = this.#rows.get(itemId);
+    if (!row) throw new Error("there is no such item");
+    const { item, senderId } = row;
+    this.lastSeq += 1;
+    const others = this.#space.online.filter((deviceId) => deviceId !== senderId);
+    this.#space.broadcast({ type: "item.new", seq: this.lastSeq, item }, others);
+  }
+
+  /** Changes the ciphertext of the next item. */
+  damageNext() {
+    this.#isDamaging = true;
   }
 
   addDevices({ devices }: Roster) {
@@ -58,7 +79,9 @@ export class FakeItems {
       const blob = this.#space.uploading(deviceId, blobId);
       if (!blob || !this.#space.isComplete(blob)) return fail("BLOB_NOT_FOUND", itemId);
     }
-    const seq = this.store(item, deviceId);
+    const damaged = { ...item, ciphertext: "A".repeat(item.ciphertext.length) };
+    const seq = this.store(this.#isDamaging ? damaged : item, deviceId);
+    this.#isDamaging = false;
     return { ok: true, value: { type: "item.stored", seq, itemId } };
   }
 

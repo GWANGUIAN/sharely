@@ -13,22 +13,43 @@ interface Timer {
 }
 
 const HOUR = 60 * 60 * 1000;
-/** Timers of at most this distance only model a delay, so nothing has to finish before them. */
-const SHORT_MS = 500;
-const LONG_TURNS = 8;
+/** Every system that runs these tests has it, but not every one that uses the types. */
+declare function setImmediate(run: () => void): void;
 
-/**
- * Lets work that does not use this clock go on, such as encryption, which runs on other threads.
- * There is no way to ask whether it is finished. If it is not, a timer comes first, just as on a
- * slow computer.
- */
-async function letWorkGoOn(turns: number) {
-  for (let turn = 0; turn < turns; turn++)
-    await new Promise<void>((resolve) => setTimeout(resolve));
+let busy = 0;
+let isCounting = false;
+
+/** Encryption runs on other threads, and nothing else tells whether it has finished. */
+function countEncryption() {
+  if (isCounting) return;
+  isCounting = true;
+  const { subtle } = crypto;
+  const original = subtle as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+  const names = ["decrypt", "deriveBits", "digest", "encrypt", "exportKey", "generateKey"];
+  for (const name of [...names, "importKey", "sign", "verify"]) {
+    const run = original[name]?.bind(subtle);
+    if (!run) throw new Error(`there is no ${name}`);
+    const counted = async (...args: unknown[]) => {
+      busy += 1;
+      try {
+        return await run(...args);
+      } finally {
+        busy -= 1;
+      }
+    };
+    Object.defineProperty(subtle, name, { value: counted, configurable: true });
+  }
+}
+
+/** Waits until nothing goes on any more except for what waits for this clock. */
+async function letWorkFinish() {
+  do await new Promise<void>((resolve) => setImmediate(resolve));
+  while (busy > 0);
 }
 
 /** A clock that only moves when a test tells it to. */
 export function createFakeClock(start = 0): FakeClock {
+  countEncryption();
   let current = start;
   const timers = new Set<Timer>();
 
@@ -37,10 +58,10 @@ export function createFakeClock(start = 0): FakeClock {
     for (const timer of timers) if (!next || timer.at < next.at) next = timer;
     return next;
   };
-  const step = async (until: number): Promise<boolean> => {
-    const before = nextTimer();
-    await letWorkGoOn(before && before.at - current <= SHORT_MS ? 1 : LONG_TURNS);
-    const next = nextTimer(); // The work may have added an earlier one.
+  const step = async (until: number, isDone = () => false): Promise<boolean> => {
+    await letWorkFinish(); // It may add an earlier timer, or be all that was missing.
+    if (isDone()) return false;
+    const next = nextTimer();
     if (!next || next.at > until) return false;
     timers.delete(next);
     current = Math.max(current, next.at);
@@ -51,26 +72,22 @@ export function createFakeClock(start = 0): FakeClock {
   return {
     now: () => current,
     schedule(ms, run) {
-      const timer = { at: current + ms, run };
+      const timer = { at: current + Math.ceil(ms), run }; // Real clocks show whole milliseconds.
       timers.add(timer);
       return () => {
         timers.delete(timer);
       };
     },
     async advance(ms) {
-      const until = current + ms;
+      const until = current + Math.ceil(ms);
       while (await step(until));
       current = until;
     },
     async runUntil(isDone, limitMs = HOUR) {
       const until = current + limitMs;
       while (!isDone()) {
-        if ((await step(until)) || isDone()) continue;
-        // Nothing is planned, but work may still be going on.
-        await letWorkGoOn(LONG_TURNS * 10);
-        if (!isDone() && (nextTimer()?.at ?? Number.POSITIVE_INFINITY) > until) {
-          throw new Error(`still not done after ${limitMs} ms`);
-        }
+        if ((await step(until, isDone)) || isDone()) continue;
+        throw new Error(`still not done after ${limitMs} ms`);
       }
     },
   };

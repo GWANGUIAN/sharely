@@ -372,10 +372,29 @@ importers:
         version: 2.6.2
 
   packages/client:
+    dependencies:
+      '@sharely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sharely/crypto':
+        specifier: workspace:*
+        version: link:../crypto
+      '@sharely/platform':
+        specifier: workspace:*
+        version: link:../platform
+      '@sharely/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@sharely/config-typescript':
         specifier: workspace:*
         version: link:../config-typescript
+      '@sharely/testing':
+        specifier: workspace:*
+        version: link:../testing
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

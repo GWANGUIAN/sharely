@@ -112,6 +112,8 @@ export function createFaultyNetwork(
       return new Promise((resolve) => {
         let socket: TransportSocket | null = null;
         let state: "opening" | "open" | "frozen" | "closed" = "opening";
+        /** The device has hung up. What it sent before still arrives, as with a real WebSocket. */
+        let isClosing = false;
         const busyUntil = { up: 0, down: 0 };
         /** Keeps the order of one connection. */
         const travel = (way: "up" | "down", arrive: () => void) => {
@@ -125,7 +127,7 @@ export function createFaultyNetwork(
           if (before === "opening") resolve(err("unreachable"));
           if (before === "closed") return;
           socket?.close();
-          if (before === "open") listener.onClose(LOST);
+          if (before === "open" && !isClosing) listener.onClose(LOST);
         };
         const entry: Open = {
           lose,
@@ -144,14 +146,14 @@ export function createFaultyNetwork(
               travel("down", () => {
                 if (state !== "open") return;
                 if (random() < network.lossRate) lose();
-                else listener.onMessage(text);
+                else if (!isClosing) listener.onMessage(text);
               }),
             onClose: (code) =>
               travel("down", () => {
                 if (state !== "open") return;
                 state = "closed";
                 open.delete(entry);
-                listener.onClose(code);
+                if (!isClosing) listener.onClose(code);
               }),
           });
           if (!connected.ok) return lose();
@@ -169,9 +171,13 @@ export function createFaultyNetwork(
                   else send(text);
                 }),
               close: () => {
-                state = "closed";
-                open.delete(entry);
-                close();
+                isClosing = true;
+                travel("up", () => {
+                  if (state !== "open") return;
+                  state = "closed";
+                  open.delete(entry);
+                  close();
+                });
               },
             },
           });
