@@ -18,5 +18,10 @@
         "noEmptyBlockStatements": "error"
       }
     }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   }
 }

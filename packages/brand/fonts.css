@@ -1,0 +1,13 @@
+@font-face {
+  font-family: "KerisKedyuche";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/KERISKEDU_R.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "KerisKedyuche";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/KERISKEDU_B.woff2") format("woff2");
+}

@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./theme.css": "./theme.css"
   },
   "scripts": {
+    "css": "node scripts/build-css.ts",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "node scripts/build-css.ts --check && vitest run"
   },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",
