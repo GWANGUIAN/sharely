@@ -87,7 +87,7 @@ Sharely S03 "디자인 시스템" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: PRLINK
+PR: [#6](https://github.com/GWANGUIAN/sharely/pull/6)
 
 **완료한 것**
 - 3단계 토큰과 Tailwind 테마 CSS, 어두운 테마와 밝은 테마, 고대비 값
