@@ -2,7 +2,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import opentype from "opentype.js";
 import {
   BRAND_DIR,
   encodeIcns,
@@ -19,7 +18,7 @@ import {
 export const LOGO_PATHS_FILE = path.join(BRAND_DIR, "logo-paths.ts");
 const BACKGROUND = "#FFFFFF";
 const TITLE_ON_LIGHT = ["#39AFFF", "#1565C0"];
-const TITLE_ON_DARK = ["#8FD3FF", "#39AFFF"];
+const TITLE_ON_DARK = ["#39AFFF", "#8FD3FF"];
 const COLORS = {
   brand: null, // colours stored in the master files
   light: { body: "#1E88E5", overlap: "#0D5CA6" }, // light Windows taskbar
@@ -125,34 +124,22 @@ function trayIcon(size, theme, status) {
 const trayTemplate = (size, status) =>
   withStatus(size, monoMark(markFor(size), size, snap(size, 16 / 18), "#000"), status, "#000");
 
-const titleFont = loadFont("GasoekOne-Regular.ttf");
-
-function loadFont(file) {
-  const ttf = fs.readFileSync(path.join(BRAND_DIR, "fonts", file));
-  return opentype.parse(ttf.buffer.slice(ttf.byteOffset, ttf.byteOffset + ttf.byteLength));
-}
-
-/** Shapes of the logo with the "Sharely" title. */
+/**
+ * Shapes of the logo followed by "harely", so that the mark reads as the capital S.
+ * `logo-title.svg` is drawn for a mark that is 160 high and starts at 0.
+ */
 function lockupShapes() {
   const height = 160;
   const width = (MARK_WIDTH / MARK_HEIGHT) * height;
-  const { body, overlap } = placeMark(large, height, width / 2, height / 2);
-  const fontSize = 165;
-  const capHeight = (titleFont.tables.os2.sCapHeight / titleFont.unitsPerEm) * fontSize;
-  const baseline = height / 2 + capHeight / 2;
-  // Kerning pairs such as "ly" are listed under the Latin script only.
-  const text = titleFont.getPath("Sharely", width + 30, baseline, fontSize, {
-    kerning: true,
-    script: "latn",
-  });
-  const box = text.getBoundingBox();
-  const right = Math.ceil(box.x2);
+  const svgText = fs.readFileSync(path.join(BRAND_DIR, "logo-title.svg"), "utf8");
+  const [, right, bottom] = svgText.match(/viewBox="0 0 (\d+) (\d+)"/) ?? [];
+  const title = svgText.match(/<path d="([^"]+)"/)?.[1];
+  if (!right || !bottom || !title) throw new Error("logo-title.svg: size or path not found");
   return {
-    viewBox: `0 0 ${right} ${Math.ceil(Math.max(height, box.y2))}`,
-    body,
-    overlap,
-    title: text.toPathData(2),
-    gradient: { x1: Math.floor(box.x1), y1: 0, x2: right, y2: height },
+    viewBox: `0 0 ${right} ${bottom}`,
+    ...placeMark(large, height, width / 2, height / 2),
+    title,
+    gradient: { x1: Math.floor(width), y1: 0, x2: Number(right), y2: height },
   };
 }
 
