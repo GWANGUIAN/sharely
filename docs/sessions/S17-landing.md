@@ -10,7 +10,7 @@ Windows (맥 화면은 MacBook에서 촬영) · 브랜치 `feat/landing`
 
 ## 선행 조건
 - S16 병합
-- [M-03 이미지](../manual-tasks.md#m-03-이미지-생성) L-01 ~ L-04(없으면 CSS 배경으로 시작)
+- [M-03 이미지](../manual-tasks.md#m-03-이미지-생성) L-01 ~ L-04. 원본은 `packages/brand/generated/`. L-01은 배경이 `#0B0F14`보다 어두우므로 페이지와 이어지는 곳을 맞춤
 
 ## 먼저 읽을 문서
 - [assets/image-prompts.md](../assets/image-prompts.md)

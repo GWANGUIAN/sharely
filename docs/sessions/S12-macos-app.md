@@ -11,7 +11,7 @@ macOS에서 단축키와 권한 흐름을 먼저 검증한 뒤 같은 품질의 
 ## 선행 조건
 - S11 병합
 - [M-12 맥북 준비](../manual-tasks.md#m-12-맥북-준비)
-- 가능하면 이미지 A-05
+- 이미지 A-05: `packages/brand/generated/dmg-background@2x.png`. 1320×800과 660×400으로 줄여 씀
 
 ## 먼저 읽을 문서
 - [decisions/0004-desktop-hotkeys.md](../decisions/0004-desktop-hotkeys.md)
