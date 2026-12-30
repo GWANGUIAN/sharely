@@ -34,7 +34,7 @@
 | [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 완료 | [#11](https://github.com/GWANGUIAN/sharely/pull/11) |
 | [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 완료 | [#12](https://github.com/GWANGUIAN/sharely/pull/12) |
 | [S09 클라이언트 SDK와 파일 전송](sessions/S09-client-sdk.md) | 완료 | [#13](https://github.com/GWANGUIAN/sharely/pull/13) |
-| [S10 공용 화면](sessions/S10-features-ui.md) | 완료 | [#14](https://github.com/GWANGUIAN/sharely/pull/14) |
+| [S10 공용 화면](sessions/S10-features-ui.md) | 완료 | [#14](https://github.com/GWANGUIAN/sharely/pull/14), [#16 복구 코드](https://github.com/GWANGUIAN/sharely/pull/16) |
 | [S11 Windows 앱](sessions/S11-windows-app.md) | 대기 | |
 | [S12 macOS 앱](sessions/S12-macos-app.md) | 대기 | |
 | [S13 알림 서버](sessions/S13-push.md) | 대기 | |
