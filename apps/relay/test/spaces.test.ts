@@ -98,6 +98,12 @@ describe("logging in", () => {
     await device.sendText("still here");
   });
 
+  it("answers when a device closes the connection", async () => {
+    const { channel } = await createSpace();
+    channel.close();
+    expect(await channel.closed).toBe(1000);
+  });
+
   it("gives a new token on request, and refuses a changed one", async () => {
     const device = await createSpace();
     device.channel.send({ type: "token.request" });

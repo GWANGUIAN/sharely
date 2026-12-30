@@ -14,7 +14,11 @@ export function createNodeTransport(address: string): RelayTransport {
       socket.addEventListener("message", ({ data }) => listener.onMessage(String(data)));
       socket.addEventListener("close", ({ code }) => listener.onClose(code));
       return new Promise((resolve, reject) => {
-        socket.addEventListener("error", () => reject(new Error(`no connection to ${path}`)));
+        // Fails only what is still opening: after that, the close event says how it ended.
+        socket.addEventListener("error", (event) => {
+          const cause = event instanceof ErrorEvent ? event.message : "";
+          reject(new Error(`no connection to ${path} ${cause}`));
+        });
         socket.addEventListener("open", () =>
           resolve({ send: (text) => socket.send(text), close: () => socket.close(1000) }),
         );

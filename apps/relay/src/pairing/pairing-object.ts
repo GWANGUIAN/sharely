@@ -7,6 +7,7 @@ import {
   parsePairingOpen,
   protocolError,
 } from "@sharely/protocol";
+import { replyToClose } from "../close-reply.ts";
 import { CLOSE, PAIRING_TRIES } from "../config.ts";
 import { logError } from "../log.ts";
 import { OpeningTimers } from "../opening-timers.ts";
@@ -106,6 +107,7 @@ export class PairingObject extends DurableObject<Env> {
   }
 
   override async webSocketClose(socket: WebSocket): Promise<void> {
+    replyToClose(socket);
     this.#opening.stop(socket);
     const state = this.#stateOf(socket);
     this.#setState(socket, { step: "closed" });

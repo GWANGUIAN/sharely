@@ -13,6 +13,7 @@ import {
   type SignedRoster,
 } from "@sharely/protocol";
 import { deleteBlobs } from "../blob-storage.ts";
+import { replyToClose } from "../close-reply.ts";
 import { CLOSE, limitsOf, TOKEN_MS } from "../config.ts";
 import { logError } from "../log.ts";
 import { OpeningTimers } from "../opening-timers.ts";
@@ -214,6 +215,7 @@ export class SpaceObject extends DurableObject<Env> {
   }
 
   override webSocketClose(socket: WebSocket): void {
+    replyToClose(socket);
     this.#opening.stop(socket);
     const state = this.#connections.stateOf(socket);
     this.#connections.setState(socket, { step: "closed" });

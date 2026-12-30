@@ -26,6 +26,12 @@ describe("pairing", () => {
     await guest.connect();
   });
 
+  it("answers when a device closes the connection", async () => {
+    const { channel } = await invite(await createSpace());
+    channel.close();
+    expect(await channel.closed).toBe(1000);
+  });
+
   it("uses a code only once", async () => {
     const host = await createSpace();
     const invitation = await invite(host);
