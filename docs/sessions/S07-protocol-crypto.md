@@ -29,6 +29,10 @@ Windows · 브랜치 `feat/protocol-crypto`
 - 네트워크와 저장소 구현(S08, S09)
 - Kotlin 구현(S14)
 
+## S02에서 넘어온 것
+- 공용 tsconfig(`base.json`)에는 DOM과 Node 타입이 없어 전역 `crypto`의 타입도 없습니다. DOM 전체를 켜지 말고 WebCrypto에 필요한 타입만 넣는 방법을 정합니다.
+- `core`의 `Result`, `protocol`의 `checkVersion`, `crypto`의 `equalBytes`는 최소 예시입니다. 설계에 맞게 바꿔도 됩니다.
+
 ## 작업
 1. `core`: 항목, 기기, 공간, 받는 대상, 만료, 한도, 보호된 내용 정책
 2. `protocol`: 메시지 스키마, 버전 협상, 오류 코드, 64KB 기준

@@ -23,6 +23,19 @@
 - 고정 시간 대기로 상태를 추측하지 않는다. 이벤트나 변경 번호를 확인한다.
 - 로직 변경에는 테스트를 함께 넣는다. 버그 수정은 재현 테스트부터 쓴다.
 
+## 명령어
+| 명령 | 하는 일 |
+|---|---|
+| `pnpm install` | 의존성 설치 |
+| `pnpm check` | 전체 검사(형식, 린트, 의존 규칙, 타입, 테스트, 빌드). PR 전에 통과해야 한다 |
+| `pnpm check --affected` | 타입, 테스트, 빌드를 `main`과 달라진 패키지만 실행. CI가 PR에서 쓴다 |
+| `pnpm fix` | 형식과 자동으로 고칠 수 있는 린트 수정 |
+| `pnpm --filter @sharely/core test` | 패키지 하나만 테스트 |
+| `pnpm --filter @sharely/brand icons` | 로고 SVG에서 모든 아이콘을 다시 만듦 |
+
+- 여러 패키지가 쓰는 외부 라이브러리 버전은 `pnpm-workspace.yaml`의 catalog에 적고 `"catalog:"`로 가져온다.
+- 새 패키지는 `scripts/dependency-rules.mjs`와 [의존 규칙 표](docs/architecture/packages.md#의존-규칙)에 함께 추가한다.
+
 ## 보안 규칙
 - 공개 저장소다. 비밀값, 개인 이메일, 실제 클립보드 내용을 커밋하거나 로그에 남기지 않는다.
 - 평문, 키, 등록키, 연결 코드는 서버 로그와 오류 메시지에 넣지 않는다.

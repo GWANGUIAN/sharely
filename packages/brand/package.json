@@ -1,0 +1,21 @@
+{
+  "name": "@sharely/brand",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./logo-mark.svg": "./logo-mark.svg",
+    "./logo-mark-small.svg": "./logo-mark-small.svg",
+    "./icons/*": "./icons/*",
+    "./fonts/*": "./fonts/*"
+  },
+  "scripts": {
+    "icons": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "opentype.js": "2.0.2",
+    "wawoff2": "2.0.1"
+  }
+}

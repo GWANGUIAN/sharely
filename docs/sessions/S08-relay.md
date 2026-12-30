@@ -30,6 +30,10 @@ Windows · 브랜치 `feat/relay`
 - 푸시 전송(S13)
 - 앱 화면
 
+## S02에서 넘어온 것
+- `wrangler`는 아직 설치하지 않았습니다. `apps/relay`를 만들 때 함께 설치합니다.
+- `tools/admin`은 의존 규칙에 없습니다. 필요한 패키지를 정해 `scripts/dependency-rules.mjs`와 의존 규칙 표에 추가합니다.
+
 ## 작업
 1. Durable Objects와 Workers 최신 문서와 관련 스킬 확인
 2. `SpaceObject`: 휴면 WebSocket, 서명 인증, 순번, 재동기화, 수신 확인 묶음 저장, 알람 만료
