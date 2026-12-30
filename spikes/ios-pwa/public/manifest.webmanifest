@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Sharely Spike",
+  "short_name": "Spike",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/icon.png", "sizes": "180x180", "type": "image/png" }],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "files", "accept": ["*/*"] }]
+    }
+  }
+}

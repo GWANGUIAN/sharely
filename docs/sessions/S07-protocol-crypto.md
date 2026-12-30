@@ -10,7 +10,7 @@ Windows · 브랜치 `feat/protocol-crypto`
 
 ## 선행 조건
 - S02 병합
-- 단축어 결론은 [S06b](S06b-spike-iphone.md)로 미뤄졌습니다. 끝나지 않았으면 봉인 규격은 만들지 말고 확장 지점만 남깁니다.
+- [S06b](S06b-spike-iphone.md) 병합
 
 ## 먼저 읽을 문서
 - [architecture/protocol.md](../architecture/protocol.md)
@@ -39,6 +39,10 @@ Windows · 브랜치 `feat/protocol-crypto`
 
 ## S06에서 넘어온 것
 - Android는 자기가 클립보드에 쓴 내용도 새 복사로 감지합니다. 받은 항목을 다시 보내지 않도록 `core`의 보호된 내용 정책 옆에 반복 전송을 막는 규칙을 둡니다.
+
+## S06b에서 넘어온 것
+- 아이폰 단축어를 채택했습니다. relay가 공개키로 봉인만 하는 `@sharely/crypto/seal`과 테스트 벡터를 만듭니다. 조건은 [보안 설계](../architecture/security.md#예외-아이폰-단축어)에 있고 정확한 형식은 여기서 정합니다.
+- 단축어로 들어온 항목은 파일 이름을 모르고 서버가 봉인했다는 점을 겉 정보로 구분할 수 있어야 합니다.
 
 ## 작업
 1. `core`: 항목, 기기, 공간, 받는 대상, 만료, 한도, 보호된 내용 정책

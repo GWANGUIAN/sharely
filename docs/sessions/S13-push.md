@@ -27,6 +27,9 @@ Windows · 브랜치 `feat/push`
 
 - Android와 웹앱의 수신 화면(S14, S15)
 
+## S06b에서 넘어온 것
+- iOS 시뮬레이터에서는 Web Push 구독이 되지 않았습니다([이유](../research/iphone-result.md#web-push)). 아이폰 수신은 실제 iPhone으로만 확인합니다.
+
 ## 작업
 1. `PushSender` 인터페이스와 FCM HTTP v1, Web Push 구현
 2. FCM 접속 토큰을 만료 전까지 재사용해 CPU와 요청 절약
