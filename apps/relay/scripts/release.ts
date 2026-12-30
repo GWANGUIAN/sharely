@@ -31,23 +31,33 @@ function deploy(account: Account, environment: Environment): Deployment {
   }
 }
 
-/** The version that answers at the moment, or null when nothing healthy does. */
-async function healthyVersion(address: string): Promise<string | null> {
+type Health = "healthy" | "unhealthy" | "unknown";
+
+/** A new domain stays unknown to a DNS server that was asked for it before it existed. */
+const isUnknownHost = (error: unknown) =>
+  error instanceof Error &&
+  error.cause instanceof Error &&
+  "code" in error.cause &&
+  error.cause.code === "ENOTFOUND";
+
+async function healthOf({ versionId, address }: Deployment): Promise<Health> {
   try {
     const response = await fetch(`${address}/healthz`, { signal: AbortSignal.timeout(10_000) });
     const { ok, version } = JSON.parse(await response.text());
-    return ok ? version : null;
-  } catch {
-    return null; // Not reachable yet: a new domain needs a moment for its certificate.
+    return ok && version === versionId ? "healthy" : "unhealthy";
+  } catch (error) {
+    // Anything else may pass too: a new domain needs a moment for its certificate.
+    return isUnknownHost(error) ? "unknown" : "unhealthy";
   }
 }
 
-async function isHealthy({ versionId, address }: Deployment): Promise<boolean> {
-  for (const end = Date.now() + HEALTH_MS; Date.now() < end; ) {
-    if ((await healthyVersion(address)) === versionId) return true;
+/** The last answer, once it is good or the time is up. */
+async function waitForHealth(deployment: Deployment): Promise<Health> {
+  for (const end = Date.now() + HEALTH_MS; ; ) {
+    const health = await healthOf(deployment);
+    if (health === "healthy" || Date.now() >= end) return health;
     await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
   }
-  return false;
 }
 
 await main(async () => {
@@ -57,9 +67,14 @@ await main(async () => {
   const name = nameOf(environment);
   wrangler(account, ["d1", "migrations", "apply", name, "--remote", "--env", environment]);
   const deployment = deploy(account, environment);
-  if (await isHealthy(deployment)) {
+  const health = await waitForHealth(deployment);
+  if (health === "healthy") {
     console.log(`${deployment.address} runs version ${deployment.versionId}`);
     return;
+  }
+  if (health === "unknown") {
+    // Says nothing about the version, so it stays.
+    throw new Error(`deployed, but not checked: this computer cannot find ${deployment.address}`);
   }
   // Goes back to the version before. The database and the stored files stay as they are.
   const message = "health check failed";
