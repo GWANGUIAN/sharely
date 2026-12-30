@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up keys that every implementation must be able to use. See packages/crypto/vectors/README.md."
+paths = ['''^packages/crypto/vectors/v\d+\.json$''']
