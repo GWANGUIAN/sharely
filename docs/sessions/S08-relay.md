@@ -120,7 +120,7 @@ Cloudflare는 반드시 default 프로필의 계정만 사용하고, sharely.str
 ```
 
 ## 세션 결과
-PR: PRLINK · 2026-12-31, Windows 11
+PR: [#12](https://github.com/GWANGUIAN/sharely/pull/12) · 2026-12-31, Windows 11
 
 **완료한 것**
 - `apps/relay`: 공간, 실시간 연결, 항목, 파일 조각, 기기 연결, 복구, 단축어 주소. 미리보기와 운영(`relay.sharely.stream`)에 배포

@@ -33,7 +33,7 @@
 | [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 완료(Android만) | [#9](https://github.com/GWANGUIAN/sharely/pull/9) |
 | [S06b 아이폰 웹앱 제약 검증](sessions/S06b-spike-iphone.md) | 완료(시뮬레이터) | [#10](https://github.com/GWANGUIAN/sharely/pull/10) |
 | [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 완료 | [#11](https://github.com/GWANGUIAN/sharely/pull/11) |
-| [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 병합 대기 | PRLINK |
+| [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 병합 대기 | [#12](https://github.com/GWANGUIAN/sharely/pull/12) |
 | [S09 클라이언트 SDK와 파일 전송](sessions/S09-client-sdk.md) | 대기 | |
 | [S10 공용 화면](sessions/S10-features-ui.md) | 대기 | |
 | [S11 Windows 앱](sessions/S11-windows-app.md) | 대기 | |
