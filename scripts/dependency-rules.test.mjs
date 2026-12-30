@@ -33,9 +33,9 @@ test("allows test helpers only as devDependencies", () => {
   assert.equal(findViolations([manifest]).length, 1);
 });
 
-test("keeps decryption out of the relay and apps apart from each other", () => {
+test("keeps client code out of the relay and apps apart from each other", () => {
   assert.equal(
-    findViolations([{ name: "@sharely/relay", dependencies: workspace("crypto") }]).length,
+    findViolations([{ name: "@sharely/relay", dependencies: workspace("client") }]).length,
     1,
   );
   assert.equal(

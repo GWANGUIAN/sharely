@@ -10,7 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@sharely/core": "workspace:*"
+    "@sharely/core": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",

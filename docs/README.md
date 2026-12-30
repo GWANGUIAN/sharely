@@ -2,8 +2,8 @@
 
 ## 지금 할 일
 
-1. [직접 할 작업](manual-tasks.md)에서 S07 이전 항목을 확인합니다.
-2. [S07 문서](sessions/S07-protocol-crypto.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
+1. [직접 할 작업](manual-tasks.md)에서 S08 이전 항목(M-04, M-05)을 확인합니다.
+2. [S08 문서](sessions/S08-relay.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
 3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
@@ -31,8 +31,8 @@
 | [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 완료 | [#7](https://github.com/GWANGUIAN/sharely/pull/7) |
 | [S05 Windows 단축키와 상단바 검증](sessions/S05-spike-windows.md) | 완료 | [#8](https://github.com/GWANGUIAN/sharely/pull/8) |
 | [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 완료(Android만) | [#9](https://github.com/GWANGUIAN/sharely/pull/9) |
-| [S06b 아이폰 웹앱 제약 검증](sessions/S06b-spike-iphone.md) | 병합 대기 | [#10](https://github.com/GWANGUIAN/sharely/pull/10) |
-| [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 대기 | |
+| [S06b 아이폰 웹앱 제약 검증](sessions/S06b-spike-iphone.md) | 완료(시뮬레이터) | [#10](https://github.com/GWANGUIAN/sharely/pull/10) |
+| [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 병합 대기 | [#11](https://github.com/GWANGUIAN/sharely/pull/11) |
 | [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 대기 | |
 | [S09 클라이언트 SDK와 파일 전송](sessions/S09-client-sdk.md) | 대기 | |
 | [S10 공용 화면](sessions/S10-features-ui.md) | 대기 | |

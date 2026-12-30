@@ -35,13 +35,13 @@ flowchart LR
 
 **S02에서 고정한 버전**(2026-12-30). 정확한 값은 `package.json`의 `packageManager`와 `pnpm-workspace.yaml`의 catalog가 기준입니다.
 
-Node 24 이상 · `pnpm 12.31.0` · `turbo 2.11.18` · `typescript 7.1.2` · `vitest 5.1.2` · `@biomejs/biome 2.6.12` · `react 19.3.1`
+Node 24 이상 · `pnpm 12.31.0` · `turbo 2.11.18` · `typescript 7.1.2` · `vitest 5.1.2` · `zod 4.6.7` · `@biomejs/biome 2.6.12` · `react 19.3.1`
 
 TypeScript 7에는 이전 컴파일러 API가 없습니다. `typescript`를 직접 불러오는 도구를 추가할 때는 7.1의 새 API를 지원하는지 먼저 확인합니다. 지금 쓰는 Biome, Vitest, Turborepo는 문제없이 동작합니다.
 
 **아직 설치하지 않은 도구**입니다. 2026-12-30에 확인한 최신 버전이며, 처음 쓰는 세션에서 다시 확인하고 고정합니다.
 
-`vite 8.4.6`(지금은 Vitest를 통해서만 설치됨) · `tailwindcss 4.3.5` · `radix-ui 1.10.1` · `@tauri-apps/cli 2.13.1` · `@capacitor/core 9.2.1` · `hono 5.0.6` · `zod 4.6.7` · `wrangler 4.177.0` · `astro 7.5.5`
+`vite 8.4.6`(지금은 Vitest를 통해서만 설치됨) · `tailwindcss 4.3.5` · `radix-ui 1.10.1` · `@tauri-apps/cli 2.13.1` · `@capacitor/core 9.2.1` · `hono 5.0.6` · `wrangler 4.177.0` · `astro 7.5.5`
 
 주 버전이 막 바뀐 도구는 서로 호환되는지 확인하고, 안 맞으면 바로 아래 안정 버전을 쓴 뒤 이유를 남깁니다.
 

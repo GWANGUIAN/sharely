@@ -49,8 +49,8 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
         if: steps.changes.outputs.docs_only != 'true'
-      # Storybook tests run in a real browser. System packages are not cached, so this always runs.
-      - run: pnpm --filter @sharely/storybook exec playwright install --with-deps --only-shell chromium
+      # Storybook tests run in Chromium, the crypto tests also in WebKit. System packages are not cached, so this always runs.
+      - run: pnpm --filter @sharely/storybook exec playwright install --with-deps --only-shell chromium webkit
         if: steps.changes.outputs.docs_only != 'true'
       - run: pnpm check ${{ github.event_name == 'pull_request' && '--affected' || '' }}
         if: steps.changes.outputs.docs_only != 'true'

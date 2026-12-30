@@ -46,6 +46,12 @@ Windows + Galaxy S20+ · 브랜치 `feat/android-app`
 - 앱 안의 파일 버튼에서 카메라로 찍은 사진이 돌아오는지 확인합니다.
 - 최신 Android 에뮬레이터 `sharely-spike-37`이 이 PC에 있습니다. `-no-window`로 켜야 PC와 클립보드를 공유하지 않습니다.
 
+## S07에서 넘어온 것
+- 테스트 벡터는 [`packages/crypto/vectors/v1.json`](../../packages/crypto/vectors/v1.json), 설명은 같은 폴더의 README에 있습니다. 확인할 순서는 `packages/crypto/src/vectors.test.ts`를 그대로 따르면 됩니다.
+- 뒤에서 받을 때 필요한 것은 항목 풀기(HKDF, AES-GCM)뿐입니다. 키가 교체됐으면 명단 검증(ECDSA)과 HPKE도 필요합니다. 이것까지 Kotlin으로 만들지, 앱을 열 때 처리할지 정합니다.
+- Java의 ECDSA는 기본으로 DER 서명을 쓰므로 `r‖s` 64바이트로 바꿔야 합니다.
+- 자기가 클립보드에 쓴 내용은 `core`의 `decideShare`와 같은 규칙으로 거릅니다. 마지막으로 알고 있는 내용은 앱이 꺼져도 남아야 하며, 원문 대신 해시로 저장합니다.
+
 ## 작업
 1. 공유 시트(텍스트, 파일 여러 개)와 텍스트 선택 메뉴. **앱 화면을 열지 않고** 작은 시트에서 기기를 고르고 전송
 2. 자주 보내는 기기를 공유 시트에 직접 표시

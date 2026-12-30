@@ -1,12 +1,24 @@
 # 프로토콜
 
-초안입니다. S07에서 스키마와 테스트 벡터로 확정하고, 확정된 내용을 여기에 반영합니다.
+S07에서 확정했습니다. 스키마는 `packages/protocol`, 테스트 벡터는 [`packages/crypto/vectors/v1.json`](../../packages/crypto/vectors/v1.json)에 있습니다.
 
 ## 기본 원칙
 - 모든 메시지는 `v`(프로토콜 버전)와 `type`을 가지며 스키마로 검증합니다.
-- 모르는 필드는 무시하고 모르는 `type`은 기록만 합니다.
-- 서버는 최소 지원 버전을 알려 주고, 그보다 낮은 앱에는 업데이트 안내를 보냅니다.
+- 모르는 필드는 무시하고 모르는 `type`은 기록만 합니다. 동기화 묶음 안의 모르는 사건도 순번만 남기고 넘어갑니다.
+- 서버는 `auth.challenge`에서 최소 지원 버전을 알려 주고, 그보다 낮은 앱에는 업데이트 안내를 보냅니다.
 - 재전송해도 결과가 같도록 클라이언트가 만든 ID로 중복을 막습니다.
+- JSON 안의 이진값은 패딩 없는 base64url입니다. 같은 값을 다르게 적은 문자열은 거부합니다.
+- 서명하거나 AAD로 묶는 값은 JSON이 아니라 아래의 고정된 바이트 형식으로 만듭니다.
+
+### 고정된 바이트 형식
+첫 값은 항상 `sharely/v1/용도` 형식의 구분 문자열입니다.
+
+| 값 | 형식 |
+|---|---|
+| 문자열(UTF-8), 바이트 | 길이 4바이트(big-endian) + 내용 |
+| 숫자 | 8바이트 big-endian |
+| 목록 | 개수(숫자) + 값들 |
+| 없을 수 있는 값 | 개수 0 또는 1인 목록 |
 
 ## 항목
 서버가 볼 수 있는 겉 정보:
@@ -14,25 +26,39 @@
 | 필드 | 설명 |
 |---|---|
 | `itemId` | 클라이언트가 만든 UUIDv7 |
-| `seq` | 공간 안 순번. 서버가 부여 |
-| `senderId`, `targets` | 보낸 기기, 받는 기기(`all` 또는 목록) |
+| `senderId`, `targets` | 보낸 기기, 받는 기기(`"all"` 또는 ID 목록) |
 | `epoch` | 사용한 공간 키 번호 |
-| `createdAt`, `expiresAt` | 시각 |
-| `size`, `blobId?` | 암호문 크기, 파일 ID |
-| `ciphertext` | 아래 내용의 암호문 |
+| `createdAt`, `expiresAt` | 시각(1970년부터의 밀리초) |
+| `blobId` | 파일 ID. 없으면 `null` |
+| `ciphertext` | 아래 내용의 암호문. nonce 12바이트 + 암호문 + 태그 16바이트 |
 
-암호문 안에만 있는 것: 종류(텍스트/링크/이미지/파일), 본문, 파일 이름과 형식, 파일 키, 미리보기, 출처.
+서버는 전달할 때 공간 안 순번 `seq`를 항목 옆에 붙입니다. 크기는 암호문과 파일 조각에서 알 수 있어 따로 적지 않습니다.
 
-암호문 64KB까지는 메시지에 담고, 넘으면 파일과 같은 방식으로 보냅니다.
+암호문 안에만 있는 것: 종류(텍스트/링크/이미지/파일), 본문, 파일 이름과 형식, 파일 키, 미리보기, 출처. 모르는 종류는 오류가 아니라 "업데이트가 필요한 항목"으로 돌려줍니다.
+
+`ciphertext`가 64KiB(65,536바이트)까지면 메시지에 담고, 넘으면 파일과 같은 방식으로 보냅니다.
+
+### 서버가 봉인한 항목
+[아이폰 단축어](security.md#예외-아이폰-단축어)로 들어온 항목입니다. `itemId`, `createdAt`, `expiresAt`, `blobId`는 위와 같고 나머지는 다릅니다.
+
+| 필드 | 설명 |
+|---|---|
+| `inboxKey` | 봉인에 쓴 공개키. 이 필드가 있으면 서버가 봉인한 항목 |
+| `sealed` | HPKE 임시 공개키 65바이트 + 내용의 암호문 |
+
+보낸 기기, 받는 기기, `epoch`는 없습니다. 항상 모든 기기에 전달하고, 기기는 `inboxKey`가 들어 있는 명단을 찾아 엽니다. 서버만 만들 수 있으며 `item.put`으로는 보낼 수 없습니다. 파일은 조각 하나(8MiB)까지입니다.
 
 ## 실시간 연결
 | 방향 | 종류 |
 |---|---|
-| 기기 → 서버 | `auth`, `sync.request`, `item.put`, `item.ack`, `item.delete`, `device.update` |
-| 서버 → 기기 | `auth.challenge`, `auth.ok`, `sync.batch`, `item.new`, `item.stored`, `item.delivered`, `item.deleted`, `device.changed`, `key.rotated`, `error` |
+| 기기 → 서버 | `auth`, `sync.request`, `item.put`, `item.ack`, `item.delete`, `roster.put`, `device.leave` |
+| 서버 → 기기 | `auth.challenge`, `auth.ok`, `sync.batch`, `item.new`, `item.stored`, `item.delivered`, `item.deleted`, `roster.changed`, `presence`, `error` |
+| 연결 절차(양쪽) | `pair.join`, `pair.commit`, `pair.host`, `pair.reveal`, `pair.welcome`, `pair.abort` |
 
-1. 연결하면 서버가 임의 값을 보내고 기기가 기기 키로 서명합니다. 5초 안에 인증하지 않으면 끊습니다.
-2. 마지막으로 받은 `seq` 다음부터 받아 빠진 항목을 채웁니다.
+기기 추가, 이름 변경, 해제, 키 교체는 모두 새 [기기 명단](security.md#기기-명단)을 올리는 `roster.put` 하나로 처리합니다. 서버는 서명과 규칙을 확인하고, 번호가 겹치면 `REVISION_CONFLICT`로 거부합니다.
+
+1. 연결하면 서버가 임의 값을 보내고 기기가 서버 주소, 공간, 기기 ID, 임의 값을 묶어 기기 키로 서명합니다. 서버 주소를 넣어 다른 서버에서 받은 서명을 쓸 수 없게 합니다. 5초 안에 인증하지 않으면 끊습니다.
+2. 마지막으로 받은 `seq`와 명단 번호 다음부터 받아 빠진 것을 채웁니다. 명단을 먼저 적용하고 항목을 풉니다. 새 기기는 연결된 시점 이후의 항목만 받습니다.
 3. 끊기면 무작위 지연을 섞어 1초~60초 간격으로 다시 연결합니다. 네트워크가 돌아오거나 앱이 앞으로 오면 즉시 시도합니다.
 4. 연결 유지는 Durable Object를 깨우지 않는 자동 응답을 씁니다.
 
@@ -61,4 +87,4 @@
 모두 서버 설정값입니다. 기기에 이미 받은 항목은 서버 만료와 별개로 로컬 보관 설정을 따릅니다.
 
 ## 오류
-`{ code, retryable, retryAfterMs? }` 형식입니다. 화면 문구는 클라이언트가 `code`로 고릅니다. 예: `REGISTRATION_KEY_INVALID`, `PAIRING_EXPIRED`, `DEVICE_REVOKED`, `QUOTA_EXCEEDED`, `UPGRADE_REQUIRED`, `RATE_LIMITED`.
+`{ code, retryable, retryAfterMs?, ref? }` 형식입니다. `ref`는 실패한 항목 등의 ID입니다. 화면 문구는 클라이언트가 `code`로 고르고, 모르는 코드는 `UNKNOWN`으로 읽습니다. 전체 목록과 다시 시도할 수 있는지는 `packages/protocol/src/errors.ts`에 있습니다.

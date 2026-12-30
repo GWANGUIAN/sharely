@@ -1,3 +1,26 @@
 export type { PlatformCapabilities } from "./capabilities.ts";
-export type { ClipboardContent, ClipboardError, ClipboardPort } from "./clipboard.ts";
-export { createFakeClipboard } from "./fake-clipboard.ts";
+export type * from "./clipboard.ts";
+export { createFakeClipboard, type FakeClipboard } from "./fake/clipboard.ts";
+export {
+  createFakeFile,
+  createFakeFiles,
+  createFakeHotkeys,
+  createFakeScanner,
+  createFakeSelection,
+  createFakeShareIntake,
+  type FakeFiles,
+  type FakeHotkeys,
+  type FakeSelection,
+  type FakeShareIntake,
+} from "./fake/input.ts";
+export { createFakeDatabase, createFakeSecureStore } from "./fake/storage.ts";
+export {
+  createFakeLifecycle,
+  createFakeNotifications,
+  createFakeUpdater,
+  type FakeLifecycle,
+  type FakeNotifications,
+} from "./fake/system.ts";
+export type * from "./input.ts";
+export type * from "./storage.ts";
+export type * from "./system.ts";
