@@ -1,6 +1,6 @@
 # macOS 단축키와 권한 측정 결과
 
-측정일: 2026-12-31 · 세션: [S12](../sessions/S12-macos-app.md) 중 검증 부분 · 코드: [`spikes/macos-hotkeys`](../../spikes/macos-hotkeys/README.md)
+측정일: 2026-12-31 · 세션: [S12](../sessions/S12-macos-app.md) 중 검증 부분 · 코드: 제품 앱으로 옮긴 뒤 지움([마지막 모습](https://github.com/GWANGUIAN/sharely/tree/2e70ba5/spikes/macos-hotkeys))
 
 **결론: `⌘+Shift+C/V`를 유지합니다.** 7개 앱에서 복사, 붙여넣기, 선택 없음을 50회씩 측정해 모두 50회 성공했고, 예전 내용을 보낸 적은 없습니다. 다만 **ad-hoc 서명은 업데이트할 때마다 손쉬운 사용 권한이 풀립니다.** 같은 인증서로 서명하면 유지됩니다. 최신 macOS 27에서는 시험하지 못했습니다.
 
@@ -104,6 +104,14 @@ RTF를 올리면 macOS가 변환한 형식을 하나 더 보여 줍니다. 복�
 
 - **27.3, 손쉬운 사용:** 설정이 둘로 나뉘고, 특정 앱에만 허용하거나 매번 묻게 할 수 있습니다. 이미 준 권한은 유지됩니다([출시 노트](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes)). SDK 설명에 따르면 `AXIsProcessTrusted`는 한 앱에만 허용돼도 참을 돌려줄 수 있어, 앞에 있는 앱을 `kAXTrustedCheckOptionTargetBundleIdentifier`로 확인해야 합니다.
 - **27.2, 클립보드 접근 확인:** 개발자 미리보기 설정이 없어졌습니다([출시 노트](https://developer.apple.com/documentation/macos-release-notes/macos-27_2-release-notes)). 기본으로 켜졌는지는 공식 문서에서 찾지 못했습니다.
+
+S12 본 작업에서 문서와 Xcode 27.3 SDK로 더 확인한 것입니다. 역시 실제로 시험한 것은 아닙니다.
+
+- **권한 목록의 이름이 버전마다 다릅니다.** 26까지 "손쉬운 사용", 27.0~27.2 "Device Control and Data Access", 27.3부터 "System & App Protection Override"입니다. 27의 한국어 이름과 새 목록을 바로 여는 주소는 찾지 못했습니다. 앱은 버전에 따라 안내를 바꿉니다.
+- **27.3에서 모든 앱에 허용됐는지**는 `kAXTrustedCheckOptionTargetBundleIdentifier`에 `kAXTrustedCheckTargetAllApplications`를 넣어 확인합니다. 앱은 실행 중에 이 기호가 있을 때만 씁니다.
+- **27.3에서 권한 요청 창이 뜨는지**는 글마다 다릅니다. 그래서 앱이 설정도 함께 엽니다.
+- **클립보드:** 27.2.1에서 설정을 건드리지 않은 앱은 `alwaysAllow`였고 묻지 않았다는 [다른 앱의 기록](https://github.com/johnny4young/gancho/pull/524)이 있습니다. 반대되는 사용자 글도 하나 있습니다. 사용자가 "항상 거부"를 고른 경우만 앱이 따로 안내합니다.
+- Intel용 프로그램은 macOS 28에서 실행되지 않을 예정입니다([출시 노트](https://developer.apple.com/documentation/macos-release-notes/macos-27_3-release-notes)).
 
 26.6.2에서 시험 앱에만 미리보기 설정을 켜 본 결과입니다.
 

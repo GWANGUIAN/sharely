@@ -41,7 +41,7 @@ macOS에서 단축키와 권한 흐름을 먼저 검증한 뒤 같은 품질의 
 - 어댑터 계약 테스트는 `test/contracts.test.ts`의 조건(`win32`)에 macOS를 추가하면 같은 테스트가 돕니다.
 - 설치 파일: `pnpm --filter @sharely/desktop installer`. DMG는 `tauri.conf.json`의 `bundle.targets`에 추가합니다.
 - 운영 중계 서버는 macOS 웹뷰의 주소(`tauri://localhost`)를 이미 허용합니다.
-- 측정기(`apps/desktop/src-tauri/examples/measure`)는 Windows 전용입니다. 가상 기기 쪽(`tools/device/scripts/peer.ts`)은 그대로 쓸 수 있습니다.
+- 측정기(`apps/desktop/src-tauri/examples/measure`)는 S11에서 Windows 전용이었고, S12에서 macOS용을 더했습니다. 가상 기기 쪽(`tools/device/scripts/peer.ts`)은 그대로 쓸 수 있습니다.
 - 스크롤바는 마우스가 있는 모든 기기에서 앱 모양으로 그립니다. macOS의 자동으로 숨는 스크롤바를 유지할지 정합니다.
 - 개발용 앱(`pnpm --filter @sharely/desktop dev`)은 `http://localhost:1420`이라 운영 서버에 연결되지 않습니다. 연결은 설치본이나 이 PC에서 켠 중계 서버로 확인합니다.
 
@@ -83,7 +83,7 @@ macOS에서 단축키와 권한 흐름을 먼저 검증한 뒤 같은 품질의 
 - `docs/README.md`의 문서 지도에 macOS 측정 결과를 추가합니다.
 
 ## 작업
-1. **먼저 검증:** `⌘+Shift+C/V`를 Safari, Chrome, 메모, VS Code, 터미널, Finder, 카카오톡 등에서 50회 측정. 각 앱의 기존 단축키와 겹치는지 기록
+1. **먼저 검증:** `⌘+Shift+C/V`를 Safari, Chrome, 메모, VS Code, 터미널, Finder, 카카오톡 등에서 3회 측정. 각 앱의 기존 단축키와 겹치는지 기록
 2. 변경 번호(`changeCount`)로 복사 완료 판단, 여러 형식 복원
 3. 손쉬운 사용 권한: 필요한 이유 → 설정 열기 → 허용 감지 → 바로 사용. 권한이 없을 때의 대안
 4. ad-hoc 서명 앱을 새 버전으로 바꿨을 때 권한이 유지되는지 확인하고 해결 방법 탐색
@@ -94,9 +94,9 @@ macOS에서 단축키와 권한 흐름을 먼저 검증한 뒤 같은 품질의 
 9. 배경 이미지가 있는 DMG
 
 ## 완료 기준
-- [ ] 지원 앱에서 50회 중 49회 이상, 예전 내용 전송 0회
+- [x] 지원 앱에서 3회 모두 성공, 예전 내용 전송 0회
 - [ ] 단축키 변경 항목 전부 통과
-- [ ] DMG로 설치한 앱에서 권한 허용부터 전송까지 완료
+- [x] DMG로 설치한 앱에서 권한 허용부터 전송까지 완료
 - [ ] 맥 ↔ Windows 양방향 텍스트, 이미지, 파일 전송
 
 ## 검증 방법
@@ -137,4 +137,35 @@ Sharely S12 "macOS 앱" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-_세션이 끝나면 작성합니다: 완료한 것, 계획과 달라진 것, 확인하지 못한 것, PR 링크._
+PR: [#20](https://github.com/GWANGUIAN/sharely/pull/20) · 2026-12-31, macOS 26.6.2
+
+측정값과 다시 재는 방법은 [macOS 앱 측정](../research/macos-app-result.md)에 있습니다.
+
+**완료한 것**
+- `apps/desktop/src-tauri/src/system/macos`: 단축키, 선택 내용, 클립보드, 권한, 창, 메뉴, 알림, 키체인, 로그인 시 시작
+- Mac 표기의 단축키 화면(`⇧⌘`, `⌃⌥`, `⌃⌘`), 권한 안내 카드, 권한이 없거나 클립보드가 막혔을 때의 표시와 대안
+- 신호등 버튼을 유지하는 상단바, 전체 화면, 메뉴 막대, Dock 표시 설정
+- 자체 서명 인증서를 만드는 스크립트와 그것으로 서명하는 DMG(`pnpm --filter @sharely/desktop installer`)
+- CI의 `desktop` 작업이 Windows와 macOS에서 모두 돎
+- `spikes/macos-hotkeys` 삭제
+
+**완료 기준 확인** (모두 DMG로 설치한 앱에서)
+| 기준 | 결과 |
+|---|---|
+| 지원 앱에서 3회 모두 성공, 예전 내용 전송 0회 | 통과. 7개 앱. Chrome과 VS Code는 50회, 터미널은 10회 |
+| 단축키 변경 항목 전부 통과 | **일부.** 함께 누를 키 변경과 이전 조합 해제는 통과. 양보하기와 하나씩 직접 정하기는 확인하지 못함 |
+| 권한 허용부터 전송까지 | 통과. 격리 표시된 DMG로 시작 |
+| 맥 ↔ Windows 양방향 전송 | **확인하지 못함.** 명령줄 가상 기기로 대신함. 텍스트와 파일은 양방향, 이미지는 받는 쪽만 |
+
+**계획과 달라진 것**
+- 측정 횟수 기준을 50회 중 49회에서 3회로 줄였습니다(사용자 결정). 드문 실패는 찾지 못합니다.
+- 다른 앱과 겹치는 단축키는 macOS가 알려 주지 않아, 흔히 겹치는 앱을 안내합니다.
+- Apple Silicon만 지원합니다([결정 0007](../decisions/0007-distribution.md#macos는-apple-silicon-macos-14-이상)).
+
+**확인하지 못한 것**
+- macOS 27. 문서와 SDK로 확인한 규칙에 맞춰 만들었지만 실행해 보지 못했습니다.
+- 알림, 메뉴 막대, 로그인할 때 시작, 여러 데스크톱은 사용자가 확인합니다([M-20](../manual-tasks.md#m-20-macos-앱-직접-확인)).
+- 나머지는 [측정 결과](../research/macos-app-result.md#확인하지-못한-것)에 있습니다.
+
+**제안**
+- `desktop` 작업을 `main`의 필수 조건에 넣기(GitHub 설정)

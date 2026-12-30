@@ -28,6 +28,11 @@ Windows (맥 결과 확인은 MacBook) · 브랜치 `ci/release`
 - 스토어 출시
 - 유료 서명
 
+## S12에서 넘어온 것
+- DMG는 `pnpm --filter @sharely/desktop installer`로 만듭니다(`apps/desktop/scripts/installer.mjs`). 키체인에 `Sharely` 인증서가 있으면 그것으로 서명하고, 없으면 경고한 뒤 ad-hoc으로 서명합니다. **CI에서는 ad-hoc이면 실패하게 해야 합니다.** 그대로 배포하면 사용자의 손쉬운 사용 권한이 풀립니다.
+- CI에서 필요한 비밀값은 `.p12` 파일과 그 비밀번호입니다([M-18](../manual-tasks.md#m-18-macos-서명-인증서)). 임시 키체인에 넣고, 끝나면 지웁니다. 신뢰 설정 없이도 서명됩니다.
+- 유료 인증서가 생기면 `APPLE_SIGNING_IDENTITY`와 공증용 환경 변수를 넣는 것으로 바뀝니다. 신원이 바뀌므로 권한을 한 번 다시 켜야 합니다.
+
 ## 작업
 1. 버전 하나로 모든 앱 관리, 변경 기록 자동 생성
 2. `v*` 태그: 검사 → Windows, macOS, Android 병렬 빌드 → 서명 → 초안 릴리스 → 확인 → 공개
