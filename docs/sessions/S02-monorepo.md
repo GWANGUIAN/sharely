@@ -41,10 +41,10 @@ Windows · 브랜치 `chore/monorepo`
 8. `assets/brand` 전체(원본, SVG, `icons`, `fonts`, `review`, `scripts`, `.gitattributes`)를 `packages/brand`로 옮기고 README의 로고 경로와 이미지 문서도 갱신. `scripts/package.json`의 의존성은 `packages/brand`로 합치고 따로 만든 `pnpm-lock.yaml`은 삭제. `verify`를 `pnpm check`에 포함하고 CI(Linux)에서도 같은 파일이 나오는지 확인
 
 ## 완료 기준
-- [ ] 새로 받은 저장소에서 `pnpm install`과 `pnpm check` 한 번으로 전체 검사 통과
-- [ ] 두 번째 실행은 캐시 사용
-- [ ] 금지된 의존 관계를 넣으면 CI 실패
-- [ ] PR에서 CI 통과
+- [x] 새로 받은 저장소에서 `pnpm install`과 `pnpm check` 한 번으로 전체 검사 통과
+- [x] 두 번째 실행은 캐시 사용
+- [x] 금지된 의존 관계를 넣으면 CI 실패
+- [x] PR에서 CI 통과
 
 ## 검증 방법
 - 임시 폴더에 새로 복제해 처음부터 실행
@@ -86,7 +86,7 @@ Sharely S02 "모노레포와 CI" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: [#2](https://github.com/GWANGUIAN/sharely/pull/2)
+PR: [#2](https://github.com/GWANGUIAN/sharely/pull/2), 병합 뒤 찾은 CI 수정과 이 결과 문서는 [#3](https://github.com/GWANGUIAN/sharely/pull/3)
 
 **완료한 것**
 - pnpm 12와 Turborepo 작업 공간, 버전 catalog, 패키지 11개와 공유 tsconfig
@@ -98,6 +98,9 @@ PR: [#2](https://github.com/GWANGUIAN/sharely/pull/2)
 - 공백과 한글이 든 임시 폴더에 새로 복제해 `pnpm install`과 `pnpm check` 통과. 두 번째 실행은 21개 작업 모두 캐시 사용
 - 일부러 넣은 위반이 모두 실패: 표에 없는 의존성, 선언하지 않은 import(타입만 가져온 경우 포함), 다른 패키지 파일 import, `core`의 DOM과 Node 사용, 빠진 번역, `any`, 빈 `catch`
 - `platform`만 고치면 `platform`과 `features`만 실행
+- CI(Linux)에서도 아이콘이 기존 파일과 똑같이 만들어짐
+- CI에서 `core` → `features` 의존을 넣은 커밋은 실패하고 되돌린 커밋은 통과(#3)
+- #2의 `--affected`는 기준 브랜치를 찾지 못해 전체를 실행했음. PR의 기준 커밋을 넘기도록 #3에서 수정
 
 **계획과 달라진 것**
 - `lint`는 Turborepo 작업으로 만들지 않음. Biome이 저장소 전체를 1초 안에 검사해 캐시할 이유가 없고, 패키지 밖의 파일도 함께 검사할 수 있음
