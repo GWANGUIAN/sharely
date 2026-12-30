@@ -22,7 +22,7 @@ S01부터 순서대로, 코드 블록 전체를 복사해 새 Claude Code 세션
 | [S13. 알림 서버](#s13-알림-서버) | Windows |
 | [S14. Android 앱](#s14-android-앱) | Windows + Galaxy S20+ |
 | [S15. 아이폰 웹앱](#s15-아이폰-웹앱) | Windows + iPhone |
-| [S16. 배포와 자동 업데이트](#s16-배포와-자동-업데이트) | Windows (맥 결과 확인은 MacBook) |
+| [S16. 배포와 자동 업데이트](#s16-배포와-자동-업데이트) | Windows (맥 빌드와 결과 확인은 MacBook) |
 | [S17. 랜딩 페이지와 README](#s17-랜딩-페이지와-readme) | Windows (맥 화면은 MacBook에서 촬영) |
 | [S18. 전체 점검과 1.0](#s18-전체-점검과-10) | Windows, MacBook, S20+, iPhone |
 
@@ -468,13 +468,14 @@ Sharely S15 "아이폰 웹앱" 세션을 진행해 줘.
 
 ## S16. 배포와 자동 업데이트
 
-[세션 문서](S16-release.md) · 환경: Windows (맥 결과 확인은 MacBook)
+[세션 문서](S16-release.md) · 환경: Windows (맥 빌드와 결과 확인은 MacBook)
 
 ```text
 Sharely S16 "배포와 자동 업데이트" 세션을 진행해 줘.
 
 먼저 CLAUDE.md와 docs/sessions/S16-release.md를 읽고, 이어서 아래 문서를 읽어 줘.
 - docs/decisions/0007-distribution.md
+- docs/decisions/0008-mac-runner.md
 - docs/architecture/relay.md
 - docs/architecture/code-quality.md
 
@@ -482,6 +483,7 @@ Sharely S16 "배포와 자동 업데이트" 세션을 진행해 줘.
 
 이번 세션에서 특히 중요한 점:
 태그를 만들거나 릴리스를 공개하기 전에는 꼭 확인받아 줘. 실제로 이전 버전에서 새 버전으로 업데이트되는 것까지 확인해야 완료야. 서명 비밀번호와 토큰은 내가 직접 등록할게.
+macOS 작업은 GitHub의 맥이 자주 부족해서 내 맥북의 self-hosted 러너로 실행할 거야. 상위 폴더의 tether-cat에 있는 mac-runner 파일들을 참고하고, 맥북에 이미 만들어 둔 ci-runner 계정을 그대로 써 줘. 러너는 관리자 암호가 필요하니 내가 직접 켤게.
 
 진행 방법:
 1. 선행 조건이 끝났는지 실제로 확인하고, 빠진 것이 있으면 먼저 알려 줘.

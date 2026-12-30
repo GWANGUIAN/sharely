@@ -25,7 +25,10 @@ describe("files", () => {
     const { item } = await second.channel.next("item.new");
     const content = await second.open(item);
     if (content.kind !== "file" || !item.blobId) throw new Error("not a file");
-    expect(await second.download(item.blobId, content.file)).toEqual(bytes);
+    const received = await second.download(item.blobId, content.file);
+    expect(received.length).toBe(bytes.length);
+    // `toEqual` takes seconds for this many bytes.
+    expect(received.every((byte, index) => byte === bytes[index])).toBe(true);
 
     second.channel.send({ type: "item.ack", itemIds: [item.itemId] });
     await first.channel.next("item.delivered");

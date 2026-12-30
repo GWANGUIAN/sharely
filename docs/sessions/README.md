@@ -26,7 +26,7 @@
 | [S13](S13-push.md) | 알림 서버 | Windows | 앱이 꺼진 Android와 아이폰에도 새 항목을 알린다. |
 | [S14](S14-android-app.md) | Android 앱 | Windows + Galaxy S20+ | React 웹뷰 화면과 Kotlin 네이티브 기능을 합친 Android 앱을 완성한다. |
 | [S15](S15-iphone-web.md) | 아이폰 웹앱 | Windows + iPhone | 홈 화면에 설치해 쓰는 아이폰 웹앱을 `app.sharely.stream`에 배포한다. |
-| [S16](S16-release.md) | 배포와 자동 업데이트 | Windows (맥 결과 확인은 MacBook) | 버전 태그 하나로 서버, 웹앱, 설치 파일을 안전하게 배포한다. |
+| [S16](S16-release.md) | 배포와 자동 업데이트 | Windows (맥 빌드와 결과 확인은 MacBook) | 버전 태그 하나로 서버, 웹앱, 설치 파일을 안전하게 배포한다. |
 | [S17](S17-landing.md) | 랜딩 페이지와 README | Windows (맥 화면은 MacBook에서 촬영) | `sharely.stream`에 실제 앱 화면을 활용한 고품질 소개 페이지를 열고, 같은 인상의 README를 완성한다. |
 | [S18](S18-launch.md) | 전체 점검과 1.0 | Windows, MacBook, S20+, iPhone | 모든 기기 조합과 보안을 점검하고 1.0을 공개한다. |
 
