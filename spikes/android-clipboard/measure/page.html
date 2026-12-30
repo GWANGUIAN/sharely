@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharely 측정</title>
+<style>
+  body { margin: 0; padding: 160px 20px 40px; font: 32px monospace; }
+  textarea { width: 90%; height: 90px; font: inherit; }
+  button { font: inherit; padding: 16px 32px; }
+</style>
+<main></main>
+<script type="module">
+  const main = document.querySelector("main");
+  const report = (kind, detail = {}) =>
+    fetch("/report", { method: "POST", body: JSON.stringify({ kind, ...detail }) });
+
+  const views = {
+    text: '<p id="target"></p>',
+    field: '<textarea id="target"></textarea>',
+    button: '<button id="target">복사</button>',
+    icon: '<button id="target">⧉</button>',
+    paste: '<textarea id="target"></textarea>',
+    "share-text": '<button id="target">글자 공유</button>',
+    "share-files": '<button id="target">파일 공유</button>',
+  };
+  let mode = "";
+  let target = main;
+  let token = "";
+
+  function change(nextMode) {
+    if (nextMode === mode) return;
+    mode = nextMode;
+    main.innerHTML = views[mode];
+    target = document.querySelector("#target");
+    target.addEventListener("focus", () => report("field-focus"));
+    target.addEventListener("blur", () => report("field-blur"));
+    target.addEventListener("paste", (event) =>
+      report("paste", { text: event.clipboardData.getData("text/plain") }),
+    );
+    if (mode === "button" || mode === "icon") target.onclick = copyFromScript;
+    if (mode === "share-text") target.onclick = () => share({ text: token });
+    if (mode === "share-files") target.onclick = () => share({ files: ["a", "b"].map(textFile) });
+  }
+
+  const copyFromScript = () =>
+    navigator.clipboard.writeText(token).then(
+      () => report("copy"),
+      (error) => report("copy-failed", { error: error.name }),
+    );
+
+  const textFile = (name) => new File([token], `${name}.txt`, { type: "text/plain" });
+  const share = (data) =>
+    navigator.share(data).then(
+      () => report("share-done"),
+      (error) => report("share-failed", { error: error.name }),
+    );
+
+  function show(next) {
+    token = next;
+    if (mode === "text") target.textContent = next;
+    if (mode === "field") target.value = next;
+    if (mode === "paste") target.value = "";
+  }
+
+  document.addEventListener("copy", () => report("copy"));
+  document.addEventListener("selectionchange", () => {
+    const length =
+      target.selectionEnd === undefined
+        ? String(getSelection()).length
+        : target.selectionEnd - target.selectionStart;
+    if (length > 0) report("selected", { length });
+  });
+  window.addEventListener("blur", () => report("window-blur"));
+  window.addEventListener("focus", () => report("window-focus"));
+  visualViewport.addEventListener("resize", () =>
+    report("viewport", { height: Math.round(visualViewport.height) }),
+  );
+
+  const box = () => {
+    const { x, y, width, height } = target.getBoundingClientRect();
+    return { x, y, width, height, ratio: devicePixelRatio, inner: innerHeight, outer: outerHeight };
+  };
+  let seen = 0;
+  while (true) {
+    const next = await (await fetch(`/next?after=${seen}`)).json();
+    seen = next.id;
+    change(next.mode);
+    show(next.token);
+    await report("ready", { id: seen, box: box() });
+  }
+</script>
+</html>
