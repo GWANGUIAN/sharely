@@ -10,7 +10,7 @@ Windows (맥 결과 확인은 MacBook) · 브랜치 `ci/release`
 
 ## 선행 조건
 - S11, S12, S14, S15 병합
-- [M-06](../manual-tasks.md#m-06-cloudflare-api-토큰), [M-10](../manual-tasks.md#m-10-android-배포-서명키), [M-13](../manual-tasks.md#m-13-업데이트-서명키)
+- [M-06](../manual-tasks.md#m-06-cloudflare-api-토큰), [M-10](../manual-tasks.md#m-10-android-배포-서명키), [M-13](../manual-tasks.md#m-13-업데이트-서명키), [M-18](../manual-tasks.md#m-18-macos-서명-인증서)
 
 ## 먼저 읽을 문서
 - [decisions/0007-distribution.md](../decisions/0007-distribution.md)
@@ -52,7 +52,7 @@ Windows (맥 결과 확인은 MacBook) · 브랜치 `ci/release`
 - 릴리스 파일을 새로 내려받아 설치
 
 ## 위험과 대안
-- macOS 업데이트 뒤 권한 재설정 → S12 결론에 맞춰 업데이트 전에 안내
+- macOS 업데이트 뒤 권한 재설정 → 모든 버전을 같은 자체 서명 인증서로 서명(결정 0007). CI에서 이전 버전과 인증서가 같은지 확인
 - macOS 빌드 비용과 시간 → 태그에서만 실행
 
 ## 다음 세션에 넘길 것
