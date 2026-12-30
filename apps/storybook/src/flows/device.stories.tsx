@@ -61,6 +61,40 @@ export const FirstPc = meta.story({
   },
 });
 
+export const ComesBack = meta.story({
+  args: { kind: "macos", firstDevice: "windows" },
+  play: async ({ globals, step, userEvent }) => {
+    const text = translator(localeOf(globals));
+    const lost = await (await demoWorld()).spaceOf("windows");
+    await lost.recovery.create();
+    const code = lost.recovery.code.get() ?? "";
+    const enter = async (typed: string) => {
+      const entry = await screen.findByLabelText(text("start.entryLabel"));
+      await userEvent.clear(entry);
+      await userEvent.type(entry, `${typed}{Enter}`);
+    };
+    const agree = async () =>
+      userEvent.click(await screen.findByRole("button", { name: text("recover.action") }));
+    await step("explains an incomplete and an unknown code", async () => {
+      await enter(code.slice(0, -2));
+      await expect(screen.getByLabelText(text("start.entryLabel"))).toHaveAccessibleDescription(
+        text("start.recoveryLength", { count: 2 }),
+      );
+      await enter("SRCV-2222-2222-2222-2222-2222-2222-2222");
+      await agree();
+      await expect(await screen.findByText(text("start.recoveryUnknown"))).toBeVisible();
+    });
+    await step("says what will be lost, and then comes back alone", async () => {
+      await enter(code.toLowerCase());
+      await expect(await screen.findByText(text("recover.devices"))).toBeVisible();
+      await expect(screen.getByText(text("recover.items"))).toBeVisible();
+      await agree();
+      await expect(await screen.findByRole("img", { name: text("add.qr") })).toBeVisible();
+      await until(lost.status, (status) => status.step === "stopped");
+    });
+  },
+});
+
 export const PhoneScans = meta.story({
   args: { kind: "android", firstDevice: "windows" },
   play: async ({ globals, userEvent }) => {

@@ -17,6 +17,7 @@ import type { Notify } from "./notice.ts";
 import type { AppPorts } from "./ports.ts";
 import type { PreferenceStore } from "./preferences.ts";
 import { watchArrivals } from "./receiving.ts";
+import { createRecoveryCodes, type RecoveryCodes } from "./recovery-code.ts";
 import { createRemoving, type Removing } from "./removing.ts";
 import { Sending } from "./sending.ts";
 import { ShortcutRunner } from "./shortcuts.ts";
@@ -66,6 +67,7 @@ export class Space {
   readonly inviting: Inviting;
   readonly sending: Sending;
   readonly removing: Removing;
+  readonly recovery: RecoveryCodes;
   /** Null on phones. */
   readonly shortcuts: ShortcutRunner | null;
   readonly #parts: SpaceParts;
@@ -92,9 +94,10 @@ export class Space {
     this.isWelcome = parts.isWelcome;
     this.sending = new Sending({ ...parts, clipboard: this.#clipboard });
     this.removing = createRemoving(client, deliveries, notify);
+    this.recovery = createRecoveryCodes(client, this.#clipboard, notify);
     this.inviting = new Inviting({
       client,
-      isOnline,
+      status,
       onAdded: ({ deviceId, guest, isUnasked }) => {
         const undoUntil = isUnasked ? clock.now() + UNDO_MS : null;
         this.#showArrival({ deviceId, guest, undoUntil });

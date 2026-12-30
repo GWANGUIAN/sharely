@@ -64,6 +64,31 @@ export const RemovesDevice = meta.story({
   },
 });
 
+export const RecoveryCode = meta.story({
+  play: async ({ globals, step, userEvent }) => {
+    const text = translator(localeOf(globals));
+    const { recovery } = await (await demoWorld()).spaceOf("windows");
+    const button = (name: string) => screen.findByRole("button", { name });
+    await userEvent.click(await gear(text));
+    await step("shows a new code until the person has saved it", async () => {
+      await expect(await screen.findByText(text("recovery.off"))).toBeVisible();
+      await userEvent.click(await button(text("recovery.create")));
+      const shown = await screen.findByRole("status", { name: text("recovery.title") });
+      await expect(shown).toHaveTextContent(recovery.code.get() ?? "no code");
+      await userEvent.click(await button(text("recovery.copy")));
+      const copied = await screen.findByText(text("recovery.copied"));
+      await waitFor(() => expect(copied).toBeVisible());
+      await userEvent.click(await button(text("recovery.done")));
+      await expect(await screen.findByText(text("recovery.on"))).toBeVisible();
+      await expect(shown).not.toBeInTheDocument();
+    });
+    await step("removes it", async () => {
+      await userEvent.click(await button(text("recovery.remove")));
+      await expect(await screen.findByText(text("recovery.off"))).toBeVisible();
+    });
+  },
+});
+
 export const PhoneSettings = meta.story({
   args: { kind: "android" },
   play: async ({ globals, step, userEvent }) => {

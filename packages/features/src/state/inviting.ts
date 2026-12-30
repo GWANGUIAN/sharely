@@ -7,6 +7,7 @@ import {
   type Pictures,
   type SharelyClient,
 } from "@sharely/client";
+import type { Status } from "./status.ts";
 
 export type InvitingState =
   | { step: "preparing" }
@@ -37,7 +38,7 @@ export interface AddedDevice {
 
 export interface InvitingParts {
   client: SharelyClient;
-  isOnline: Observable<boolean>;
+  status: Observable<Status>;
   onAdded: (device: AddedDevice) => void;
 }
 
@@ -48,6 +49,8 @@ export class Inviting {
   #invitation: Invitation | null = null;
   #unsubscribe: (() => void)[] = [];
   #isOpen = false;
+  /** Asks for a code as soon as there is a connection. */
+  #isWaiting = false;
   /** Pictures were on the screen for the current code. */
   #hasCompared = false;
 
@@ -59,8 +62,8 @@ export class Inviting {
     if (this.#isOpen) return;
     this.#isOpen = true;
     this.#unsubscribe.push(
-      this.#parts.isOnline.subscribe(() => {
-        if (this.state.get().step === "offline" && this.#parts.isOnline.get()) this.#renew(false);
+      this.#parts.status.subscribe(() => {
+        if (this.#isWaiting) this.#renew(false);
       }),
     );
     // One that was nearly done when the screen closed is still going on.
@@ -71,6 +74,7 @@ export class Inviting {
   close = () => {
     if (!this.#isOpen) return;
     this.#isOpen = false;
+    this.#isWaiting = false;
     for (const stop of this.#unsubscribe) stop();
     this.#unsubscribe = [];
     if (this.state.get().step === "adding") return;
@@ -86,6 +90,17 @@ export class Inviting {
     void this.#invitation?.choose(pictures);
   }
 
+  get #isOnline() {
+    return this.#parts.status.get().step === "online";
+  }
+
+  /** The first connection takes a moment. That is not the same as having none. */
+  #wait() {
+    this.#isWaiting = true;
+    const isConnecting = this.#parts.status.get().step === "connecting";
+    this.state.set({ step: isConnecting ? "preparing" : "offline" });
+  }
+
   #drop() {
     const old = this.#invitation;
     this.#invitation = null;
@@ -94,7 +109,8 @@ export class Inviting {
 
   #renew(isReplaced: boolean) {
     this.#drop();
-    if (!this.#parts.isOnline.get()) return this.state.set({ step: "offline" });
+    if (!this.#isOnline) return this.#wait();
+    this.#isWaiting = false;
     // The old code stays on the screen until the new one is there.
     if (this.state.get().step !== "showing") this.state.set({ step: "preparing" });
     const invitation = this.#parts.client.invite();
@@ -145,9 +161,7 @@ export class Inviting {
     if (isUnused && reason === "expired") return this.#renew(false);
     if (before.step === "showing" && reason === "aborted") return this.#renew(true);
     this.#invitation = null;
-    if (reason === "offline" && !this.#parts.isOnline.get()) {
-      return this.state.set({ step: "offline" });
-    }
+    if (reason === "offline" && !this.#isOnline) return this.#wait();
     this.state.set({ step: "failed", reason: failureOf(reason, isUnused) });
   }
 }
