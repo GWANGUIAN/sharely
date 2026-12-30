@@ -1,34 +1,65 @@
 # 중계 서버
 
-`relay.sharely.stream`에서 동작하는 Cloudflare Worker입니다.
+`relay.sharely.stream`에서 동작하는 Cloudflare Worker입니다. S08에서 배포했습니다. 메시지 형식은 [프로토콜](protocol.md)에 있습니다.
 
 ## 구성
 | 자원 | 역할 |
 |---|---|
 | Worker (Hono) | 입력 검증, 인증, 요청 제한, 라우팅 |
-| `SpaceObject` | 공간별 1개. WebSocket, 항목 순번, 기기 목록, 수신 확인, 만료 처리 |
-| `PairingObject` | 연결 코드별 1개. 2분 뒤 스스로 삭제 |
-| D1 | 등록키 해시, 공간 목록, 전체 사용량 |
+| `SpaceObject` | 공간별 1개. WebSocket, 항목 순번, 명단, 수신 확인, 만료 처리 |
+| `PairingObject` | 연결별 1개. 2분 뒤 스스로 삭제 |
+| D1 | 등록키 해시, 공간 목록과 사용량, 6자리 코드의 해시, 복구 묶음 |
 | R2 | 암호화된 파일 조각 |
 
-내부는 `routes → services → repositories`로 나누고, 도메인 규칙은 `core`의 순수 함수로 둡니다.
+| 환경 | Worker, D1, R2 이름 | 주소 | 총량 |
+|---|---|---|---|
+| 미리보기 | `sharely-relay-preview` | `sharely-relay-preview.<계정>.workers.dev` | 100MiB |
+| 운영 | `sharely-relay` | `relay.sharely.stream` | 8GiB |
 
-## HTTP 경로 초안
+코드는 `routes`(HTTP), `space`와 `pairing`(Durable Object), `repositories`(D1), `security`로 나누고, 도메인 규칙은 `core`의 순수 함수로 둡니다.
+
+## HTTP 경로
+본문 스키마는 `packages/protocol/src/http.ts`에 있습니다. 실패하면 항상 [오류 형식](protocol.md#오류)의 본문을 돌려줍니다.
+
 ```
-POST   /v1/spaces                          등록키로 공간 만들기
-POST   /v1/pairings                        연결 시작
-GET    /v1/pairings/:id/socket             연결 절차용 WebSocket
-GET    /v1/spaces/:id/socket               실시간 연결
-POST   /v1/spaces/:id/blobs                파일 업로드 시작
-PUT    /v1/spaces/:id/blobs/:blob/:index   조각 업로드
-GET    /v1/spaces/:id/blobs/:blob          올라온 조각 목록
-GET    /v1/spaces/:id/blobs/:blob/:index   조각 다운로드
-PUT    /v1/spaces/:id/devices/me/push      푸시 주소 등록
-DELETE /v1/spaces/:id/devices/:device      기기 해제
-GET    /healthz
+POST   /v1/spaces                                등록키와 첫 명단으로 공간 만들기
+GET    /v1/spaces/:space/socket                  실시간 연결
+POST   /v1/pairings                              연결 시작            (토큰)
+POST   /v1/pairings/find                         6자리 코드로 찾기
+GET    /v1/pairings/:pairing/socket              연결 절차용 WebSocket
+POST   /v1/spaces/:space/blobs                   업로드 시작          (토큰)
+GET    /v1/spaces/:space/blobs/:blob             올라온 조각 목록     (토큰)
+DELETE /v1/spaces/:space/blobs/:blob             업로드 취소          (토큰)
+PUT    /v1/spaces/:space/blobs/:blob/:index      조각 업로드          (토큰)
+GET    /v1/spaces/:space/blobs/:blob/:index      조각 다운로드        (토큰)
+PUT    /v1/spaces/:space/recovery                복구 묶음 보관       (토큰)
+POST   /v1/recovery/find                         복구 코드로 찾기
+POST   /v1/recovery                              새 기기로 복구
+POST   /v1/spaces/:space/inbox-tokens            단축어 토큰 만들기   (토큰)
+GET    /v1/spaces/:space/inbox-tokens            단축어 토큰 목록     (토큰)
+DELETE /v1/spaces/:space/inbox-tokens/:token     단축어 토큰 폐기     (토큰)
+POST   /v1/inbox                                 단축어가 보내는 곳   (X-Sharely-Token)
+GET    /healthz                                  비밀값과 D1 확인, 배포 버전
 ```
 
-허용하는 출처: `https://app.sharely.stream`, Tauri 앱, Capacitor 앱(정확한 값은 S11, S14에서 확인), 로컬 개발 주소.
+`(토큰)`은 `Authorization: Bearer`로 보내는 1시간짜리 접속 토큰입니다. 실시간 연결의 `auth.ok`로 받고, `token.request`로 새로 받습니다. 기기 해제는 HTTP가 아니라 `roster.put`입니다. 푸시 주소 등록은 S13에서 더합니다.
+
+허용하는 출처: `https://app.sharely.stream`, `tauri://localhost`, `http://tauri.localhost`, `https://localhost`, `capacitor://localhost`. 미리보기는 `http://localhost`의 모든 포트도 받습니다. 앱의 정확한 값은 S11, S14에서 다시 확인합니다.
+
+## 요청 제한
+| 대상 | 한도 |
+|---|---|
+| 공간 만들기, 코드 찾기, 복구 | IP마다 분당 10회 |
+| 연결 시작(코드 만들기) | 공간마다 분당 10회 |
+| WebSocket 열기, 단축어 주소 | IP마다 분당 600회 |
+| 파일 | 횟수 대신 [용량 한도](protocol.md#기본-한도)로 제한. 토큰이 있어야 함 |
+| 단축어 | 공간마다 분당 30회, 한 번에 8MiB, 토큰 5개 |
+| 실시간 메시지 | 연결마다 한꺼번에 300개, 이후 초당 20개. 넘으면 `RATE_LIMITED`와 기다릴 시간 |
+| 크기 | HTTP 본문과 실시간 메시지 512KiB, 연결 절차 메시지 128KiB |
+| 6자리 코드 | 다섯 번까지 찾을 수 있고 그다음에는 폐기 |
+| 기다리는 텍스트 | 공간마다 100MiB |
+
+Cloudflare의 요청 제한은 접속 지점(데이터 센터)마다 따로 세므로 정확한 값이 아니라 남용을 막는 장치입니다. 등록키 횟수와 코드 횟수는 D1과 Durable Object에서 정확히 셉니다.
 
 ## 무료 한도 (2026-12-30 확인)
 | 항목 | 한도 | 설계 대응 |
@@ -41,25 +72,46 @@ GET    /healthz
 | Durable Objects 저장 | 계정 합계 5GB | 텍스트 7일 만료 |
 | R2 | 월 10GB, 쓰기 100만, 읽기 1,000만, 송신 무료 | 받으면 삭제, 24시간 만료, 총량 상한 |
 
-출처: [Workers 한도](https://developers.cloudflare.com/workers/platform/limits/), [Durable Objects 요금](https://developers.cloudflare.com/durable-objects/platform/pricing/), [R2 요금](https://developers.cloudflare.com/r2/pricing/). 한도를 넘으면 그날 요청이 실패하므로 전체 사용량이 70%를 넘으면 관리자가 알 수 있게 합니다.
+출처: [Workers 한도](https://developers.cloudflare.com/workers/platform/limits/), [Durable Objects 요금](https://developers.cloudflare.com/durable-objects/platform/pricing/), [R2 요금](https://developers.cloudflare.com/r2/pricing/). 한도를 넘으면 그날 요청이 실패합니다. 저장한 파일이 총량의 70%를 넘으면 `storage.nearly_full`을 기록하고, `pnpm admin usage`로도 볼 수 있습니다. R2 무료 용량은 **같은 계정의 다른 버킷과 함께** 씁니다.
+
+S08에서 잰 CPU 시간은 조각 업로드와 다운로드가 1~4ms, Durable Object가 0~6ms였습니다. Worker가 처음 깨어나는 요청 몇 개는 14~15ms로 10ms를 넘었지만 거부되지 않았습니다.
 
 ## 보관하는 암호 관련 값
 | 값 | 이유 |
 |---|---|
 | 모든 [기기 명단](security.md#기기-명단) | 꺼져 있던 기기와 복구하는 기기가 차례로 검증. 새 명단은 서명과 `core`의 규칙을 확인하고, 번호가 겹치면 거부 |
 | 기기별로 봉인된 공간 키 | 꺼져 있던 기기가 놓친 `epoch`마다 하나 |
+| 접속 토큰을 서명하는 키 | Worker secret `SESSION_SIGNING_KEY` |
 | 복구 묶음과 찾기 값의 해시 | 복구 코드로 찾기. 찾기 값 자체는 저장하거나 기록하지 않음 |
 
 ## 정리 작업
 - `SpaceObject` 알람이 만료 항목과 파일을 지웁니다.
-- R2 수명 주기 규칙을 추가 안전망으로 둡니다.
+- 마지막 기기가 나가면 공간 전체를 지웁니다. D1에는 등록키 사용 횟수를 세기 위한 공간 ID만 남습니다.
+- R2 수명 주기 규칙(2일 지난 객체 삭제)을 추가 안전망으로 둡니다.
 - 끝나지 않은 업로드는 24시간 뒤 삭제합니다.
 
 ## 기록
-남기는 것: 요청 ID, 경로, 상태 코드, 처리 시간, 오류 코드. 남기지 않는 것: 본문, 암호문, 토큰, 등록키, 연결 코드, 기기 이름.
+`src/log.ts`만 기록합니다. Cloudflare의 자동 요청 기록(`invocation_logs`)은 헤더와 IP가 들어가므로 껐습니다. 남기는 것: 요청 ID, 경로의 형식(ID 제외), 상태 코드, 처리 시간, 오류 코드. 남기지 않는 것: 본문, 암호문, 토큰, 등록키, 연결 코드, 기기 이름.
 
 ## 관리
-`tools/admin`에서 `pnpm admin key create|list|revoke`로 등록키를 관리합니다. 공개된 관리자 웹 화면이나 관리자 API는 만들지 않고, 인증된 `wrangler`로 D1에 직접 접근합니다.
+공개된 관리자 웹 화면이나 관리자 API는 만들지 않습니다. 인증된 `wrangler`의 `default` 프로필로 D1에 직접 접근하고, `sharely.stream`을 가진 계정이 아니면 멈춥니다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `pnpm admin key create --memo "받는 사람" [--uses 1] [--days 30]` | 등록키 발급. 이때 한 번만 보임 |
+| `pnpm admin key list` / `key revoke <id>` | 목록 / 폐기 |
+| `pnpm admin usage` | 공간 수와 파일 용량 |
+| `pnpm --filter @sharely/relay secrets <환경>` | 두 비밀값을 만들어 등록. 화면에 나오지 않음 |
+| `pnpm --filter @sharely/relay release <환경>` | 아래 순서로 배포 |
+| `pnpm --filter @sharely/relay smoke <환경> <주소>` | 가상 기기로 전체 흐름을 확인하고 공간 삭제 |
+
+`pnpm admin`에 `--env preview`를 붙이면 미리보기에서 실행합니다. 등록키를 발급하려면 `~/.sharely/relay-<환경>.pepper`가 필요합니다([M-14](../manual-tasks.md#m-14-web-push-키와-서버-비밀값)).
+
+등록키는 만든 공간 수만큼 줄어들고, 공간을 지워도 돌아오지 않습니다. 다 쓴 키는 `REGISTRATION_KEY_USED`, 없거나 폐기되거나 만료된 키는 구분 없이 `REGISTRATION_KEY_INVALID`입니다.
 
 ## 배포 순서
-D1 변경은 이전 버전과 함께 동작하도록 추가 → 배포 → 정리 순서로 나눕니다. 운영 배포 후 `/healthz`와 가상 기기 전송을 확인하고 실패하면 이전 버전으로 되돌립니다.
+`main`에 병합되면 `.github/workflows/deploy-relay.yml`이 테스트한 뒤 `release production`을 실행합니다: D1 변경 → 배포 → `/healthz`가 새 버전으로 답하는지 최대 2분 확인 → 실패하면 이전 버전으로 되돌림.
+
+- D1 변경은 이전 버전과 함께 동작하도록 추가 → 배포 → 정리 순서로 나눕니다. 되돌려도 D1, Durable Object, R2의 내용은 그대로입니다.
+- Durable Object 클래스를 추가하거나 지우는 배포(`migrations`)는 이전 버전으로 되돌릴 수 없습니다. 다른 변경과 섞지 않습니다.
+- 배포한 컴퓨터가 도메인을 찾지 못하면(DNS) 되돌리지 않고 실패로만 끝냅니다. 버전의 문제가 아니기 때문입니다.

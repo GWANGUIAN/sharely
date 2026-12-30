@@ -43,8 +43,9 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 | `apps/landing` | `ui`, `tokens`, `brand`, `i18n` |
 | `apps/storybook` | `features`, `ui`, `tokens`, `brand`, `i18n` |
 | `testing` | `core`, `protocol`, `crypto`, `platform` |
+| `tools/admin` | `core` |
 
-`testing`과 `config-typescript`는 어디서나 `devDependencies`로만 가져옵니다. 앱끼리는 서로 가져오지 않습니다.
+`testing`, `config-typescript`, `admin`은 어디서나 `devDependencies`로만 가져옵니다. 앱끼리는 서로 가져오지 않습니다.
 
 표에는 **직접** 가져올 수 있는 것만 적습니다. `pnpm check`와 CI가 두 가지로 검사합니다.
 
@@ -55,7 +56,7 @@ spikes/        S05, S06 검증 코드. 검증 후 삭제하거나 정식 코드�
 
 relay는 `crypto`의 기본 진입점을 가져오지 않습니다. 서명할 바이트를 만드는 함수(`authBytes`, `rosterBytes`)는 `protocol`에, 명단 규칙(`checkFirstRoster`, `checkRosterChange`)은 `core`에 있으므로 서명 검증만 WebCrypto로 직접 부릅니다.
 
-relay는 단축어용 봉인(암호화만)에 `@sharely/crypto/seal` 진입점만 씁니다. 여는 함수가 있는 기본 진입점을 `apps/relay`에서 가져오면 `biome.json`의 `noRestrictedImports`가 실패시킵니다.
+relay는 단축어용 봉인(암호화만)에 `@sharely/crypto/seal` 진입점만 씁니다. 여는 함수가 있는 기본 진입점을 `apps/relay`에서 가져오면 `biome.json`의 `noRestrictedImports`가 실패시킵니다. 서버에 들어가지 않는 `apps/relay/test`와 `scripts`는 가상 기기를 쓰므로 예외입니다.
 
 `ui`는 `@sharely/ui/styles.css`도 공개합니다. 사용 규칙은 [디자인 시스템](design-system.md)에 있습니다.
 
