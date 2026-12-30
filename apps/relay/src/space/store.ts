@@ -155,6 +155,18 @@ export class SpaceStore {
       .toArray();
   }
 
+  /** Which recovery key a roster named. */
+  recoveryKeyOf(revision: number): string | null {
+    const [row] = this.#sql
+      .exec<{ body: string; signature: string }>(
+        "SELECT body, signature FROM rosters WHERE revision = ?",
+        revision,
+      )
+      .toArray();
+    const read = row && readRoster(row);
+    return read?.ok ? (read.value.roster.recovery?.signKey ?? null) : null;
+  }
+
   epochOf(revision: number): number {
     const [row] = this.#sql
       .exec("SELECT epoch FROM rosters WHERE revision = ?", revision)

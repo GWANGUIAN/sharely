@@ -25,6 +25,14 @@ export function findRecovery(db: D1Database, lookupHash: string): Promise<Recove
     .first<Recovery>();
 }
 
-export async function deleteRecovery(db: D1Database, spaceId: string): Promise<void> {
-  await db.prepare("DELETE FROM recoveries WHERE space_id = ?").bind(spaceId).run();
+/** Leaves a bundle alone that was made for the new roster: it can be here before this runs. */
+export async function deleteOldRecovery(
+  db: D1Database,
+  spaceId: string,
+  revision: number,
+): Promise<void> {
+  await db
+    .prepare("DELETE FROM recoveries WHERE space_id = ? AND anchor_revision < ?")
+    .bind(spaceId, revision)
+    .run();
 }

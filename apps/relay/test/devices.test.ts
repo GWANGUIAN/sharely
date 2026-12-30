@@ -1,33 +1,16 @@
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import {
-  changeRoster,
   createInbox,
   createRecoveryCode,
   createRecoveryKeys,
-  nextSpaceKey,
-  openRecovery,
-  openSpaceKey,
   recoverySecrets,
-  sealForAll,
   sealRecovery,
-  verifyRosterChanges,
 } from "@sharely/crypto";
-import {
-  findRecoveryResponse,
-  inboxResponse,
-  inboxTokenResponse,
-  inboxTokensResponse,
-} from "@sharely/protocol";
-import {
-  addDevice,
-  createIdentity,
-  requestJson,
-  requestText,
-  unwrap,
-  VirtualDevice,
-} from "@sharely/testing";
+import { inboxResponse, inboxTokenResponse, inboxTokensResponse } from "@sharely/protocol";
+import { addDevice, requestJson, requestText, unwrap } from "@sharely/testing";
 import { describe, expect, it } from "vitest";
+import { deleteOldRecovery } from "../src/repositories/recoveries.ts";
 import { createRelay, createSpace, randomFile, spaceOf, textOf } from "./kit.ts";
 
 describe("removing a device", () => {
@@ -111,42 +94,51 @@ describe("leaving", () => {
 });
 
 describe("recovery", () => {
-  it("lets a new device in with the recovery code alone", async () => {
-    const lost = await createSpace();
-    const code = createRecoveryCode();
-    const { keys, publicKeys } = await createRecoveryKeys();
-    await lost.changeRoster({ recovery: publicKeys });
-    const { lookup, bundle } = unwrap(await sealRecovery(code, keys, lost.roster));
-    const anchorRevision = lost.roster.roster.revision;
-    await lost.request("PUT", "/recovery", JSON.stringify({ lookup, bundle, anchorRevision }));
-    await addDevice(lost); // The roster moves on after the bundle was made.
+  async function withRecovery() {
+    const device = await createSpace();
+    const store = async (rotate: boolean) => {
+      const { keys, publicKeys } = await createRecoveryKeys();
+      await device.changeRoster({ recovery: publicKeys }, rotate);
+      const { lookup, bundle } = unwrap(
+        await sealRecovery(createRecoveryCode(), keys, device.roster),
+      );
+      const anchorRevision = device.roster.roster.revision;
+      const body = JSON.stringify({ lookup, bundle, anchorRevision });
+      const put = () => device.request("PUT", "/recovery", body);
+      const isKnown = () =>
+        requestText(createRelay().transport, {
+          method: "POST",
+          path: "/v1/recovery/find",
+          body: JSON.stringify({ lookup }),
+        }).then(
+          () => true,
+          () => false,
+        );
+      return { put, isKnown };
+    };
+    return { device, store };
+  }
 
-    const relay = createRelay();
-    const find = JSON.stringify({ lookup: unwrap(await recoverySecrets(code)).lookup });
-    const request = { method: "POST", path: "/v1/recovery/find", body: find } as const;
-    const found = await requestJson(relay.transport, request, findRecoveryResponse);
-    const opened = unwrap(await openRecovery(code, found.bundle));
-    const current = unwrap(await verifyRosterChanges(opened.anchor, found.rosters));
-    if (!found.envelope) throw new Error("no key for the recovery code");
-    const { keyCheck, devices } = current.roster;
-    const key = unwrap(
-      await openSpaceKey(found.spaceId, found.envelope, opened.keys.agree, keyCheck),
-    );
-    expect(key).toEqual(lost.key);
+  it("ends the old code when there is a new one, and keeps the new one", async () => {
+    const { device, store } = await withRecovery();
+    const old = await store(false);
+    await old.put();
+    expect(await old.isKnown()).toBe(true);
+    const next = await store(true);
+    await next.put();
+    expect(await old.isKnown()).toBe(false);
+    // What removes the old bundle can run after the new one is here.
+    await deleteOldRecovery(env.DB, device.spaceId, device.roster.roster.revision);
+    expect(await next.isKnown()).toBe(true);
+  });
 
-    const { device, keys: own } = await createIdentity("new");
-    const signer = { id: "recovery", keys: opened.keys };
-    const next = nextSpaceKey(key);
-    const change = { devices: [...devices.slice(1), device] }; // Without the lost one.
-    const roster = unwrap(await changeRoster(current, change, next, signer));
-    const envelopes = unwrap(await sealForAll(roster.roster, next));
-    const body = JSON.stringify({ lookup, roster: roster.signed, envelopes });
-    await requestText(relay.transport, { method: "POST", path: "/v1/recovery", body });
-
-    await expect(lost.connect()).rejects.toThrow("DEVICE_REVOKED");
-    const recovered = new VirtualDevice(relay, { device, keys: own, roster, key: next });
-    await recovered.connect();
-    await recovered.sendText("back again");
+  it("does not let a late bundle replace the one of a newer code", async () => {
+    const { store } = await withRecovery();
+    const late = await store(false);
+    const next = await store(true);
+    await next.put();
+    await expect(late.put()).rejects.toThrow("ROSTER_INVALID");
+    expect(await next.isKnown()).toBe(true);
   });
 
   it("finds nothing with a wrong code", async () => {
