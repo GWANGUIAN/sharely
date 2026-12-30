@@ -40,11 +40,21 @@ Windows · 브랜치 `feat/relay`
 - 연결 직후 10초 안에 취소하면 새 기기의 접속을 끊습니다.
 
 ## S06에서 넘어온 것
-- 아이폰 단축어용 봉인과 전송 전용 토큰은 [S06b](S06b-spike-iphone.md)에서 채택했을 때만 만듭니다. 결론이 없으면 만들지 않습니다.
+- 아이폰 단축어는 [S06b](S06b-spike-iphone.md)에서 채택했습니다. 아래를 따릅니다.
+
+## S06b에서 넘어온 것
+단축어용 받는 주소와 전송 전용 토큰을 만듭니다. [보안 설계](../architecture/security.md#예외-아이폰-단축어)가 기준입니다.
+
+- 요청은 `POST`, 토큰은 `X-Sharely-Token` 헤더, 본문은 원본 그대로입니다. 종류는 `Content-Type`으로 구분합니다(`text/plain`, `image/png`, `application/pdf`로 확인).
+- 파일 이름은 오지 않습니다. 받은 시각과 형식으로 이름을 정합니다.
+- 본문을 메모리에 올려 봉인하므로 이 주소만의 크기 한도를 정합니다. 시험한 크기는 1MB까지입니다.
+- 토큰은 발급할 때 한 번만 보여 주고 해시만 저장합니다. 토큰별 요청 제한과 폐기를 넣습니다.
+- 로그와 오류 응답에 본문과 토큰이 남지 않는지 시험합니다.
 
 ## S07에서 넘어온 것
 - 실시간과 연결 절차의 메시지는 `@sharely/protocol`의 `parseClientMessage`, `parsePairingMessage`, `encodeMessage`를 씁니다. HTTP 본문(공간 만들기, 연결 시작, 코드로 찾기, 파일 업로드, 복구 묶음)의 스키마는 없으므로 여기서 정해 `protocol`에 추가합니다.
-- `crypto`는 가져오지 않습니다. 서명 검증에 필요한 함수가 어디에 있는지는 [패키지](../architecture/packages.md#의존-규칙)에 있습니다. 서명은 `r‖s` 64바이트라 Workers의 WebCrypto에 그대로 넣습니다.
+- 단축어용 봉인(`@sharely/crypto/seal`)은 아직 없습니다. 단축어 주소보다 먼저 만듭니다.
+- 봉인 말고는 `crypto`를 가져오지 않습니다. 서명 검증에 필요한 함수가 어디에 있는지는 [패키지](../architecture/packages.md#의존-규칙)에 있습니다. 서명은 `r‖s` 64바이트라 Workers의 WebCrypto에 그대로 넣습니다.
 - [보관해야 하는 암호 관련 값](../architecture/relay.md#보관하는-암호-관련-값)과 `EPOCH_OUTDATED`, `REVISION_CONFLICT` 거부를 구현합니다.
 - 연결 순서: 기존 기기가 새 기기를 넣은 `roster.put`을 저장한 **뒤에** `pair.welcome`을 보냅니다. 새 기기가 마지막 확인에서 거절하면 `pair.abort`를 전달하고, 기존 기기는 새 명단으로 그 기기를 뺍니다.
 - 새 기기에는 연결된 시점 이후의 항목만 보냅니다.

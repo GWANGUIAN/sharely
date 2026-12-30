@@ -10,7 +10,7 @@ Windows · 브랜치 `feat/protocol-crypto`
 
 ## 선행 조건
 - S02 병합
-- 단축어 결론은 [S06b](S06b-spike-iphone.md)로 미뤄졌습니다. 끝나지 않았으면 봉인 규격은 만들지 말고 확장 지점만 남깁니다.
+- [S06b](S06b-spike-iphone.md) 병합
 
 ## 먼저 읽을 문서
 - [architecture/protocol.md](../architecture/protocol.md)
@@ -39,6 +39,10 @@ Windows · 브랜치 `feat/protocol-crypto`
 
 ## S06에서 넘어온 것
 - Android는 자기가 클립보드에 쓴 내용도 새 복사로 감지합니다. 받은 항목을 다시 보내지 않도록 `core`의 보호된 내용 정책 옆에 반복 전송을 막는 규칙을 둡니다.
+
+## S06b에서 넘어온 것
+- 아이폰 단축어를 채택했습니다. relay가 공개키로 봉인만 하는 `@sharely/crypto/seal`과 테스트 벡터를 만듭니다. 조건은 [보안 설계](../architecture/security.md#예외-아이폰-단축어)에 있고 정확한 형식은 여기서 정합니다.
+- 단축어로 들어온 항목은 파일 이름을 모르고 서버가 봉인했다는 점을 겉 정보로 구분할 수 있어야 합니다.
 
 ## 작업
 1. `core`: 항목, 기기, 공간, 받는 대상, 만료, 한도, 보호된 내용 정책
@@ -119,7 +123,7 @@ PR: [#11](https://github.com/GWANGUIAN/sharely/pull/11) · 2026-12-30, Windows 1
 - 복구 코드는 공간 키가 아니라 복구용 키 쌍을 감쌉니다.
 - 메시지 `device.update`, `device.changed`, `key.rotated`를 `roster.put`, `roster.changed`로 합쳤습니다. 항목의 `size`는 뺐습니다.
 - 등록키 16자는 80비트가 아니라 약 79비트라 문서를 고쳤습니다. 길이는 그대로입니다.
-- 단축어용 봉인은 S06b가 끝나지 않아 만들지 않았습니다. 채택하면 `hpke.ts`를 쓰는 별도 진입점을 추가합니다.
+- **단축어용 봉인(`@sharely/crypto/seal`)은 아직 없습니다.** 구현을 마친 뒤에 S06b에서 채택이 정해졌습니다. S08에서 단축어 주소를 만들기 전에 봉인 형식, 공간별 봉인 키 쌍, 서버가 봉인한 항목의 표시, 테스트 벡터를 만들어야 합니다.
 
 **확인하지 못한 것**
 - 실제 Safari와 iPhone. WebKit은 Windows용 Playwright 빌드로만 확인했습니다. 꺼낼 수 없는 키를 IndexedDB에 저장하는 것도 S15에서 확인합니다.

@@ -23,7 +23,7 @@ gh secret set 이름 --env production
 ## 일정
 | ID | 작업 | 필요한 시점 | 상태 |
 |---|---|---|---|
-| [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☑ (MacBook은 S12 전) |
+| [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☑ |
 | [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ (Android Studio 업데이트만 남음, S14 전) |
 | [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☐ |
 | [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☐ |
@@ -39,7 +39,7 @@ gh secret set 이름 --env production
 | [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ |
 | [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
-| [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☐ |
+| [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☑ |
 
 ---
 

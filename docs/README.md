@@ -3,7 +3,7 @@
 ## 지금 할 일
 
 1. [직접 할 작업](manual-tasks.md)에서 S08 이전 항목(M-04, M-05)을 확인합니다.
-2. [S08 문서](sessions/S08-relay.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다. 맥북을 쓸 수 있을 때 [S06b](sessions/S06b-spike-iphone.md)를 따로 진행합니다(되도록 S08 전).
+2. [S08 문서](sessions/S08-relay.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
 3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
@@ -13,7 +13,7 @@
 | 제품 | [방향과 범위](product/vision.md) · [UX 설계](product/ux.md) · [기기 연결](product/pairing.md) · [기기별 기능표](product/feature-matrix.md) |
 | 구조 | [전체 구조](architecture/overview.md) · [패키지](architecture/packages.md) · [디자인 시스템](architecture/design-system.md) · [프로토콜](architecture/protocol.md) · [보안](architecture/security.md) · [중계 서버](architecture/relay.md) · [코드 품질](architecture/code-quality.md) |
 | 결정 | [결정 기록](decisions/README.md) |
-| 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) · [Windows 단축키 측정](research/windows-hotkeys-result.md) · [Android 클립보드 측정](research/mobile-result.md) |
+| 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) · [Windows 단축키 측정](research/windows-hotkeys-result.md) · [Android 클립보드 측정](research/mobile-result.md) · [아이폰 웹앱 측정](research/iphone-result.md) |
 | 이미지 | [이미지 목록과 프롬프트](assets/image-prompts.md) |
 | 이전 앱 | [디자인 값과 교훈](reference/legacy-app.md) |
 | 진행 | [세션 문서](sessions/README.md) · [프롬프트 모음](sessions/prompts.md) · [직접 할 작업](manual-tasks.md) |
@@ -31,7 +31,7 @@
 | [S04 UX 프로토타입](sessions/S04-ux-prototype.md) | 완료 | [#7](https://github.com/GWANGUIAN/sharely/pull/7) |
 | [S05 Windows 단축키와 상단바 검증](sessions/S05-spike-windows.md) | 완료 | [#8](https://github.com/GWANGUIAN/sharely/pull/8) |
 | [S06 Android와 iPhone 제약 검증](sessions/S06-spike-mobile.md) | 완료(Android만) | [#9](https://github.com/GWANGUIAN/sharely/pull/9) |
-| [S06b 아이폰 웹앱 제약 검증](sessions/S06b-spike-iphone.md) | 대기(MacBook 필요, S15 전까지) | |
+| [S06b 아이폰 웹앱 제약 검증](sessions/S06b-spike-iphone.md) | 완료(시뮬레이터) | [#10](https://github.com/GWANGUIAN/sharely/pull/10) |
 | [S07 프로토콜, 암호화, 코어](sessions/S07-protocol-crypto.md) | 병합 대기 | [#11](https://github.com/GWANGUIAN/sharely/pull/11) |
 | [S08 중계 서버와 기기 연결](sessions/S08-relay.md) | 대기 | |
 | [S09 클라이언트 SDK와 파일 전송](sessions/S09-client-sdk.md) | 대기 | |
