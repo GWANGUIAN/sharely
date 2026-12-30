@@ -1,7 +1,7 @@
 import { createFakeSecureStore } from "@sharely/platform";
-import { unwrap } from "@sharely/testing";
+import { FAKE_REGISTRATION_KEY, unwrap } from "@sharely/testing";
 import { describe, expect, it } from "vitest";
-import { createSpace, joinSpace, openClient } from "../src/index.ts";
+import { createSpace, forgetSpace, joinSpace, openClient } from "../src/index.ts";
 import { createWorld, TestDevice } from "./world.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -210,8 +210,16 @@ describe("creating a space", () => {
     pc.crash();
     unwrap(await pc.secureStore.set("device-keys", { kind: "bytes", bytes: Uint8Array.of(1) }));
     expect(await openClient(pc.ports())).toEqual({ ok: false, error: "damaged" });
-    unwrap(await pc.secureStore.delete("device-keys"));
+    const request = {
+      registrationKey: FAKE_REGISTRATION_KEY,
+      device: { name: "pc", kind: "windows" },
+    } as const;
+    const again = await world.settle(createSpace(pc.ports(), request));
+    expect(again).toEqual({ ok: false, error: "already-joined" });
+    unwrap(await forgetSpace(pc.ports()));
     expect(await openClient(pc.ports())).toEqual({ ok: false, error: "no-space" });
+    unwrap(await world.settle(createSpace(pc.ports(), request)));
+    unwrap(await openClient(pc.ports()));
   });
 
   it("explains a key that does not work", async () => {

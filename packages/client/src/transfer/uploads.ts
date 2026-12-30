@@ -1,7 +1,7 @@
-import { CHUNK_BYTES, isExpired } from "@sharely/core";
+import { CHUNK_BYTES, err, isExpired, type Result } from "@sharely/core";
 import { createFile, sealChunk } from "@sharely/crypto";
 import type { FileSource } from "@sharely/platform";
-import { blobResponse, createId, type FileReference } from "@sharely/protocol";
+import { type Bytes, blobResponse, createId, type FileReference } from "@sharely/protocol";
 import type { Connection } from "../connection.ts";
 import type { ClientPorts } from "../ports.ts";
 import type { ItemFailure, ItemRecord } from "../records.ts";
@@ -158,11 +158,8 @@ export class Uploads {
     index: number,
     signal: AbortSignal,
   ): Promise<Problem | null> {
-    const offset = index * CHUNK_BYTES;
-    const plain = await source.read(offset, Math.min(CHUNK_BYTES, file.size - offset));
-    if (!plain.ok) return { failed: plain.error === "denied" ? "file-denied" : "file-missing" };
-    const sealed = await sealChunk(file, blobId, index, plain.value);
-    if (!sealed.ok) return { failed: "file-changed" };
+    const sealed = await readSealed(source, file, blobId, index);
+    if (!sealed.ok) return { failed: sealed.error };
     const path = `${this.#path(blobId)}/${index}`;
     const request = { method: "PUT", path, body: sealed.value, signal } as const;
     const sent = await this.#http.request(request, CHUNK_MS);
@@ -238,4 +235,18 @@ export class Uploads {
     const content = { ...item.content, file: createFile(source.size) };
     return { ...restarted, content, local: { ref, modifiedAt } };
   }
+}
+
+/** On its own, so that the plain chunk is free while the sealed one travels. */
+async function readSealed(
+  source: FileSource,
+  file: FileReference,
+  blobId: string,
+  index: number,
+): Promise<Result<Bytes, ItemFailure>> {
+  const offset = index * CHUNK_BYTES;
+  const plain = await source.read(offset, Math.min(CHUNK_BYTES, file.size - offset));
+  if (!plain.ok) return err(plain.error === "denied" ? "file-denied" : "file-missing");
+  const sealed = await sealChunk(file, blobId, index, plain.value);
+  return sealed.ok ? sealed : err("file-changed");
 }
