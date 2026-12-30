@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import zlib from "node:zlib";
-import { build } from "./build.mjs";
+import { build, buildLogoPaths, LOGO_PATHS_FILE } from "./build.mjs";
 import { BRAND_DIR, ICNS_TYPES, ICONS_DIR, renderPixels } from "./lib.mjs";
 
 /** Decodes the unfiltered 8-bit RGB/RGBA PNGs that build.mjs writes. */
@@ -211,6 +211,10 @@ function verify() {
   }
   const mask = reach(readPng(read("pwa-maskable-512.png")), [0xff, 0xff, 0xff]);
   check(mask <= 0.4, `pwa-maskable-512.png reaches ${(mask * 100).toFixed(1)}% (safe zone 40%)`);
+  check(
+    fs.readFileSync(LOGO_PATHS_FILE, "utf8") === buildLogoPaths(),
+    "logo-paths.ts rebuilds identically",
+  );
   return failed;
 }
 

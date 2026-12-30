@@ -2,22 +2,35 @@
   "name": "@sharely/ui",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
   },
   "scripts": {
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "node scripts/check-colors.mjs && node scripts/check-bundle.mjs && vitest run"
   },
   "dependencies": {
-    "react": "catalog:"
+    "@fontsource/ibm-plex-sans": "6.0.1",
+    "@fontsource/ibm-plex-sans-kr": "6.0.1",
+    "@sharely/brand": "workspace:*",
+    "@sharely/tokens": "workspace:*",
+    "lucide-react": "1.96.0",
+    "radix-ui": "1.10.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@sharely/config-typescript": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "react-dom": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }

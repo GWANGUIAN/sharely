@@ -1,0 +1,54 @@
+/* The one stylesheet an app imports. Apps add `@source` for other packages that use classes. */
+@import "tailwindcss";
+@import "@sharely/tokens/theme.css";
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans-kr/400.css";
+@import "@fontsource/ibm-plex-sans-kr/600.css";
+@import "./motion.css";
+
+@source "./";
+
+@layer base {
+  :root,
+  [data-theme] {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+  }
+
+  html {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-tap-highlight-color: transparent;
+    /* Korean text breaks between words, not inside them. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+}
+
+@utility dot-pattern {
+  background-image: radial-gradient(
+    circle at center,
+    var(--color-dot) var(--dots-radius),
+    transparent calc(var(--dots-radius) + 0.5px)
+  );
+  background-size: var(--dots-gap) var(--dots-gap);
+}
+
+/*
+ * One focus ring for every control. Never hide an outline or border by making it transparent:
+ * forced-colors mode would show it, and nothing would tell the focused control apart.
+ */
+@utility focus-ring {
+  outline-offset: 2px;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+}

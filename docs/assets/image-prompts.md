@@ -51,7 +51,7 @@ pnpm --filter @sharely/brand test
 | ID | 파일명 | 크기 | 용도 |
 |---|---|---|---|
 | B-01 | `logo-mark.svg`, `logo-mark-small.svg` | 벡터 | 모든 아이콘의 원본. `packages/brand/source/app_icon_1024.png`를 따라 그림. small은 24px 이하와 `favicon.svg`, 알림 아이콘용 |
-| B-02 | `logo-lockup.svg`, `logo-lockup-on-dark.svg` | 벡터 | 로고 + "Sharely" 글자(케리스 케듀체 Bold, 외곽선 변환). 글자는 그라데이션: 밝은 배경 `#39AFFF` → `#1565C0`, 어두운 배경 `#8FD3FF` → `#39AFFF` |
+| B-02 | `logo-lockup.svg`, `logo-lockup-on-dark.svg` | 벡터 | S 마크가 첫 글자를 대신하고 뒤에 `logo-title.svg`의 "harely"를 붙임. 글자는 원스토어 모바일POP체의 외곽선이며, 로고 사용은 허용되지만 **글꼴 파일의 재배포는 금지**라서 파일은 저장소에 넣지 않음. 그라데이션: 밝은 배경 `#39AFFF` → `#1565C0`, 어두운 배경 `#39AFFF` → `#8FD3FF` |
 | B-03 | `logo-mono-black.svg`, `logo-mono-white.svg` | 벡터 | 단색. 겹친 면은 투명도로 구분 |
 | B-04 | `app-icon.png` | 1024×1024 | 데스크톱 기본 아이콘. 흰색 둥근 사각형 배경 |
 | B-05 | `app-icon.ico` | 16, 20, 24, 32, 40, 48, 64, 256 | Windows. 기존 파일은 48px 하나뿐이라 흐림 |

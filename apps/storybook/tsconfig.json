@@ -1,0 +1,7 @@
+{
+  "extends": "@sharely/config-typescript/react.json",
+  "compilerOptions": {
+    "types": ["vite/client"]
+  },
+  "include": ["src", ".storybook", "*.ts"]
+}

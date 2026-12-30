@@ -13,6 +13,7 @@ Windows · 브랜치 `feat/ux-prototype`
 
 ## 먼저 읽을 문서
 - [product/ux.md](../product/ux.md)
+- [architecture/design-system.md](../architecture/design-system.md)
 - [product/pairing.md](../product/pairing.md)
 - [product/feature-matrix.md](../product/feature-matrix.md)
 
@@ -26,6 +27,12 @@ Windows · 브랜치 `feat/ux-prototype`
 
 - 서버와 네이티브 연동
 - 최종 상태 관리 구조
+
+## S03에서 넘어온 것
+- 컴포넌트와 사용 규칙은 [디자인 시스템](../architecture/design-system.md)에 있습니다. 부족한 컴포넌트는 제품 로직이 없으면 `packages/ui`에, 있으면 `packages/features`에 추가합니다.
+- `apps/storybook`은 이미 있습니다. `Flows` 영역은 `src/flows/`에 만들고, 제품 문구는 `@sharely/i18n`에 넣습니다. `src/sample-text.ts`는 컴포넌트 예시 전용입니다.
+- 길게 눌러 메뉴 열기(`ContextMenu`)와 문자 인증 코드 자동 완성(`OtpInput`)은 실제 폰에서 아직 확인하지 않았습니다.
+- 목록 1,000개는 `ui`에 가상 스크롤이 없으므로 이 세션에서 필요한지 정합니다.
 
 ## 작업
 1. 첫 실행(등록키/기존 공간), QR 연결, 6자리 연결과 그림 확인
@@ -62,6 +69,7 @@ Sharely S04 "UX 프로토타입" 세션을 진행해 줘.
 
 먼저 CLAUDE.md와 docs/sessions/S04-ux-prototype.md를 읽고, 이어서 아래 문서를 읽어 줘.
 - docs/product/ux.md
+- docs/architecture/design-system.md
 - docs/product/pairing.md
 - docs/product/feature-matrix.md
 
