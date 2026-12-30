@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Manager};
 use url::Url;
 
-use crate::app::App;
+use crate::app::{App, Event, tell};
 use crate::data::Answer;
 use crate::files::Files;
 use crate::system::{self, Content, SelectionError, Snapshot};
@@ -61,7 +61,8 @@ enum SystemRequest {
     LinkTitle {
         url: String,
     },
-    NotifyAllowed,
+    NotifyPermission,
+    NotifyRequest,
     Notify {
         id: String,
         title: String,
@@ -77,6 +78,15 @@ enum SystemRequest {
     KeepRunning {
         on: bool,
     },
+    SetInDock {
+        on: bool,
+    },
+    Menu {
+        labels: Value,
+    },
+    Access,
+    RequestAccess,
+    OpenClipboardSettings,
     Tray {
         state: TrayState,
     },
@@ -120,7 +130,10 @@ fn run(handle: &AppHandle, request: SystemRequest, blobs: &[&[u8]]) -> Result<An
             engine.yield_to(vec![]);
             Answer::ok(json!({
                 "deviceName": system::device_name(),
+                "system": std::env::consts::OS,
+                "isInDock": system::is_in_dock(),
                 "isMaximized": windows::is_main_maximized(handle),
+                "isFullScreen": windows::is_main_full_screen(handle),
                 "isInFront": windows::is_main_in_front(handle),
             }))
         }
@@ -175,7 +188,8 @@ fn run(handle: &AppHandle, request: SystemRequest, blobs: &[&[u8]]) -> Result<An
             let title = tauri::async_runtime::block_on(link_title::title_of(&url));
             Answer::ok(json!(title))
         }
-        SystemRequest::NotifyAllowed => Answer::ok(json!(notifier.is_allowed())),
+        SystemRequest::NotifyPermission => Answer::ok(json!(notifier.permission())),
+        SystemRequest::NotifyRequest => Answer::ok(json!(notifier.request_permission())),
         SystemRequest::Notify { id, title, body } => worked(notifier.show(&id, &title, &body))?,
         SystemRequest::NotifyDismiss { id } => {
             notifier.dismiss(&id);
@@ -185,6 +199,26 @@ fn run(handle: &AppHandle, request: SystemRequest, blobs: &[&[u8]]) -> Result<An
         SystemRequest::SetAutostart { on } => worked(system::set_autostart(on))?,
         SystemRequest::KeepRunning { on } => {
             app.keeps_running.store(on, Ordering::Relaxed);
+            done()
+        }
+        SystemRequest::SetInDock { on } => {
+            let was_in_front = windows::is_main_in_front(handle);
+            let has_worked = system::set_in_dock(handle, on);
+            // The system sends an app to the back when it leaves the Dock.
+            if was_in_front {
+                windows::show_main(handle);
+            }
+            worked(has_worked)?
+        }
+        SystemRequest::Menu { labels } => worked(system::set_menu(handle, labels))?,
+        SystemRequest::Access => Answer::ok(json!(system::access())),
+        SystemRequest::RequestAccess => {
+            let listener = handle.clone();
+            system::request_access(move || tell(&listener, Event::AccessGranted));
+            done()
+        }
+        SystemRequest::OpenClipboardSettings => {
+            system::open_clipboard_settings();
             done()
         }
         SystemRequest::Tray { state } => {

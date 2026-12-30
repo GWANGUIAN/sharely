@@ -8,8 +8,8 @@ import { buildBridge, createBridge } from "./bridge.ts";
 /** Behind the tag that Rust puts in front. */
 const pathOf = (ref: string) => ref.slice(ref.indexOf(":") + 1);
 
-// The real Rust code. Other systems have no `system` module yet: S12 adds macOS.
-describe.runIf(process.platform === "win32")("with the Rust part", () => {
+// The real Rust code, which only exists for these systems.
+describe.runIf(["win32", "darwin"].includes(process.platform))("with the Rust part", () => {
   let program = "";
   beforeAll(() => {
     program = buildBridge();
@@ -28,7 +28,7 @@ describe.runIf(process.platform === "win32")("with the Rust part", () => {
     const { open } = bridge();
     return { open: async () => createDatabase(await open(), "client") };
   });
-  secureStoreContract("windows account", async () => {
+  secureStoreContract("user account", async () => {
     const { open } = bridge();
     return { open: async () => createSecureStore(await open()) };
   });

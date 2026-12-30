@@ -23,12 +23,6 @@ pub const OVERLAYS: [&str; 2] = [HUD, PANEL];
 /// can be seen is 12 pixels further in.
 const MARGIN: f64 = 4.0;
 
-/// The page has to keep its connection while its window is hidden, so the browser must not slow it
-/// down. The first three are what the webview turns off anyway.
-const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,\
-    CalculateNativeWinOcclusion,IntensiveWakeUpThrottling \
-    --disable-background-timer-throttling --disable-renderer-backgrounding";
-
 /// What the small windows show. The page in the main window decides about it.
 #[derive(Default)]
 pub struct Overlays {
@@ -54,13 +48,11 @@ fn page<'a>(
 ) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     WebviewWindowBuilder::new(app, label, WebviewUrl::App(file.into()))
         .title("Sharely")
-        .additional_browser_args(BROWSER_ARGS)
-        .decorations(false)
         .visible(false)
         // Links are opened by the system. A page of someone else never runs in here.
         .on_navigation(|url| {
             let is_dev = cfg!(debug_assertions) && url.port() == Some(1420);
-            is_dev || url.host_str() == Some("tauri.localhost")
+            is_dev || system::is_own_page(url)
         })
 }
 
@@ -69,7 +61,7 @@ fn overlay<'a>(
     label: &str,
     file: &str,
 ) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
-    page(app, label, file)
+    system::dress_overlay(page(app, label, file))
         .inner_size(360.0, 120.0)
         .always_on_top(true)
         .resizable(false)
@@ -79,7 +71,7 @@ fn overlay<'a>(
 }
 
 pub fn create(app: &AppHandle, is_hidden: bool) -> tauri::Result<()> {
-    page(app, MAIN, "index.html")
+    system::dress_main(page(app, MAIN, "index.html"))
         .inner_size(760.0, 720.0)
         .min_inner_size(360.0, 480.0)
         .center()
@@ -90,8 +82,10 @@ pub fn create(app: &AppHandle, is_hidden: bool) -> tauri::Result<()> {
     if !is_hidden {
         show_main(app);
     }
-    overlay(app, HUD, "hud.html").focusable(false).build()?;
-    overlay(app, PANEL, "panel.html").build()?;
+    let hud = overlay(app, HUD, "hud.html").focusable(false).build()?;
+    system::prepare_overlay(&hud, false);
+    let panel = overlay(app, PANEL, "panel.html").build()?;
+    system::prepare_overlay(&panel, true);
     Ok(())
 }
 
@@ -115,7 +109,7 @@ pub fn is_main_in_front(app: &AppHandle) -> bool {
 pub fn on_event(window: &Window, event: &WindowEvent) {
     let app = window.app_handle();
     if window.label() != MAIN {
-        // Alt+F4 in the panel only closes it. The page hears about it from its lost focus.
+        // Alt+F4 or ⌘W in the panel only closes it. The page hears about it from its lost focus.
         if let WindowEvent::CloseRequested { api, .. } = event {
             api.prevent_close();
             let _ = window.hide();
@@ -139,7 +133,14 @@ pub fn on_event(window: &Window, event: &WindowEvent) {
         }
         WindowEvent::Resized(_) => {
             let is_maximized = window.is_maximized().unwrap_or(false);
-            tell(app, Event::Maximized { is_maximized });
+            let is_full_screen = window.is_fullscreen().unwrap_or(false);
+            tell(
+                app,
+                Event::Size {
+                    is_maximized,
+                    is_full_screen,
+                },
+            );
         }
         WindowEvent::ScaleFactorChanged { .. } => crate::tray::refresh(app),
         WindowEvent::DragDrop(drop) => match drop {
@@ -167,7 +168,10 @@ pub fn set_overlays(app: &AppHandle, state: Value) {
         *lock(&overlays.behind_panel) = Some(system::front_window());
     }
     if !has_panel && had_panel {
-        close_panel(app, lock(&overlays.behind_panel).take());
+        let behind = lock(&overlays.behind_panel).take();
+        if let Some(panel) = app.get_webview_window(PANEL) {
+            system::close_panel(&panel, behind);
+        }
     }
     if !has_hud && let Some(hud) = app.get_webview_window(HUD) {
         let _ = hud.hide();
@@ -175,21 +179,6 @@ pub fn set_overlays(app: &AppHandle, state: Value) {
     for label in OVERLAYS {
         let _ = app.emit_to(label, "overlay", &state);
     }
-}
-
-/// Returns once the app behind it has the focus again, because the next step may paste into it.
-fn close_panel(app: &AppHandle, behind: Option<isize>) {
-    let Some(panel) = app.get_webview_window(PANEL) else {
-        return;
-    };
-    // A person who has clicked somewhere else wants to stay there.
-    let is_front = panel
-        .hwnd()
-        .is_ok_and(|handle| handle.0 as isize == system::front_window());
-    if let (true, Some(behind)) = (is_front, behind) {
-        system::bring_to_front(behind);
-    }
-    let _ = panel.hide();
 }
 
 /// The page of a small window has something to show, and knows how large it is.
@@ -205,15 +194,14 @@ pub fn show_overlay(window: &WebviewWindow, width: f64, height: f64) {
         if let Some(monitor) = window.primary_monitor().ok().flatten() {
             let _ = window.set_position(corner_of(&monitor, width, height));
         }
-        let _ = window.show();
+        system::show_overlay(window, false);
     } else if !is_visible {
         if let Some(position) = place_near_pointer(app, width, height) {
             let _ = window.set_position(position);
             // Moving to a screen with another scale can change the size.
             let _ = window.set_size(LogicalSize::new(width, height));
         }
-        let _ = window.show();
-        let _ = window.set_focus();
+        system::show_overlay(window, true);
     }
 }
 
@@ -263,18 +251,11 @@ fn fit(pointer: f64, start: f64, length: f64, own: f64, scale: f64) -> f64 {
 
 /// Where the page has drawn the maximize button, in physical pixels.
 pub fn place_maximize_button(app: &AppHandle, area: [i32; 4]) {
-    let Some(window) = main_window(app) else {
-        return;
-    };
-    let app = app.clone();
-    // Windows only lets the thread of the window add something to it.
-    let _ = window.clone().run_on_main_thread(move || {
-        let Ok(handle) = window.hwnd() else {
-            return;
-        };
+    if let Some(window) = main_window(app) {
+        let app = app.clone();
         let report = move |state| tell(&app, Event::MaximizeButton { state });
-        system::place_maximize_button(handle.0 as isize, area, Box::new(report));
-    });
+        system::place_maximize_button(&window, area, Box::new(report));
+    }
 }
 
 pub enum WindowAction {
@@ -299,6 +280,10 @@ pub fn act(app: &AppHandle, action: &WindowAction) {
 
 pub fn is_main_maximized(app: &AppHandle) -> bool {
     main_window(app).is_some_and(|window| window.is_maximized().unwrap_or(false))
+}
+
+pub fn is_main_full_screen(app: &AppHandle) -> bool {
+    main_window(app).is_some_and(|window| window.is_fullscreen().unwrap_or(false))
 }
 
 #[cfg(test)]

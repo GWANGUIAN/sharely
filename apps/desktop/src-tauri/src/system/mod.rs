@@ -5,16 +5,20 @@
 //! |---|---|
 //! | `Engine` | Shortcuts, the selection of the app in front, and the clipboard |
 //! | `front_app`, `running_apps` | Names of other programs |
-//! | `front_window`, `bring_to_front` | Gives the focus back after the panel |
+//! | `front_window`, `close_panel` | Gives the focus back after the panel |
 //! | `Notifier` | Notifications |
 //! | `watch` | Waking up, the network, and the look of the system |
-//! | `tray_look` | Which icon fits next to the clock |
+//! | `tray_look`, `tray_picture`, `TRAY_*` | The icon next to the clock |
 //! | `open_file`, `open_link` | Hands something to the app for it |
 //! | `mark_as_downloaded` | So that the system warns before it runs a program |
 //! | `protect`, `unprotect`, `random_key` | Secrets of this user account |
 //! | `device_name` | What the person calls this computer |
+//! | `dress_main`, `dress_overlay`, `is_own_page` | How the windows are made |
+//! | `prepare_overlay`, `show_overlay` | The small windows over other apps |
 //! | `place_maximize_button` | The part of the title bar that a page cannot do |
-//! | `set_autostart`, `is_autostart` | Whether the app starts with the computer |
+//! | `access`, `request_access`, `open_clipboard_settings` | What the person has to allow |
+//! | `set_menu`, `is_in_dock`, `set_in_dock` | The menu and the Dock of macOS |
+//! | `set_autostart`, `is_autostart`, `is_login_start` | Starting with the computer |
 //! | `prepare_process`, `free_profile` | Before the first window, and when it cannot be made |
 
 use std::path::PathBuf;
@@ -26,8 +30,13 @@ mod windows;
 #[cfg(windows)]
 pub use self::windows::*;
 
-#[cfg(not(windows))]
-compile_error!("Sharely has no `system` module for this operating system yet. S12 adds macOS.");
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(target_os = "macos")]
+pub use self::macos::*;
+
+#[cfg(not(any(windows, target_os = "macos")))]
+compile_error!("Sharely has no `system` module for this operating system.");
 
 /// The identifier of the app, also for the system.
 pub const APP_ID: &str = "app.sharely.desktop";
@@ -59,6 +68,10 @@ pub enum SelectionError {
     Empty,
     Denied,
     Timeout,
+    /// The person has not allowed yet that Sharely presses keys in other apps.
+    NotAllowed,
+    /// The person has turned off that Sharely reads the clipboard.
+    ClipboardBlocked,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -81,6 +94,40 @@ pub enum EngineEvent {
 pub struct FrontApp {
     pub name: String,
     pub is_elevated: bool,
+}
+
+/// Whether shortcuts may press keys in other apps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Access {
+    pub is_granted: bool,
+    pub list: AccessList,
+}
+
+/// Where the settings of the system have it, which has changed over time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AccessList {
+    Accessibility,
+    DeviceControl,
+    ProtectionOverride,
+}
+
+/// For notifications.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Permission {
+    Granted,
+    Denied,
+    NotAsked,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnsealError {
+    /// Can never be read again.
+    Broken,
+    /// Maybe later.
+    Unavailable,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

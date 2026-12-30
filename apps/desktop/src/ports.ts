@@ -12,30 +12,38 @@ import {
   createNotifications,
   createOpener,
 } from "./adapters/system.ts";
-import { type Native, system } from "./native/native.ts";
+import { type Native, system as request } from "./native/native.ts";
 import { chosenRelay } from "./relay.ts";
+
+export type System = "windows" | "macos";
 
 const started = z.object({
   deviceName: z.nullable(z.string()),
+  system: z.enum(["windows", "macos"]),
+  /** Null where a system has no Dock. */
+  isInDock: z.nullable(z.boolean()),
   isMaximized: z.boolean(),
+  isFullScreen: z.boolean(),
   isInFront: z.boolean(),
 });
 export type Started = z.infer<typeof started>;
 
 /** Tells Rust that a page begins, so that nothing of an earlier one is left. */
 export async function start(native: Native): Promise<Started> {
-  const answer = await native.call({ ...system({ do: "start" }), answer: started });
+  const answer = await native.call({ ...request({ do: "start" }), answer: started });
   if (!answer.ok) throw new Error(`the app cannot start: ${answer.error}`);
   return answer.value.value;
 }
 
 export interface PortsOptions {
   deviceName: string | null;
+  system: System;
   languages: readonly string[];
   focusIsBack: () => Promise<void>;
 }
 
 export function createPorts(native: Native, options: PortsOptions) {
+  const { system } = options;
   const own = createEmitter<LifecycleEvent>();
   const fromSystem = createLifecycle(native);
   const lifecycle = {
@@ -59,13 +67,16 @@ export function createPorts(native: Native, options: PortsOptions) {
       onProblem: ({ kind }) => console.warn("problem:", kind),
     },
     preferences: createDatabase(native, "preferences"),
-    device: { name: options.deviceName ?? "PC", kind: "windows" },
+    device: {
+      name: options.deviceName ?? (system === "macos" ? "Mac" : "PC"),
+      kind: system,
+    },
     capabilities: { autoShareOnCopy: true, backgroundClipboardWrite: true, push: "none" },
     clipboard: createClipboard(native),
     opener: createOpener(native),
     notifications: createNotifications(native),
     scanner: null,
-    shortcuts: createShortcuts(native, options.focusIsBack),
+    shortcuts: createShortcuts(native, system, options.focusIsBack),
     shareIntake: null,
     fileDrops: createFileDrops(native),
     linkTitles: createLinkTitles(native),

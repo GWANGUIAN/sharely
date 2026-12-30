@@ -115,7 +115,7 @@ S07에서 확정했습니다. 구현은 `packages/crypto`에 있고 S18에서 �
 | 플랫폼 | 위치 |
 |---|---|
 | Windows | DPAPI로 잠가 로컬 데이터베이스에 둠. 같은 Windows 계정에서만 열림 |
-| macOS | 키체인 |
+| macOS | 키체인에 둔 무작위 키 하나로 잠가 로컬 데이터베이스에 둠. 잠그는 방식은 XChaCha20-Poly1305이고 논스는 매번 새로 만듦 |
 | Android | Android Keystore로 감싼 저장소 |
 | iPhone 웹앱 | 꺼낼 수 없는 기기 키(CryptoKey)를 IndexedDB에 보관 |
 

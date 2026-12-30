@@ -28,8 +28,9 @@ const nativeEvent = z.discriminatedUnion("type", [
     type: z.literal("maximize-button"),
     state: z.enum(["hover", "press", "leave"]),
   }),
-  z.object({ type: z.literal("maximized"), isMaximized: z.boolean() }),
+  z.object({ type: z.literal("size"), isMaximized: z.boolean(), isFullScreen: z.boolean() }),
   event("hidden"),
+  event("access-granted"),
   z.object({ type: z.literal("overlay-action"), action: z.unknown() }),
 ]);
 export type NativeEvent = z.infer<typeof nativeEvent>;

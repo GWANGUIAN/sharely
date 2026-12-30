@@ -39,16 +39,19 @@ export const createLinkTitles = (native: Native): LinkTitlePort => ({
   },
 });
 
-/** Windows has no question to ask: they are on until the person turns them off in its settings. */
+const notificationPermission = z.enum(["granted", "denied", "not-asked"]);
+
 export function createNotifications(native: Native): NotificationPort {
-  const permission = async () => {
-    const request = system({ do: "notify-allowed" });
-    const allowed = await native.call({ ...request, answer: z.boolean() });
-    return allowed.ok && allowed.value.value ? "granted" : "denied";
+  const ask = async (request: "notify-permission" | "notify-request") => {
+    const answer = await native.call({
+      ...system({ do: request }),
+      answer: notificationPermission,
+    });
+    return answer.ok ? answer.value.value : "denied";
   };
   return {
-    permission,
-    requestPermission: permission,
+    permission: () => ask("notify-permission"),
+    requestPermission: () => ask("notify-request"),
     async show({ id, title, body }) {
       const shown = await run(native, system({ do: "notify", id, title, body }), ignored);
       return shown.ok ? ok(undefined) : err("denied");

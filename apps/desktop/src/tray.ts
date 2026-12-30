@@ -3,11 +3,17 @@ import { translator } from "@sharely/i18n";
 import type { Unsubscribe } from "@sharely/platform";
 import type { DesktopSettingsStore } from "./desktop-settings.ts";
 import { type Native, oneOf, run, system } from "./native/native.ts";
+import type { System } from "./ports.ts";
 
 const ignored = oneOf(["unavailable"], "unavailable");
 
 /** Keeps the icon next to the clock up to date, and explains it once. */
-export function followTray(native: Native, app: AppCore, settings: DesktopSettingsStore) {
+export function followTray(
+  native: Native,
+  app: AppCore,
+  settings: DesktopSettingsStore,
+  os: System,
+) {
   let stopSpace: Unsubscribe = () => undefined;
   let shown = "";
 
@@ -22,7 +28,7 @@ export function followTray(native: Native, app: AppCore, settings: DesktopSettin
     const isOnline = isConnected();
     const state = {
       open: text("tray.open"),
-      quit: text("tray.quit"),
+      quit: text(os === "macos" ? "menu.quit" : "tray.quit"),
       tooltip: text(isOnline ? "tray.online" : "tray.offline"),
       isOnline,
     };
@@ -55,7 +61,7 @@ export function followTray(native: Native, app: AppCore, settings: DesktopSettin
     const shown = await app.ports.notifications.show({
       id: "still-on",
       title: text("tray.stillOnTitle"),
-      body: text("tray.stillOnBody"),
+      body: text(os === "macos" ? "tray.stillOnBodyMac" : "tray.stillOnBody"),
     });
     if (shown.ok) await settings.change({ toldAboutTray: true });
   };
