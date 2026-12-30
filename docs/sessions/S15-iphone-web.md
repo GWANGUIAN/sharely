@@ -64,6 +64,17 @@ Windows + iPhone · 브랜치 `feat/iphone-web`
 - 이미지 미리보기는 Safari에서 JPEG로 만듭니다. 실제 iPhone에서 HEIC 사진과 함께 확인합니다.
 - CSP의 `img-src`에 `data:`가 필요합니다.
 
+## S13에서 넘어온 것
+푸시의 동작과 형식은 [중계 서버](../architecture/relay.md#푸시)에 있습니다. 수신부의 본보기는 `spikes/push/web`입니다.
+
+- 공개 VAPID 키는 `GET /v1/push/key`로 받아 `applicationServerKey`에 넣습니다. 환경마다 다르므로 앱에 적어 두지 않습니다.
+- `PushSubscription.toJSON()`의 `endpoint`, `keys.p256dh`, `keys.auth`를 `PUT /v1/spaces/:space/push`로 등록합니다. 앱을 켤 때마다 다시 보내고, 서버의 공개 키가 구독할 때와 다르면 다시 구독합니다.
+- 서비스 워커는 푸시를 받을 때마다 **반드시 알림을 띄웁니다**. 띄우지 않으면 Safari가 알림 권한을 거둡니다. 항목을 가져오지 못했을 때도 일반 문구로 띄웁니다.
+- 알림 권한은 버튼을 누른 순간에만 물을 수 있습니다.
+- 웹앱이 가려지면(`visibilitychange`) 연결을 직접 닫는 것이 좋습니다. 열어 둔 채 얼면 푸시가 최대 45초 늦어집니다.
+- Declarative Web Push(iOS 18.4 이상)는 제목을 서버가 보내야 해서 쓰지 않았습니다. 실제 iPhone에서 서비스 워커 방식이 불안정할 때만 고려합니다.
+- 끝나면 `spikes/push/web`과 `spikes/push/check.ts`를 지웁니다.
+
 ## 작업
 1. 서버에서 Android 접속을 구분해 앱 코드 대신 APK 다운로드 화면만 응답. 정적 파일보다 Worker가 먼저 실행되도록 설정
 2. 캐시가 Android용과 아이폰용 응답을 섞지 않게 처리

@@ -8,6 +8,7 @@ import {
   type KeyEnvelope,
   MINIMUM_VERSION,
   type ProtocolError,
+  type PushAddress,
   parseClientMessage,
   protocolError,
   type SignedRoster,
@@ -29,6 +30,7 @@ import { SpaceDevices } from "./devices.ts";
 import { SpaceFiles } from "./files.ts";
 import { SpaceInbox } from "./inbox.ts";
 import { SpaceItems } from "./items.ts";
+import { SpacePush } from "./push.ts";
 import { SpaceStore } from "./store.ts";
 
 const MAX_MESSAGE_LENGTH = 512 * 1024;
@@ -49,8 +51,11 @@ export class SpaceObject extends DurableObject<Env> {
   readonly #files: SpaceFiles;
   readonly #inbox: SpaceInbox;
   readonly #devices: SpaceDevices;
+  readonly #push: SpacePush;
   readonly #space: SpaceContext;
   readonly #opening = new OpeningTimers();
+  /** One after another. Otherwise a later time could replace an earlier one. */
+  #planning: Promise<unknown> = Promise.resolve();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -65,9 +70,11 @@ export class SpaceObject extends DurableObject<Env> {
       limits: limitsOf(env),
       now: Date.now,
       waitUntil: (work) => ctx.waitUntil(work),
-      wakeAt: (time) => ctx.waitUntil(this.#wakeAt(time)),
+      wakeAt: (time) => this.#wakeAt(time),
+      pushAt: (time) => this.#planAlarm(time),
     };
-    this.#items = new SpaceItems(this.#space);
+    this.#push = new SpacePush(this.#space);
+    this.#items = new SpaceItems(this.#space, this.#push);
     this.#files = new SpaceFiles(this.#space);
     this.#inbox = new SpaceInbox(this.#space, this.#files, this.#items);
     this.#devices = new SpaceDevices(this.#space, this.#items);
@@ -178,6 +185,18 @@ export class SpaceObject extends DurableObject<Env> {
     return { ok: true, value: undefined };
   }
 
+  putPushAddress(deviceId: string, address: PushAddress): Outcome<void> {
+    if (!this.#devices.isActive(deviceId)) return fail("DEVICE_REVOKED");
+    this.#store.putPushAddress(deviceId, address);
+    return { ok: true, value: undefined };
+  }
+
+  removePushAddress(deviceId: string): Outcome<void> {
+    if (!this.#devices.isActive(deviceId)) return fail("DEVICE_REVOKED");
+    this.#store.removePushAddress(deviceId);
+    return { ok: true, value: undefined };
+  }
+
   async receiveInbox(secret: string, mime: string, body: ReadableStream<Uint8Array>) {
     if (!this.#store.exists()) return fail("UNAUTHORIZED");
     return this.#inbox.receive(secret, mime, body);
@@ -243,6 +262,7 @@ export class SpaceObject extends DurableObject<Env> {
       return null;
     }
     if (state.step === "ready") {
+      this.#connections.heard(socket, state.deviceId, Date.now());
       const retryAfterMs = this.#connections.waitFor(socket, Date.now());
       if (retryAfterMs > 0) {
         return protocolError("RATE_LIMITED", { retryAfterMs, ref: refOf(message.value) });
@@ -279,7 +299,7 @@ export class SpaceObject extends DurableObject<Env> {
 
     // The old connection of a phone that changed networks can stay half open for minutes.
     this.#connections.closeDevice(deviceId, CLOSE.replaced);
-    this.#connections.setState(socket, { step: "ready", deviceId });
+    this.#connections.heard(socket, deviceId, Date.now());
     this.#connections.send(socket, {
       type: "auth.ok",
       seq: this.#store.lastSeq(),
@@ -369,11 +389,19 @@ export class SpaceObject extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(Date.now());
   }
 
-  async #wakeAt(time: number) {
+  #wakeAt(time: number) {
     // Expiry may be up to an hour late: nobody gets an expired item, and each alarm costs a write.
-    const at = time <= Date.now() ? time : Math.ceil(time / HOUR) * HOUR;
-    const planned = await this.ctx.storage.getAlarm();
-    if (planned === null || planned > at) await this.ctx.storage.setAlarm(at);
+    this.#planAlarm(time <= Date.now() ? time : Math.ceil(time / HOUR) * HOUR);
+  }
+
+  /** An object has one alarm, so the earliest time wins. The alarm then plans the next one. */
+  #planAlarm(at: number) {
+    const plan = this.#planning.then(async () => {
+      const planned = await this.ctx.storage.getAlarm();
+      if (planned === null || planned > at) await this.ctx.storage.setAlarm(at);
+    });
+    this.#planning = plan.catch(() => undefined); // `plan` itself still fails below.
+    this.ctx.waitUntil(plan);
   }
 
   override async alarm(): Promise<void> {
@@ -386,9 +414,16 @@ export class SpaceObject extends DurableObject<Env> {
       await this.ctx.storage.deleteAll();
       return;
     }
-    await this.#files.purge(spaceId, now);
-    this.#store.purgeItems(now);
-    const next = this.#store.nextPurge();
-    if (next !== null) await this.#wakeAt(next);
+    // First, because someone is waiting for them.
+    await this.#push.run(this.#items);
+    const nextPush = this.#store.nextPush();
+    if (nextPush !== null) this.#planAlarm(nextPush);
+    if ((this.#store.nextPurge() ?? Number.POSITIVE_INFINITY) <= now) {
+      await this.#files.purge(spaceId, now);
+      this.#store.purgeItems(now);
+    }
+    const nextPurge = this.#store.nextPurge();
+    if (nextPurge !== null) this.#wakeAt(nextPurge);
+    await this.#planning;
   }
 }

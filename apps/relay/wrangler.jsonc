@@ -17,7 +17,14 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SpaceObject", "PairingObject"] }],
   "version_metadata": { "binding": "VERSION" },
-  "secrets": { "required": ["REGISTRATION_KEY_PEPPER", "SESSION_SIGNING_KEY"] },
+  "secrets": {
+    "required": [
+      "REGISTRATION_KEY_PEPPER",
+      "SESSION_SIGNING_KEY",
+      "FCM_SERVICE_ACCOUNT",
+      "VAPID_PRIVATE_KEY"
+    ]
+  },
   "vars": {
     "AUDIENCE": "relay.test",
     "ORIGINS": "https://app.sharely.stream,http://localhost:*",
@@ -44,7 +51,14 @@
       "name": "sharely-relay-preview",
       "workers_dev": true,
       "version_metadata": { "binding": "VERSION" },
-      "secrets": { "required": ["REGISTRATION_KEY_PEPPER", "SESSION_SIGNING_KEY"] },
+      "secrets": {
+        "required": [
+          "REGISTRATION_KEY_PEPPER",
+          "SESSION_SIGNING_KEY",
+          "FCM_SERVICE_ACCOUNT",
+          "VAPID_PRIVATE_KEY"
+        ]
+      },
       "vars": {
         "AUDIENCE": "sharely-relay-preview",
         "ORIGINS": "https://app.sharely.stream,tauri://localhost,http://tauri.localhost,https://localhost,capacitor://localhost,http://localhost:*",
@@ -82,7 +96,14 @@
       "name": "sharely-relay",
       "routes": [{ "pattern": "relay.sharely.stream", "custom_domain": true }],
       "version_metadata": { "binding": "VERSION" },
-      "secrets": { "required": ["REGISTRATION_KEY_PEPPER", "SESSION_SIGNING_KEY"] },
+      "secrets": {
+        "required": [
+          "REGISTRATION_KEY_PEPPER",
+          "SESSION_SIGNING_KEY",
+          "FCM_SERVICE_ACCOUNT",
+          "VAPID_PRIVATE_KEY"
+        ]
+      },
       "vars": {
         "AUDIENCE": "relay.sharely.stream",
         "ORIGINS": "https://app.sharely.stream,tauri://localhost,http://tauri.localhost,https://localhost,capacitor://localhost",

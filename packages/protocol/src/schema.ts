@@ -19,7 +19,7 @@ export const binary = (min: number, max: number) =>
     z.maxLength(encodedLength(max)),
     z.refine((text) => fromBase64Url(text) !== null),
   );
-const binaryOf = (size: number) => binary(size, size);
+export const binaryOf = (size: number) => binary(size, size);
 
 /** Only the lower-case form, so that one ID has one spelling. */
 export const id = z
@@ -29,7 +29,7 @@ export const count = z.int().check(z.nonnegative());
 const positive = z.int().check(z.positive());
 export const hash = binaryOf(32);
 export const signature = binaryOf(64);
-const publicKey = binaryOf(65);
+export const publicKey = binaryOf(65);
 
 /** Nonce (12), text and tag (16). The limit covers all three. */
 export const ciphertext = binary(28, INLINE_CIPHERTEXT_BYTES);

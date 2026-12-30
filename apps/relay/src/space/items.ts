@@ -3,6 +3,7 @@ import type { EncryptedItem, ServerMessage } from "@sharely/protocol";
 import { CLOCK_SKEW_MS, SPACE_DATABASE_BYTES } from "../config.ts";
 import { fail, type Outcome } from "../outcome.ts";
 import type { SpaceContext } from "./context.ts";
+import type { SpacePush } from "./push.ts";
 import { type ItemRow, isComplete, type StoredItem } from "./store.ts";
 
 type SyncBatch = Extract<ServerMessage, { type: "sync.batch" }>;
@@ -14,12 +15,14 @@ const ACK_DELAY_MS = 2_000;
 /** Takes, hands out and forgets the items of one space. */
 export class SpaceItems {
   readonly #space: SpaceContext;
+  readonly #push: Pick<SpacePush, "announce">;
   /** Received, but not stored yet. Losing them only means that an item is kept until it expires. */
   readonly #acks = new Map<string, Set<string>>();
   #flushing = false;
 
-  constructor(space: SpaceContext) {
+  constructor(space: SpaceContext, push: Pick<SpacePush, "announce">) {
     this.#space = space;
+    this.#push = push;
   }
 
   /** Returns what to tell the sender. */
@@ -55,11 +58,12 @@ export class SpaceItems {
       return store.addItem(item, deviceId, receivers, purgeAt);
     });
     this.#deliver(seq, item, receivers, purgeAt);
+    this.#push.announce(seq, receivers);
     return { ok: true, value: { type: "item.stored", seq, itemId: item.itemId } };
   }
 
-  /** For content that the relay sealed itself. */
-  putSealed(item: StoredItem) {
+  /** For content that the relay sealed itself. `owner` most likely is the phone that sent it. */
+  putSealed(item: StoredItem, owner: string) {
     const { store } = this.#space;
     const receivers = store.activeDevices();
     const seq = store.transaction(() => {
@@ -67,6 +71,10 @@ export class SpaceItems {
       return store.addItem(item, null, receivers, item.expiresAt);
     });
     this.#deliver(seq, item, receivers, item.expiresAt);
+    this.#push.announce(
+      seq,
+      receivers.filter((deviceId) => deviceId !== owner),
+    );
   }
 
   #deliver(seq: number, item: StoredItem, receivers: string[], purgeAt: number) {
@@ -108,6 +116,16 @@ export class SpaceItems {
       );
     }
     this.#acks.clear();
+  }
+
+  /** The newest item since `fromSeq` that this device has not confirmed. */
+  newestWaiting(deviceId: string, fromSeq: number): { itemId: string; expiresAt: number } | null {
+    const { store, now } = this.#space;
+    for (const { itemId, pending, expiresAt } of store.waitingItems(fromSeq, now())) {
+      const isWaiting = pending.includes(deviceId) && !this.#acks.get(itemId)?.has(deviceId);
+      if (isWaiting) return { itemId, expiresAt };
+    }
+    return null;
   }
 
   /** After a device is gone, some items may only have waited for that one. */

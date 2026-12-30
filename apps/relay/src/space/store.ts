@@ -3,10 +3,12 @@ import {
   type EncryptedItem,
   type InboxItem,
   type KeyEnvelope,
+  type PushAddress,
   readRoster,
   type SignedRoster,
 } from "@sharely/protocol";
 import { encryptedSize } from "../blob-storage.ts";
+import type { CachedToken } from "../push/push-sender.ts";
 import type { StoredRoster } from "../security/roster-check.ts";
 
 const SCHEMA = `
@@ -43,6 +45,22 @@ const SCHEMA = `
   ) WITHOUT ROWID;
 `;
 
+/** Added after the first spaces were made, so it also has to work on a space that exists. */
+const PUSH_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS push_addresses (
+    device_id TEXT PRIMARY KEY, address TEXT NOT NULL,
+    sent_at INTEGER NOT NULL DEFAULT 0   -- when the last push went out
+  ) WITHOUT ROWID;
+  -- At most one waiting push for each device, about the items from first_seq to last_seq.
+  CREATE TABLE IF NOT EXISTS push_queue (
+    device_id TEXT PRIMARY KEY, first_seq INTEGER NOT NULL, last_seq INTEGER NOT NULL,
+    due_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0
+  ) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS push_tokens (
+    name TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER NOT NULL
+  ) WITHOUT ROWID;
+`;
+
 export type StoredItem = EncryptedItem | InboxItem;
 
 export interface ItemRow {
@@ -61,6 +79,14 @@ export interface Blob {
   received: number[];
   itemId: string | null;
   purgeAt: number;
+}
+
+export interface QueuedPush {
+  deviceId: string;
+  firstSeq: number;
+  lastSeq: number;
+  /** How often it was tried before. */
+  attempts: number;
 }
 
 type Row = Record<string, SqlStorageValue>;
@@ -93,6 +119,7 @@ export class SpaceStore {
   constructor(storage: DurableObjectStorage) {
     this.#storage = storage;
     this.#sql = storage.sql;
+    if (this.hasSchema()) this.#sql.exec(PUSH_SCHEMA);
   }
 
   /** False as well while the last device has left and the rest is being deleted. */
@@ -109,6 +136,7 @@ export class SpaceStore {
   create(spaceId: string, first: StoredRoster, signed: SignedRoster, envelopes: KeyEnvelope[]) {
     this.transaction(() => {
       this.#sql.exec(SCHEMA);
+      this.#sql.exec(PUSH_SCHEMA);
       this.setState("space_id", spaceId);
       this.addRoster(first, signed, envelopes);
     });
@@ -203,6 +231,7 @@ export class SpaceStore {
     for (const deviceId of removed) {
       this.#sql.exec("DELETE FROM devices WHERE device_id = ?", deviceId);
       this.#sql.exec("DELETE FROM envelopes WHERE recipient_id = ?", deviceId);
+      this.removePushAddress(deviceId);
       // That device may know the token.
       this.#sql.exec("DELETE FROM inbox_tokens WHERE created_by = ?", deviceId);
     }
@@ -260,6 +289,7 @@ export class SpaceStore {
 
   markLeft(deviceId: string) {
     this.#sql.exec("UPDATE devices SET has_left = 1 WHERE device_id = ?", deviceId);
+    this.removePushAddress(deviceId);
     this.#sql.exec("DELETE FROM inbox_tokens WHERE created_by = ?", deviceId);
   }
 
@@ -308,6 +338,16 @@ export class SpaceStore {
       purgeAt,
     );
     return seq;
+  }
+
+  /** From the newest. `pending` does not know yet what was confirmed a moment ago. */
+  *waitingItems(fromSeq: number, now: number) {
+    const sql = `SELECT item_id, pending, purge_at FROM events
+      WHERE kind = 'item' AND seq >= ? AND purge_at > ? ORDER BY seq DESC`;
+    for (const row of this.#sql.exec(sql, fromSeq, now)) {
+      const pending = JSON.parse(row.pending as string) as string[];
+      yield { itemId: row.item_id as string, pending, expiresAt: row.purge_at as number };
+    }
   }
 
   setPending(itemId: string, pending: readonly string[]) {
@@ -426,13 +466,124 @@ export class SpaceStore {
     );
   }
 
-  hasInboxToken(hash: string): boolean {
-    const sql = "SELECT 1 FROM inbox_tokens WHERE token_hash = ?";
-    return this.#sql.exec(sql, hash).toArray().length > 0;
+  /** The device that made this token, or null when there is no such token. */
+  inboxTokenOwner(hash: string): string | null {
+    const sql = "SELECT created_by FROM inbox_tokens WHERE token_hash = ?";
+    const [row] = this.#sql.exec(sql, hash).toArray();
+    return (row?.created_by as string | undefined) ?? null;
   }
 
   removeInboxToken(tokenId: string) {
     this.#sql.exec("DELETE FROM inbox_tokens WHERE token_id = ?", tokenId);
+  }
+
+  // Pushes
+
+  putPushAddress(deviceId: string, address: PushAddress) {
+    const text = JSON.stringify(address);
+    if (this.#pushAddressText(deviceId) === text) return; // Apps send it at every start.
+    this.transaction(() => {
+      // A phone that joined again is a new device with the same address.
+      this.#sql.exec("DELETE FROM push_addresses WHERE address = ?", text);
+      const sql = "INSERT OR REPLACE INTO push_addresses (device_id, address) VALUES (?, ?)";
+      this.#sql.exec(sql, deviceId, text);
+    });
+  }
+
+  removePushAddress(deviceId: string) {
+    this.#sql.exec("DELETE FROM push_addresses WHERE device_id = ?", deviceId);
+    this.#sql.exec("DELETE FROM push_queue WHERE device_id = ?", deviceId);
+  }
+
+  /** Unless the device has registered another one meanwhile. */
+  forgetPushAddress(deviceId: string, address: PushAddress) {
+    if (this.#pushAddressText(deviceId) === JSON.stringify(address)) {
+      this.removePushAddress(deviceId);
+    }
+  }
+
+  #pushAddressText(deviceId: string): string | null {
+    const sql = "SELECT address FROM push_addresses WHERE device_id = ?";
+    const [row] = this.#sql.exec(sql, deviceId).toArray();
+    return (row?.address as string | undefined) ?? null;
+  }
+
+  pushAddress(deviceId: string): PushAddress | null {
+    const text = this.#pushAddressText(deviceId);
+    return text === null ? null : (JSON.parse(text) as PushAddress);
+  }
+
+  /** Devices that can be woken, with the time of their last push. */
+  pushTimes(): { deviceId: string; sentAt: number }[] {
+    return this.#sql
+      .exec<{ deviceId: string; sentAt: number }>(
+        "SELECT device_id AS deviceId, sent_at AS sentAt FROM push_addresses",
+      )
+      .toArray();
+  }
+
+  /** Joins a push that is waiting already. One that is being tried keeps its time. */
+  queuePush(deviceId: string, seq: number, dueAt: number) {
+    this.#sql.exec(
+      `INSERT INTO push_queue (device_id, first_seq, last_seq, due_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (device_id) DO UPDATE SET last_seq = excluded.last_seq,
+         due_at = CASE WHEN attempts > 0 THEN due_at ELSE MIN(due_at, excluded.due_at) END`,
+      deviceId,
+      seq,
+      seq,
+      dueAt,
+    );
+  }
+
+  duePushes(now: number): QueuedPush[] {
+    const sql = `SELECT device_id AS deviceId, first_seq AS firstSeq, last_seq AS lastSeq, attempts
+      FROM push_queue WHERE due_at <= ?`;
+    return this.#sql
+      .exec<{ deviceId: string; firstSeq: number; lastSeq: number; attempts: number }>(sql, now)
+      .toArray();
+  }
+
+  nextPush(): number | null {
+    const [row] = this.#sql.exec("SELECT MIN(due_at) AS next FROM push_queue").toArray();
+    return (row?.next as number | null | undefined) ?? null;
+  }
+
+  /** Counts the attempt before it starts, so that a crash can not repeat it forever. */
+  startPush(deviceId: string, now: number, retryAt: number) {
+    const sql = "UPDATE push_queue SET attempts = attempts + 1, due_at = ? WHERE device_id = ?";
+    this.#sql.exec(sql, retryAt, deviceId);
+    this.#sql.exec("UPDATE push_addresses SET sent_at = ? WHERE device_id = ?", now, deviceId);
+  }
+
+  retryPush(deviceId: string, dueAt: number) {
+    this.#sql.exec("UPDATE push_queue SET due_at = ? WHERE device_id = ?", dueAt, deviceId);
+  }
+
+  /** What arrived while the push was on its way gets one of its own. */
+  finishPush({ deviceId, lastSeq }: QueuedPush, nextDueAt: number) {
+    const sql = "DELETE FROM push_queue WHERE device_id = ? AND last_seq <= ?";
+    this.#sql.exec(sql, deviceId, lastSeq);
+    this.#sql.exec(
+      "UPDATE push_queue SET first_seq = ?, due_at = ?, attempts = 0 WHERE device_id = ?",
+      lastSeq + 1,
+      nextDueAt,
+      deviceId,
+    );
+  }
+
+  pushToken(name: string): CachedToken | null {
+    const [token] = this.#sql
+      .exec<{ value: string; expiresAt: number }>(
+        "SELECT value, expires_at AS expiresAt FROM push_tokens WHERE name = ?",
+        name,
+      )
+      .toArray();
+    return token ?? null;
+  }
+
+  putPushToken(name: string, { value, expiresAt }: CachedToken) {
+    const sql = "INSERT OR REPLACE INTO push_tokens (name, value, expires_at) VALUES (?, ?, ?)";
+    this.#sql.exec(sql, name, value, expiresAt);
   }
 }
 

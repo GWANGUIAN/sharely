@@ -4,10 +4,13 @@ import { cors } from "hono/cors";
 import { routePath } from "hono/route";
 import { isAllowedOrigin } from "./config.ts";
 import { log, logError } from "./log.ts";
+import { parseServiceAccount } from "./push/fcm.ts";
+import { parseVapidKey } from "./push/web-push.ts";
 import { blobs } from "./routes/blobs.ts";
 import { type AppEnv, errorResponse } from "./routes/http.ts";
 import { inbox } from "./routes/inbox.ts";
 import { pairings } from "./routes/pairings.ts";
+import { push } from "./routes/push.ts";
 import { spaces } from "./routes/spaces.ts";
 
 export { PairingObject } from "./pairing/pairing-object.ts";
@@ -51,7 +54,10 @@ app.use(async (c, next) => {
 });
 
 app.get("/healthz", async (c) => {
-  const areSecretsSet = Boolean(c.env.REGISTRATION_KEY_PEPPER && c.env.SESSION_SIGNING_KEY);
+  const { REGISTRATION_KEY_PEPPER, SESSION_SIGNING_KEY } = c.env;
+  const canPush =
+    parseServiceAccount(c.env.FCM_SERVICE_ACCOUNT) && parseVapidKey(c.env.VAPID_PRIVATE_KEY);
+  const areSecretsSet = Boolean(REGISTRATION_KEY_PEPPER && SESSION_SIGNING_KEY && canPush);
   await c.env.DB.prepare("SELECT COUNT(*) FROM pairing_codes").first();
   const status = areSecretsSet ? 200 : 503;
   return c.json({ ok: areSecretsSet, version: c.env.VERSION.id }, status);
@@ -61,6 +67,7 @@ app.route("/", spaces);
 app.route("/", pairings);
 app.route("/", blobs);
 app.route("/", inbox);
+app.route("/", push);
 
 app.notFound((c) => c.json(protocolError("INVALID_MESSAGE"), 404));
 app.onError((error, c) => {
