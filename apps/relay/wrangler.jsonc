@@ -60,7 +60,7 @@
         {
           "binding": "DB",
           "database_name": "sharely-relay-preview",
-          "database_id": "not-created-yet"
+          "database_id": "47498cf6-325e-42f5-9ca8-a082a2a42038"
         }
       ],
       "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "sharely-relay-preview" }],
@@ -95,7 +95,11 @@
         ]
       },
       "d1_databases": [
-        { "binding": "DB", "database_name": "sharely-relay", "database_id": "not-created-yet" }
+        {
+          "binding": "DB",
+          "database_name": "sharely-relay",
+          "database_id": "1f372b66-84f8-402d-8b87-e546b35241bf"
+        }
       ],
       "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "sharely-relay" }],
       "ratelimits": [
