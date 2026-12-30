@@ -130,7 +130,7 @@ PR: [#14](https://github.com/GWANGUIAN/sharely/pull/14) · 2026-12-31, Windows 1
 - **캡처 비교:** 375, 768, 1280px 한/영을 S04 화면과 비교했습니다. 의도한 차이(설정 추가, 복구 코드 없음, 실제 사진 미리보기)만 있고 잘리는 곳은 없습니다.
 
 **계획과 달라진 것**
-- 복구 코드는 `client`에 기능이 없어 화면에서 숨겼습니다. 1.0에 넣으려면 별도 세션이 필요합니다.
+- 복구 코드는 `client`에 기능이 없어 화면에서 숨겼습니다. 병합 뒤 [#16](https://github.com/GWANGUIAN/sharely/pull/16)에서 [완성했습니다](../product/pairing.md#복구-코드).
 - `capabilities`의 `globalHotkeys`, `receiveFromShareSheet`를 없앴습니다. 어댑터가 있는지로 알 수 있습니다.
 - 링크 제목은 인터페이스와 설정만 있습니다. 실제로 읽는 것은 S11부터 앱이 구현합니다.
 - 이미지 A-01~A-04가 없어 아이콘을 씁니다.

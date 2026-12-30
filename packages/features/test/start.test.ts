@@ -171,3 +171,16 @@ test("a full storage has its own screen, and trying again helps", async () => {
   void pc.app.retry();
   await pc.online();
 });
+
+test("does not say that there is no connection while the first one is made", async () => {
+  const world = createWorld();
+  const pc = await world.device("PC").open();
+  void pc.start.enter({ kind: "key", key: FAKE_REGISTRATION_KEY });
+  await world.until(() => pc.phase === "home");
+  const steps: string[] = [];
+  const { inviting } = pc.space;
+  inviting.state.subscribe(() => steps.push(inviting.state.get().step));
+  inviting.open();
+  await untilStep(world, inviting.state, "showing");
+  expect(new Set(steps)).toEqual(new Set(["preparing", "showing"]));
+});

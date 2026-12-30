@@ -7,11 +7,15 @@ import {
   type JoiningState,
   joinSpace,
   type Pictures,
+  type RecoverSpaceError,
+  recoverSpace,
 } from "@sharely/client";
 import type { StartEntry } from "../pairing/start-entry.ts";
 import type { AppPorts } from "./ports.ts";
 
-export type ValidEntry = Extract<StartEntry, { kind: "code" | "key" }>;
+export type ValidEntry = Extract<StartEntry, { kind: "code" | "key" | "recovery" }>;
+export const isValid = (entry: StartEntry): entry is ValidEntry =>
+  entry.kind === "code" || entry.kind === "key" || entry.kind === "recovery";
 
 /** What is wrong with the text in the field. */
 export type StartProblem = "keyRejected" | "keyUsed" | "codeWrong" | "tooManyTries" | "offline";
@@ -24,6 +28,7 @@ export type StartNotice =
   | "unsafe"
   | "interrupted"
   | "refused"
+  | "recoveryUnknown"
   | "update"
   | "storageFull"
   | "storageUnavailable";
@@ -31,6 +36,8 @@ export type StartNotice =
 export type StartState =
   | { step: "entry"; isBusy: boolean; problem: StartProblem | null; notice: StartNotice | null }
   | { step: "scan"; camera: "ready" | "denied" | "offline" | "wrong" }
+  /** The person has to agree, because it cuts off all other devices. */
+  | { step: "recover"; isBusy: boolean; problem: StartProblem | null }
   /** The QR code was read. */
   | { step: "connecting" }
   /** The other device has to pick them, and then the person says whether it is connected. */
@@ -73,6 +80,18 @@ const createOutcomes: Record<CreateSpaceError, Outcome> = {
   refused: { notice: "refused" },
 };
 
+const recoverOutcomes: Record<RecoverSpaceError, Outcome> = {
+  "storage-full": { notice: "storageFull" },
+  "storage-unavailable": { notice: "storageUnavailable" },
+  offline: { problem: "offline" },
+  "not-a-code": { notice: "recoveryUnknown" },
+  "code-unknown": { notice: "recoveryUnknown" },
+  "too-many-tries": { problem: "tooManyTries" },
+  "upgrade-required": { notice: "update" },
+  "already-joined": "joined",
+  refused: { notice: "refused" },
+};
+
 export interface StartParts {
   ports: AppPorts;
   notice: StartNotice | null;
@@ -88,6 +107,8 @@ export class Start {
   readonly state;
   readonly canScan: boolean;
   readonly #parts: StartParts;
+  /** Not in the state: nothing has to show it. */
+  #recoveryCode: string | null = null;
   #joining: Joining | null = null;
   #camera: AbortController | null = null;
 
@@ -101,6 +122,10 @@ export class Start {
   async enter(start: ValidEntry): Promise<void> {
     const state = this.state.get();
     if (state.step !== "entry" || state.isBusy) return;
+    if (start.kind === "recovery") {
+      this.#recoveryCode = start.code;
+      return this.state.set({ step: "recover", isBusy: false, problem: null });
+    }
     this.state.set({ ...entry(), isBusy: true });
     if (start.kind === "code") return this.#join(start.code, false);
     const { client, device } = this.#parts.ports;
@@ -108,6 +133,26 @@ export class Start {
     if (created.ok) this.#parts.onJoined(true);
     else this.#end(createOutcomes[created.error]);
   }
+
+  /** The person agrees to come back with the code that was entered. */
+  recover = async () => {
+    const state = this.state.get();
+    const code = this.#recoveryCode;
+    if (state.step !== "recover" || state.isBusy || code === null) return;
+    this.state.set({ step: "recover", isBusy: true, problem: null });
+    const { client, device } = this.#parts.ports;
+    const recovered = await recoverSpace(client, { code, device });
+    if (recovered.ok) {
+      this.#recoveryCode = null;
+      return this.#parts.onJoined(true);
+    }
+    const outcome = recoverOutcomes[recovered.error];
+    if (typeof outcome === "object" && "problem" in outcome) {
+      return this.state.set({ step: "recover", isBusy: false, problem: outcome.problem });
+    }
+    this.#recoveryCode = null;
+    this.#end(outcome);
+  };
 
   scan = async () => {
     const { scanner } = this.#parts.ports;
@@ -126,6 +171,7 @@ export class Start {
 
   back = () => {
     this.#stopCamera();
+    this.#recoveryCode = null;
     this.state.set(entry());
   };
 

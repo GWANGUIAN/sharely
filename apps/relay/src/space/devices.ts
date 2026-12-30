@@ -2,7 +2,7 @@ import { RECOVERY_SIGNER } from "@sharely/core";
 import { type KeyEnvelope, protocolError, type SignedRoster } from "@sharely/protocol";
 import { CLOSE } from "../config.ts";
 import { fail, type Outcome } from "../outcome.ts";
-import { deleteRecovery } from "../repositories/recoveries.ts";
+import { deleteOldRecovery } from "../repositories/recoveries.ts";
 import { checkNextRoster } from "../security/roster-check.ts";
 import type { SpaceContext } from "./context.ts";
 import type { SpaceItems } from "./items.ts";
@@ -66,7 +66,8 @@ export class SpaceDevices {
     }
     if (next.roster.recovery?.signKey !== current.roster.recovery?.signKey) {
       // Its keys are not in the roster any more, so the old bundle is useless even if this fails.
-      waitUntil(deleteRecovery(env.DB, next.roster.spaceId));
+      const { spaceId, revision } = next.roster;
+      waitUntil(deleteOldRecovery(env.DB, spaceId, revision));
     }
     return { ok: true, value: undefined };
   }

@@ -3,13 +3,13 @@ import { Button, Input, Logo } from "@sharely/ui";
 import { ArrowRight, CircleAlert, ScanLine } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useText } from "../locale.tsx";
-import type { StartNotice, StartProblem, ValidEntry } from "../state/start.ts";
+import { isValid, type StartNotice, type StartProblem, type ValidEntry } from "../state/start.ts";
 import { readStartEntry, type StartEntry } from "./start-entry.ts";
 
 export interface StartScreenProps {
   /** Shows scanning first. Leave out on devices without a scanner. */
   onScan?: (() => void) | undefined;
-  /** Gets a complete code or key. */
+  /** Gets a complete code or key of any kind. */
   onEnter: (entry: ValidEntry) => void;
   isBusy: boolean;
   /** Why the last code or key did not work. */
@@ -32,14 +32,18 @@ function explain(text: Translate, entry: StartEntry): string | undefined {
       return text("start.keyLength", { count: entry.missing });
     case "key-too-long":
       return text("start.keyTooLong");
-    case "recovery":
-      return text("start.recovery");
+    case "recovery-characters":
+      return text("start.recoveryCharacters", { characters: entry.characters });
+    case "recovery-length":
+      return text("start.recoveryLength", { count: entry.missing });
+    case "recovery-too-long":
+      return text("start.recoveryTooLong");
     default:
       return undefined;
   }
 }
 
-/** The first screen. The same field starts a new space or joins an existing one. */
+/** The first screen. The same field starts a new space, joins an existing one or comes back. */
 export function StartScreen({
   onScan,
   onEnter,
@@ -52,15 +56,15 @@ export function StartScreen({
   const [value, setValue] = useState("");
   /** Null while the person changes the text: an old message would only confuse. */
   const [checked, setChecked] = useState<StartEntry | null>(null);
-  const isValid = checked?.kind === "code" || checked?.kind === "key";
-  const error = checked && (isValid ? problem && text(`start.${problem}`) : explain(text, checked));
+  const error =
+    checked && (isValid(checked) ? problem && text(`start.${problem}`) : explain(text, checked));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (isBusy) return;
     const entry = readStartEntry(value);
     setChecked(entry);
-    if (entry.kind === "code" || entry.kind === "key") onEnter(entry);
+    if (isValid(entry)) onEnter(entry);
   };
 
   return (

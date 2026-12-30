@@ -32,3 +32,9 @@ export {
 } from "./pairing/join.ts";
 export type { ClientPorts, Problem, StorageFailure } from "./ports.ts";
 export { type ClientSettings, DEFAULT_SETTINGS, type ItemFailure } from "./records.ts";
+export {
+  type RecoverSpaceError,
+  type RecoverSpaceOptions,
+  recoverSpace,
+} from "./recover-space.ts";
+export type { RecoveryError, RecoveryState } from "./recovery.ts";

@@ -18,6 +18,7 @@ import {
   readItem,
   settingsRecord,
   spaceRecord,
+  unfinishedRecoveryRecord,
 } from "./records.ts";
 import { createSerial } from "./serial.ts";
 import { type Memory, Transaction } from "./transaction.ts";
@@ -157,6 +158,7 @@ async function load(
     seen: new Map(all("seen/", (bytes) => read(numberRecord, bytes))),
     cursor: one(KEYS.cursor, numberRecord) ?? 0,
     settings: one(KEYS.settings, settingsRecord) ?? DEFAULT_SETTINGS,
+    unfinishedRecovery: one(KEYS.unfinishedRecovery, unfinishedRecoveryRecord) ?? [],
     lastPosition: Math.max(0, ...[...items.values()].map(({ position }) => position)),
     lastEntry: Math.max(0, ...outbox.keys()),
   });

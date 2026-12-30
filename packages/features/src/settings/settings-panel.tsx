@@ -7,6 +7,7 @@ import { useLocale, useText } from "../locale.tsx";
 import type { Preferences } from "../state/preferences.ts";
 import type { Space } from "../state/space.ts";
 import { formatSize } from "../timeline/format.ts";
+import { RecoveryPanel } from "./recovery-panel.tsx";
 import { ShortcutPanel } from "./shortcut-panel.tsx";
 
 const languages = [
@@ -53,6 +54,9 @@ export function SettingsPanel({ app, space }: { app: AppContext; space: Space })
       </Section>
       <Section title={text("settings.storage")}>
         <Retention space={space} />
+      </Section>
+      <Section title={text("recovery.title")}>
+        <RecoveryPanel recovery={space.recovery} />
       </Section>
       <Select
         label={text("settings.language")}

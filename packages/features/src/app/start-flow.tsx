@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useValue } from "../hooks.ts";
 import { useText } from "../locale.tsx";
 import { ConfirmConnection, PicturesToMatch } from "../pairing/pictures.tsx";
+import { RecoverScreen } from "../pairing/recover-screen.tsx";
 import { ScanScreen } from "../pairing/scan-screen.tsx";
 import { StartScreen } from "../pairing/start-screen.tsx";
 import type { Start } from "../state/start.ts";
@@ -37,6 +38,10 @@ export function StartFlow({ start, viewfinder }: { start: Start; viewfinder: Rea
           }}
           onRetry={() => void start.scan()}
         />
+      );
+    case "recover":
+      return (
+        <RecoverScreen {...state} onRecover={() => void start.recover()} onBack={start.back} />
       );
     case "connecting":
       return (

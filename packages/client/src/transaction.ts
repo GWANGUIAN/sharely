@@ -18,6 +18,7 @@ export interface Memory {
   /** The last event of the relay that is saved here. */
   cursor: number;
   settings: ClientSettings;
+  unfinishedRecovery: readonly string[];
   lastPosition: number;
   lastEntry: number;
 }
@@ -150,6 +151,13 @@ export class Transaction {
 
   dropEpoch(number: number) {
     this.#delete(KEYS.epoch(number), () => this.#memory.epochs.delete(number));
+  }
+
+  setUnfinishedRecovery(signKeys: readonly string[]) {
+    this.changesRoster = true;
+    this.#put(KEYS.unfinishedRecovery, write(signKeys), () => {
+      this.#memory.unfinishedRecovery = signKeys;
+    });
   }
 
   setSettings(settings: ClientSettings) {

@@ -13,9 +13,11 @@ import {
   type ClientMessage,
   type EncryptedItem,
   type ErrorCode,
+  type FindRecoveryResponse,
   type InboxItem,
   type KeyEnvelope,
   type ProtocolError,
+  type PutRecoveryRequest,
   parseClientMessage,
   protocolError,
   type SignedRoster,
@@ -58,6 +60,8 @@ export class FakeSpace {
   readonly items: FakeItems;
   /** Tells whether a device that is still in the roster has left. */
   readonly left = new Set<string>();
+  /** What the recovery code opens, under the value that finds it. */
+  recovery: PutRecoveryRequest | null = null;
   readonly #envelopes: KeyEnvelope[];
   readonly #ready = new Map<string, FakeConnection>();
 
@@ -255,13 +259,19 @@ export class FakeSpace {
     const members = roster.devices.map(({ deviceId }) => deviceId);
     if (roster.recovery) members.push(RECOVERY_SIGNER);
     const sealedFor = new Set(envelopes.map(({ recipientId }) => recipientId));
-    if (roster.signerId !== signerId || (isNewKey && !members.every((id) => sealedFor.has(id)))) {
+    const needed = isNewKey
+      ? members
+      : roster.recovery && !before.roster.recovery
+        ? [RECOVERY_SIGNER]
+        : [];
+    if (roster.signerId !== signerId || !needed.every((id) => sealedFor.has(id))) {
       return fail("ROSTER_INVALID");
     }
 
     this.rosters.push(next.value);
     this.#envelopes.push(...envelopes);
     this.items.addDevices(roster);
+    if (roster.recovery?.signKey !== before.roster.recovery?.signKey) this.recovery = null;
     const removed = before.roster.devices
       .map(({ deviceId }) => deviceId)
       .filter((deviceId) => signKeyOf(roster, deviceId) === null);
@@ -279,6 +289,24 @@ export class FakeSpace {
       this.#announce();
     }
     return { ok: true, value: undefined };
+  }
+
+  putRecovery(recovery: PutRecoveryRequest): Outcome<void> {
+    const anchor = this.rosters[recovery.anchorRevision - 1]?.roster.recovery;
+    if (!anchor || anchor.signKey !== this.current.recovery?.signKey) return fail("ROSTER_INVALID");
+    this.recovery = recovery;
+    return { ok: true, value: undefined };
+  }
+
+  readRecovery({ bundle, anchorRevision }: PutRecoveryRequest): FindRecoveryResponse {
+    const { spaceId, epoch } = this.current;
+    const [envelope] = this.#envelopesFor(RECOVERY_SIGNER, epoch - 1);
+    return {
+      spaceId,
+      bundle,
+      rosters: this.rosters.slice(anchorRevision).map(({ signed }) => signed),
+      envelope: envelope ? { ...envelope, recipientId: RECOVERY_SIGNER } : null,
+    };
   }
 
   #leave(deviceId: string) {

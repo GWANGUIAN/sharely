@@ -28,9 +28,14 @@ test("says what is wrong", () => {
   });
 });
 
-test.each(["SRCV-ABCD", "srcv-abcd-efgh-jkmn-pqrs-tuvw-xyz2-3456"])(
-  "tells the recovery code %j from a registration key",
-  (text) => {
-    expect(readStartEntry(text)).toEqual({ kind: "recovery" });
-  },
-);
+test("tells a recovery code from a registration key", () => {
+  const code = "SRCV-ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2-3456";
+  expect(readStartEntry(code)).toEqual({ kind: "recovery", code });
+  expect(readStartEntry(` ${code.toLowerCase().replaceAll("-", " ")}`)).toEqual({
+    kind: "recovery",
+    code,
+  });
+  expect(readStartEntry("SRCV-ABCD")).toEqual({ kind: "recovery-length", missing: 24 });
+  expect(readStartEntry(`${code}7`)).toEqual({ kind: "recovery-too-long" });
+  expect(readStartEntry("SRCV-ABC0")).toEqual({ kind: "recovery-characters", characters: "0" });
+});

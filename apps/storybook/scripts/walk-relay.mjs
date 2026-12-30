@@ -1,5 +1,6 @@
 /**
  * Connects two separate browsers through a real relay on this computer, and shares both ways.
+ * A third one then comes back with the recovery code.
  * Usage: RELAY_KEY=<registration key> node scripts/walk-relay.mjs <output folder> [storybook] [port]
  */
 import { join } from "node:path";
@@ -9,8 +10,8 @@ const [folder, origin = "http://localhost:6006", port = "8787"] = process.argv.s
 const key = process.env.RELAY_KEY;
 if (!folder || !key) throw new Error("Give an output folder and RELAY_KEY");
 
-// Two browsers, not two tabs: nothing can be shared except through the relay.
-const browsers = await Promise.all([chromium.launch(), chromium.launch()]);
+// Separate browsers, not tabs: nothing can be shared except through the relay.
+const browsers = await Promise.all([chromium.launch(), chromium.launch(), chromium.launch()]);
 async function open(browser, kind) {
   const page = await browser.newPage({ viewport: { width: 768, height: 800 } });
   page.setDefaultTimeout(15_000);
@@ -59,6 +60,28 @@ try {
   await pc.getByRole("button", { name: "다시 연결하기" }).waitFor();
   console.log("ok   a removed device is told so");
   await shot(pc, "removed");
+
+  const close = () => mac.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
+  await close();
+  await mac.getByRole("button", { name: "설정" }).click();
+  await mac.getByRole("button", { name: "복구 코드 만들기" }).click();
+  const recoveryCode = mac.getByRole("status", { name: "복구 코드" });
+  await recoveryCode.scrollIntoViewIfNeeded();
+  const saved = await recoveryCode.textContent();
+  await shot(mac, "recovery-code");
+  await mac.getByRole("button", { name: "보관했어요" }).click();
+  await mac.getByRole("button", { name: "새 코드로 바꾸기" }).waitFor();
+  await close();
+  const phone = await open(browsers[2], "android");
+  await entry(phone).fill(saved);
+  await phone.keyboard.press("Enter");
+  await phone.getByText("이 기기로 다시 들어올까요?").waitFor();
+  await shot(phone, "recover");
+  await phone.getByRole("button", { name: "다시 들어오기" }).click();
+  await phone.getByRole("button", { name: "다시 들어오기" }).waitFor({ state: "detached" });
+  await mac.getByRole("button", { name: "다시 연결하기" }).waitFor();
+  await shot(phone, "recovered");
+  console.log("ok   a new device comes back with the recovery code, and the old one is out");
 } finally {
   await Promise.all(browsers.map((browser) => browser.close()));
 }

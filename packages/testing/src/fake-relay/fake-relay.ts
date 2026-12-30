@@ -1,4 +1,11 @@
-import { CHUNK_BYTES, chunkCount, DEFAULT_LIMITS, type Limits, ok } from "@sharely/core";
+import {
+  CHUNK_BYTES,
+  chunkCount,
+  DEFAULT_LIMITS,
+  type Limits,
+  ok,
+  RECOVERY_SIGNER,
+} from "@sharely/core";
 import { verifyOwnSignature } from "@sharely/crypto";
 import { type InboxTarget, sealForInbox } from "@sharely/crypto/seal";
 import type {
@@ -14,7 +21,10 @@ import {
   createId,
   createSpaceRequest,
   findPairingRequest,
+  findRecoveryRequest,
   parseBody,
+  putRecoveryRequest,
+  recoverRequest,
   toUtf8,
 } from "@sharely/protocol";
 import { FakeConnection } from "./connection.ts";
@@ -77,6 +87,8 @@ export class FakeRelay implements TransportPort {
     const text = typeof body === "string" ? body : "";
     if (path === "/v1/spaces" && method === "POST") return reply(await this.#create(text), 201);
     if (path === "/v1/pairings/find") return reply(this.#findPairing(text));
+    if (path === "/v1/recovery/find") return reply(this.#findRecovery(text));
+    if (path === "/v1/recovery") return reply(await this.#recover(text));
 
     const token = headers.Authorization?.replace("Bearer ", "") ?? "";
     const [tokenSpace = "", deviceId = "", expiresAt] = token.split("/");
@@ -84,6 +96,10 @@ export class FakeRelay implements TransportPort {
     if (!space || Number(expiresAt) <= this.#clock.now()) return reply(fail("UNAUTHORIZED"));
     if (!space.isActive(deviceId)) return reply(fail("DEVICE_REVOKED"));
     if (path === "/v1/pairings") return reply(this.#startPairing(space), 201);
+    if (path === `/v1/spaces/${tokenSpace}/recovery` && method === "PUT") {
+      const recovery = parseBody(putRecoveryRequest, text);
+      return reply(recovery.ok ? space.putRecovery(recovery.value) : recovery);
+    }
     if (kind !== "spaces" || id !== tokenSpace || part !== "blobs") {
       return reply(fail("UNAUTHORIZED"));
     }
@@ -130,6 +146,29 @@ export class FakeRelay implements TransportPort {
       ({ stage, response }) => stage === "open" && response.code === body.value.code,
     );
     return found ? ok({ pairingId: found.response.pairingId }) : fail("PAIRING_NOT_FOUND");
+  }
+
+  #recoverable(lookup: string) {
+    for (const space of this.spaces.values()) {
+      if (space.recovery?.lookup === lookup) return { space, recovery: space.recovery };
+    }
+    return null;
+  }
+
+  #findRecovery(text: string): Outcome<unknown> {
+    const body = parseBody(findRecoveryRequest, text);
+    if (!body.ok) return body;
+    const found = this.#recoverable(body.value.lookup);
+    return found ? ok(found.space.readRecovery(found.recovery)) : fail("SPACE_NOT_FOUND");
+  }
+
+  async #recover(text: string): Promise<Outcome<unknown>> {
+    const body = parseBody(recoverRequest, text);
+    if (!body.ok) return body;
+    const { lookup, roster, envelopes } = body.value;
+    const found = this.#recoverable(lookup);
+    if (!found) return fail("SPACE_NOT_FOUND");
+    return found.space.changeRoster(RECOVERY_SIGNER, roster, envelopes);
   }
 
   #blob(

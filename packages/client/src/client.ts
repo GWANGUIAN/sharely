@@ -13,6 +13,7 @@ import { Outbox } from "./outbox.ts";
 import { type Invitation, invite } from "./pairing/invite.ts";
 import { type ClientPorts, type StorageFailure, storageFailure } from "./ports.ts";
 import type { ClientSettings, ItemRecord } from "./records.ts";
+import { Recovery, type RecoveryError, type RecoveryState } from "./recovery.ts";
 import { RelayHttp } from "./relay-http.ts";
 import { CLEANUP_MS, cleanUp } from "./retention.ts";
 import { Store } from "./store.ts";
@@ -53,6 +54,8 @@ export class SharelyClient {
   /** Newest first, in the order in which this device got them. */
   readonly items: Observable<readonly Item[]>;
   readonly devices: Observable<readonly DeviceView[]>;
+  /** Whether there is a recovery code. The code itself is shown only once. */
+  readonly recovery: Observable<RecoveryState>;
   readonly #ports: ClientPorts;
   readonly #store: Store;
   readonly #link: Connection;
@@ -62,6 +65,7 @@ export class SharelyClient {
   readonly #uploads: Uploads;
   readonly #downloads: Downloads;
   readonly #devices: Devices;
+  readonly #recovery: Recovery;
   readonly #actions: ItemActions;
   #unsubscribe: Unsubscribe[] = [];
   #cancelCleanup: Unsubscribe = () => undefined;
@@ -90,6 +94,7 @@ export class SharelyClient {
     this.connection = this.#link.state;
     this.#http = new RelayHttp(ports.relay, ports.clock, this.#link);
     this.#devices = new Devices(ports, store, this.#link, keys);
+    this.#recovery = new Recovery(ports, store, this.#http, this.#devices);
     const parts = { ports, store, connection: this.#link };
     this.#uploads = new Uploads(ports, store, this.#http, this.#link, () => {
       void this.#outbox.pump();
@@ -110,6 +115,7 @@ export class SharelyClient {
     this.#actions = new ItemActions({ ...parts, ...transfers, outbox: this.#outbox, onRemoved });
     this.items = store.items;
     this.devices = this.#devices.list;
+    this.recovery = this.#recovery.state;
   }
 
   get settings(): ClientSettings {
@@ -223,6 +229,16 @@ export class SharelyClient {
   /** Lets the relay take content from the iPhone shortcut, or stops that. */
   async setShortcut(isOn: boolean): Promise<Result<void, DeviceError>> {
     return done(await this.#devices.setShortcut(isOn));
+  }
+
+  /** Makes a recovery code, and ends the one before it. Show it now: it cannot be read again. */
+  createRecoveryCode(): Promise<Result<string, RecoveryError>> {
+    return this.#recovery.create();
+  }
+
+  /** Ends the recovery code. */
+  removeRecoveryCode(): Promise<Result<void, RecoveryError>> {
+    return this.#recovery.remove();
   }
 
   /** Shows the codes that let a new device in. */

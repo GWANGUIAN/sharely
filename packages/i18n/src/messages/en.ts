@@ -12,7 +12,8 @@ export const en: Record<keyof typeof ko, string> = {
   "start.scan": "Scan QR code",
   "start.or": "or",
   "start.entryLabel": "Connection code or registration key",
-  "start.entryHint": "The connection code is the 6 digits under “Add device” on your other device.",
+  "start.entryHint":
+    "The connection code is the 6 digits under “Add device” on your other device. If you lost every device, enter your recovery code.",
   "start.submit": "Continue",
   "start.keyCharacters":
     "Registration keys never contain {characters}. Check for a similar character.",
@@ -28,7 +29,18 @@ export const en: Record<keyof typeof ko, string> = {
   "start.offline": "You’re not connected to the internet. Connect, then press the button again.",
   "start.cancelled":
     "Your other device cancelled the connection. If this device is yours, connect again.",
-  "start.recovery": "Recovery codes don’t work yet. Enter a connection code or a registration key.",
+  "start.recoveryCharacters":
+    "Recovery codes never contain {characters}. Check for a similar character.",
+  "start.recoveryLength":
+    "The recovery code is {count} characters short. Enter all of the code you saved.",
+  "start.recoveryTooLong": "That’s longer than a recovery code. Enter just one code.",
+  "start.recoveryUnknown":
+    "No recovery code matches. It may be mistyped, or replaced by a newer one.",
+  "recover.title": "Get back in with this device?",
+  "recover.body": "This is for when you’ve lost every device you used.",
+  "recover.devices": "Every device you connected before will be disconnected.",
+  "recover.items": "Items you shared before won’t come back.",
+  "recover.action": "Get back in",
   "start.tooManyTries": "Too many tries. Wait a few minutes, then press the button again.",
   "start.unconfirmed":
     "The connection wasn’t confirmed, so it stopped. Try again with the new code on your other device.",
@@ -220,6 +232,26 @@ export const en: Record<keyof typeof ko, string> = {
   "timeline.allPinned": "Show all {count} pinned items",
   "timeline.shortcut": "iPhone shortcut",
   "timeline.gone": "A disconnected device",
+  "recovery.title": "Recovery code",
+  "recovery.off":
+    "Lets you get back in without a new registration key, even if you lose every device.",
+  "recovery.on": "You have a code. Creating a new one turns the old one off.",
+  "recovery.unfinished":
+    "Creating the code was interrupted, so you have none that works. Create a new one.",
+  "recovery.create": "Create a recovery code",
+  "recovery.replace": "Replace the code",
+  "recovery.remove": "Remove the code",
+  "recovery.keep":
+    "You can only see this code now. Write it down or keep it in a password manager.",
+  "recovery.use": "If you lose every device, enter it on the first screen of a new one.",
+  "recovery.copy": "Copy code",
+  "recovery.copied": "Recovery code copied",
+  "recovery.notCopied": "The code couldn’t be copied. Write it down instead.",
+  "recovery.done": "I’ve saved it",
+  "recovery.removed": "Recovery code removed",
+  "recovery.offline": "Connect to the internet, then press the button again.",
+  "recovery.notCreated": "The recovery code couldn’t be created. Try again in a moment.",
+  "recovery.notRemoved": "The recovery code couldn’t be removed. Try again in a moment.",
   "settings.title": "Settings",
   "settings.language": "Language",
   "settings.receiving": "Receiving",

@@ -134,9 +134,11 @@ export class SpaceObject extends DurableObject<Env> {
   /** Whether a recovery bundle that starts at this roster can work. */
   checkRecovery(deviceId: string, anchorRevision: number): Outcome<void> {
     if (!this.#devices.isActive(deviceId)) return fail("DEVICE_REVOKED");
-    const { roster } = this.#store.current();
-    const isUsable = roster.recovery !== null && anchorRevision <= roster.revision;
-    return isUsable && anchorRevision > 0 ? { ok: true, value: undefined } : fail("ROSTER_INVALID");
+    const { recovery } = this.#store.current().roster;
+    // Another device may have replaced the code since. Its bundle must not be overwritten.
+    const isUsable =
+      recovery !== null && this.#store.recoveryKeyOf(anchorRevision) === recovery.signKey;
+    return isUsable ? { ok: true, value: undefined } : fail("ROSTER_INVALID");
   }
 
   /** The caller has shown that it knows the recovery code. */
