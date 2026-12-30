@@ -37,7 +37,7 @@ gh secret set 이름 --env production
 | [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
 | [M-13](#m-13-업데이트-서명키) | 업데이트 서명키 | S16 전 | ☐ |
 | [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ |
-| [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☐ |
+| [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
 
 ---
@@ -229,12 +229,12 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env production
 VAPID 키가 바뀌면 모든 아이폰에서 알림을 다시 켜야 하고, `REGISTRATION_KEY_PEPPER`가 바뀌면 쓰지 않은 등록키가 무효가 됩니다.
 
 ## M-15 GitHub 환경과 보호 규칙
-S02에서 CI가 생긴 뒤 진행합니다.
+2026-12-30에 적용했습니다. 관리자도 예외가 아니므로 `main`은 PR과 CI를 거쳐야만 바뀝니다.
 
-1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments)에서 `production`을 만들고 `main` 브랜치와 `v*` 태그에서만 쓸 수 있게 합니다.
-2. [규칙 설정](https://github.com/GWANGUIAN/sharely/settings/rules)에서 `main`에 PR 필수, CI 통과 필수(검사 이름 `check`), 강제 푸시 금지를 켭니다.
+1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments): `production`은 `main` 브랜치와 `v*` 태그에서만 쓸 수 있습니다. 배포 승인 절차는 S16에서 정합니다.
+2. [규칙 설정](https://github.com/GWANGUIAN/sharely/settings/rules): `main`에 PR 필수(승인 0명), CI 통과 필수(검사 이름 `check`), 강제 푸시와 삭제 금지를 켰습니다. CI 작업 이름을 바꾸면 규칙의 검사 이름도 함께 바꿔야 병합할 수 있습니다.
 
-Claude가 `gh`로 설정할 수 있으며, 적용 전에 내용을 확인받습니다.
+바꿀 때는 Claude가 `gh`로 설정할 수 있으며, 적용 전에 내용을 확인받습니다.
 
 ## M-16 예전 Google 인증 정보 정리
 이전 앱이 쓰던 Google Drive 로그인 정보는 새 버전에서 쓰지 않습니다. [Google Cloud 사용자 인증 정보](https://console.cloud.google.com/apis/credentials)에서 예전 OAuth 클라이언트를 삭제하는 것을 권합니다. 삭제하면 이미 설치된 이전 앱의 Google Drive 연동도 멈춥니다.
