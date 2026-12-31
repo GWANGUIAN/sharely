@@ -195,13 +195,19 @@ gh secret set ANDROID_KEY_PASSWORD --env production
 ## M-11 구글 Android 개발자 등록
 2027년부터 직접 설치하는 APK에도 개발자 확인이 확대될 예정입니다. 미리 등록해 두면 지인이 복잡한 설치 절차를 거치지 않아도 됩니다.
 
-1. [안내 페이지](https://developer.android.com/developer-verification/guides)에서 Android Developer Console 가입으로 이동합니다.
+1. [Android Developer Console](https://android.google.com/developerconsole)에서 가입합니다. 2단계 인증을 켠 Google 계정, 이름과 주소가 있는 Google 결제 프로필, 연락용 이메일이 필요합니다.
 2. **Limited distribution**(무료, 최대 50대, 신분증 없음)을 고릅니다. 받는 사람은 초대를 수락해야 합니다.
-3. 패키지 `app.sharely.android`를 등록하고, [M-10](#m-10-android-배포-서명키) 키로 서명한 APK를 올려 소유를 증명합니다. APK는 `$env:JAVA_HOME`을 Android Studio의 `jbr`로 정하고 `pnpm --filter @sharely/android apk`로 만듭니다. `apps/android/android/app/build/outputs/apk/release/app-release.apk`에 생깁니다.
+3. 패키지 `app.sharely.android`와 [M-10](#m-10-android-배포-서명키) 키의 SHA-256 지문을 등록합니다.
+   `bb3f63207df710826a09c4abb4b804a2bb5e8336272209b00497ed9d56ca1755`
+4. 콘솔이 APK를 요구하면, 화면에 나온 **확인용 글과 파일 이름**을 Claude에게 알려 줍니다. Claude가 앱의 `assets` 폴더에 넣습니다.
+5. APK를 만들어 올립니다. 비밀번호는 직접 입력합니다. `apps/android/android/app/build/outputs/apk/release/app-release.apk`에 생깁니다.
+```powershell
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio1\jbr"; pnpm --filter @sharely/android apk
+```
 
 가입과 약관 동의는 사용자가, APK 준비와 화면 안내는 Claude가 합니다. 50대가 넘을 것 같으면 $25 전체 배포 계정으로 올릴 수 있지만 반대로는 내려갈 수 없습니다.
 
-**확인:** 콘솔에 패키지가 등록됨으로 표시됩니다. 한국 적용 날짜도 이때 다시 확인합니다.
+**확인:** 콘솔에 패키지가 등록됨으로 표시됩니다. 2026-12-31에 확인한 [공식 안내](https://developer.android.com/developer-verification/guides)에는 한국 날짜가 없고 2027년 전 세계 확대라고만 되어 있어, 이때 다시 확인합니다.
 
 ## M-12 맥북 준비
 S12는 맥북에서 Claude Code를 열어 진행합니다.
