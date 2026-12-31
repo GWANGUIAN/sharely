@@ -11,3 +11,5 @@ export {
 } from "./cloudflare.ts";
 export { ensurePepper, readPepper } from "./pepper.ts";
 export { createKey, revokeKey } from "./registration-keys.ts";
+export { type Release, release } from "./release.ts";
+export { createWrangler, main, type Wrangler } from "./wrangler.ts";

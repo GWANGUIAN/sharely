@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import {
   createKey,
   type Environment,
+  main,
   openAccount,
   openDatabase,
   type Query,
@@ -18,7 +19,7 @@ import {
   type RelayAddress,
   VirtualDevice,
 } from "@sharely/testing";
-import { main, readEnvironment } from "./wrangler.ts";
+import { readEnvironment } from "./wrangler.ts";
 
 const LIMIT_MS = 90_000;
 /** Cloudflare puts an object to sleep after about 10 quiet seconds. Nothing tells when it does. */

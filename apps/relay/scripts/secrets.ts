@@ -2,8 +2,15 @@
 // Makes the secrets that the relay does not have yet and hands them to Cloudflare. Nobody has to see
 // or type them. Those that exist stay: a new VAPID key would end the notifications of every iPhone.
 import { generateKeyPairSync, randomBytes } from "node:crypto";
-import { type Account, type Environment, ensurePepper, nameOf, openAccount } from "@sharely/admin";
-import { main, readEnvironment, wrangler } from "./wrangler.ts";
+import {
+  type Account,
+  type Environment,
+  ensurePepper,
+  main,
+  nameOf,
+  openAccount,
+} from "@sharely/admin";
+import { readEnvironment, wrangler } from "./wrangler.ts";
 
 function knownSecrets(account: Account, environment: Environment): string[] {
   const args = ["secret", "list", "--env", environment, "--format", "json"];
