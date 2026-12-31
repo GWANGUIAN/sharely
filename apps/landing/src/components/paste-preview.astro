@@ -1,0 +1,369 @@
+---
+import { translator } from "@sharely/i18n";
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import { KeyCombo, Logo } from "@sharely/ui";
+import ShortcutKeys from "./shortcut-keys.astro";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+// The words of the window come from the app, so that both always say the same.
+const app = translator(locale);
+const items = [
+  { kind: "text", content: "preview.itemText", from: "preview.itemTextFrom" },
+  { kind: "file", content: "preview.itemFile", from: "preview.itemFileFrom" },
+  { kind: "image", content: "preview.itemImage", from: "preview.itemImageFrom" },
+  { kind: "text", content: "preview.itemLink", from: "preview.itemLinkFrom" },
+] as const;
+---
+
+<section class="section-space overflow-clip">
+  <div class="page-width">
+    <h2 class="section-title max-w-[17em]">{text["preview.title"]}</h2>
+    <p class="mt-5 max-w-144 text-pretty text-heading text-muted lg:mt-7">{text["preview.body"]}</p>
+  </div>
+
+  <div class="stage" role="img" aria-label={text["preview.alt"]}>
+    <div class="frame" aria-hidden="true">
+      <div class="flex items-center justify-between">
+        <Logo className="h-6" />
+        <p class="count text-label tabular-nums">
+          {items.slice(0, 3).map((_, index) => <span>{index + 1} / {items.length}</span>)}
+        </p>
+      </div>
+      <div class="hole"></div>
+      <div class="flex items-center gap-4 border-line border-t pt-3 text-label">
+        <span class="flex items-center gap-1.5">
+          <KeyCombo keys={["←"]} />{app("pastePreview.newer")}
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="press"><KeyCombo keys={["→"]} /></span>{app("pastePreview.older")}
+        </span>
+        <span class="ml-auto max-sm:hidden">{app("pastePreview.release")}</span>
+      </div>
+    </div>
+    <div class="view" aria-hidden="true">
+      <ul class="track">
+        {
+          items.map(({ kind, content, from }) => (
+            <li class="item">
+              <div class:list={["box", kind]}>
+                {kind === "file" && (
+                  <svg viewBox="0 0 40 40" class="file-icon">
+                    <path d="M10 4h13l8 8v24H10zM23 4v8h8" />
+                  </svg>
+                )}
+                {kind === "image" && (
+                  <svg viewBox="0 0 200 112" class="picture">
+                    <rect width="200" height="112" class="sky" />
+                    <circle cx="146" cy="40" r="15" class="sun" />
+                    <path d="M0 78 48 34l34 32 22-18 52 40H0z" class="hill" />
+                    <path d="M0 76c40-9 66 9 104 2s62-9 96-1v35H0z" class="sea" />
+                  </svg>
+                )}
+                <p>{text[content]}</p>
+              </div>
+              <p class="mt-3 truncate px-1 text-label">{text[from]}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <dl class="page-width grid gap-10 md:grid-cols-3 lg:gap-16">
+    <div>
+      <dt class="text-heading font-semibold">
+        <span class="keys" aria-hidden="true"><ShortcutKeys letter="V" /></span>
+        {text["preview.holdTitle"]}
+      </dt>
+      <dd class="mt-2 text-pretty text-input text-muted">{text["preview.holdBody"]}</dd>
+    </div>
+    <div>
+      <dt class="text-heading font-semibold">
+        <span class="keys" aria-hidden="true">
+          <KeyCombo size="lg" keys={["←", "→"]} hasPlus={false} />
+        </span>
+        {text["preview.pickTitle"]}
+      </dt>
+      <dd class="mt-2 text-pretty text-input text-muted">{text["preview.pickBody"]}</dd>
+    </div>
+    <div>
+      <dt class="text-heading font-semibold">
+        <span class="keys released" aria-hidden="true"><ShortcutKeys letter="V" /></span>
+        {text["preview.releaseTitle"]}
+      </dt>
+      <dd class="mt-2 text-pretty text-input text-muted">{text["preview.releaseBody"]}</dd>
+    </div>
+  </dl>
+  <p class="page-width mt-10 text-pretty text-input text-muted">{text["preview.note"]}</p>
+</section>
+
+<style>
+  /*
+   * The window of the app stays in the middle, and the earlier items pass through it. It rests on the
+   * third one, so that without movement both a newer and an older item can be seen beside it.
+   */
+  .stage {
+    --item: min(408px, 100vw - 72px);
+    --step: calc(var(--item) + 48px);
+    --hole: 224px;
+    position: relative;
+    display: grid;
+    /* Never as wide as all items together. */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-block: 64px 72px;
+    user-select: none;
+    view-timeline: --preview block;
+  }
+
+  .frame,
+  .view {
+    grid-area: 1 / 1;
+  }
+
+  .frame {
+    width: calc(var(--item) + 34px);
+    padding: 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-dialog);
+    background-color: var(--color-dialog-bg);
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .hole {
+    height: var(--hole);
+    margin-block: 12px;
+  }
+
+  .count {
+    display: grid;
+  }
+
+  .count span {
+    grid-area: 1 / 1;
+  }
+
+  .count span:not(:last-child) {
+    opacity: 0;
+  }
+
+  .press {
+    position: relative;
+    display: inline-flex;
+  }
+
+  /* Only the movement needs it: the key lights up when it is pressed. */
+  .press::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-key);
+    background-color: var(--color-accent);
+    content: "";
+    mix-blend-mode: screen;
+    opacity: 0;
+  }
+
+  /* As high as the hole, over it. What is outside of the window is dimmed. */
+  .view {
+    --edge: calc(50% - var(--item) / 2 - 17px);
+    align-self: start;
+    width: 100%;
+    height: var(--hole);
+    margin-top: 53px;
+    overflow: clip;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      rgb(0 0 0 / 0.4) calc(var(--edge) * 0.6),
+      rgb(0 0 0 / 0.4) var(--edge),
+      black var(--edge),
+      black calc(100% - var(--edge)),
+      rgb(0 0 0 / 0.4) calc(100% - var(--edge)),
+      rgb(0 0 0 / 0.4) calc(100% - var(--edge) * 0.6),
+      transparent
+    );
+  }
+
+  .track {
+    display: flex;
+    gap: 48px;
+    width: max-content;
+    margin-left: calc(50% - var(--item) / 2);
+    translate: calc(var(--step) * -2);
+  }
+
+  .item {
+    width: var(--item);
+  }
+
+  .box {
+    height: 192px;
+    overflow: hidden;
+    padding: 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-button);
+    background-color: var(--color-bg);
+    overflow-wrap: anywhere;
+  }
+
+  .file,
+  .image {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 12px;
+  }
+
+  .file-icon {
+    width: 40px;
+    fill: none;
+    stroke: var(--color-accent-text);
+    stroke-linejoin: round;
+    stroke-width: 2.5;
+  }
+
+  .picture {
+    height: 122px;
+  }
+
+  .sky {
+    fill: var(--color-accent-text);
+  }
+
+  .sun {
+    fill: var(--color-ink);
+  }
+
+  .hill {
+    fill: var(--color-brand-card-from);
+  }
+
+  .sea {
+    fill: var(--color-accent-press);
+  }
+
+  .keys {
+    display: flex;
+    margin-bottom: 20px;
+  }
+
+  .released {
+    opacity: 0.4;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .track,
+      .count span,
+      .press::after {
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --preview;
+        animation-range: cover 30% cover 58%;
+      }
+
+      .track {
+        animation-name: pick;
+      }
+
+      .count span:nth-child(1) {
+        animation-name: first;
+      }
+
+      .count span:nth-child(2) {
+        animation-name: second;
+      }
+
+      .count span:nth-child(3) {
+        animation-name: third;
+      }
+
+      .press::after {
+        animation-name: press;
+      }
+    }
+  }
+
+  @keyframes pick {
+    0%,
+    20% {
+      translate: 0;
+      animation-timing-function: ease-in-out;
+    }
+
+    42%,
+    62% {
+      translate: calc(var(--step) * -1);
+      animation-timing-function: ease-in-out;
+    }
+
+    84%,
+    100% {
+      translate: calc(var(--step) * -2);
+    }
+  }
+
+  @keyframes first {
+    0%,
+    30% {
+      opacity: 1;
+    }
+
+    31%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes second {
+    0%,
+    30% {
+      opacity: 0;
+    }
+
+    31%,
+    72% {
+      opacity: 1;
+    }
+
+    73%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes third {
+    0%,
+    72% {
+      opacity: 0;
+    }
+
+    73%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes press {
+    0%,
+    16%,
+    40%,
+    58%,
+    82%,
+    100% {
+      opacity: 0;
+    }
+
+    20%,
+    34%,
+    62%,
+    76% {
+      opacity: 1;
+    }
+  }
+</style>

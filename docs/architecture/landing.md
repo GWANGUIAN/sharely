@@ -25,6 +25,7 @@ Worker는 `/healthz`와 `/release.json`에만 답하고 나머지는 파일 그�
 - 리본 하나가 기기를 잇습니다. 첫 화면은 L-01 그림을 앞뒤 두 장으로 잘라 폰을 접힌 곳에 끼웠고, 다른 구역은 `satin.astro`가 SVG로 그립니다.
 - 첫 화면의 위치는 모두 L-01의 픽셀 좌표입니다. `--u`가 그림 1픽셀의 크기입니다.
 - 움직임은 CSS 스크롤 애니메이션이고 위치와 투명도만 바꿉니다. 지원하지 않는 브라우저와 움직임 줄이기 설정에서는 끝난 모습이 보입니다. 줄여 쓰는 `animation` 속성은 쓰지 않습니다. 빌드가 스크롤 설정까지 한 줄로 합쳐 브라우저가 무시하기 때문이며, `build`가 이를 검사합니다. **움직임은 개발 화면이 아니라 빌드한 페이지에서 확인합니다.**
+- 붙여넣기 미리보기 구역(`paste-preview.astro`)은 [앱의 미리보기 창](../product/ux.md#단축키-붙여넣기)을 본떠 그렸습니다. 스크롤하면 항목이 창을 지나갑니다. 창 안의 키 안내는 앱 문구(`pastePreview.*`)를 그대로 쓰지만 모양은 따로 그린 것이라, 앱의 창을 바꾸면 여기도 확인합니다.
 - 스크립트는 방문 기기의 다운로드 카드를 앞으로 옮기기, 버전과 용량 표시, Mac 단축키 표시, 언어 기억에만 씁니다. 없어도 버전과 용량을 뺀 내용은 모두 보입니다.
 - Apple과 Microsoft는 허가 없는 로고 사용을 금지하고([Apple](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html), [Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)) Android 로봇은 승인 조건이 있습니다. 그래서 로고 대신 직접 그린 기기 아이콘(`device-icon.astro`)을 씁니다.
 - 기기별 표에서 Windows와 Mac의 보내기·붙여넣기 기본 단축키에 변경 가능 여부를 표시합니다. 푸터의 저장소 링크는 GitHub 마크를 쓰고 화면 읽기 프로그램에는 현재 언어로 링크 이름을 제공합니다.

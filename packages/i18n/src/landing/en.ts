@@ -30,11 +30,33 @@ export const en: Record<keyof typeof ko, string> = {
   "shortcut.separateTitle": "Your own clipboard stays yours",
   "shortcut.separateBody":
     "Normal copy and paste work as always. Only the Sharely shortcuts go further.",
-  "shortcut.olderTitle": "Earlier copies, too",
-  "shortcut.olderBody": "Pick an earlier item from a small window and paste it right away.",
+  "shortcut.olderTitle": "Much earlier copies, too",
+  "shortcut.olderBody": "Search for an earlier item in a small window and paste it right away.",
   "shortcut.changeTitle": "Keys that suit you",
   "shortcut.changeBody":
     "If another app uses the same keys, change them, or leave them to that app.",
+
+  "preview.title": "See what you’ll paste before you paste it",
+  "preview.body":
+    "Hold the paste shortcut, and what you’re about to paste appears in the middle of your screen. Not the one you want? Keep holding and flip back through earlier items.",
+  "preview.alt":
+    "The paste preview window. It shows a photo, the third of four items, with a newer and an older item on either side.",
+  "preview.itemText": "The meeting is tomorrow at 3 pm.",
+  "preview.itemTextFrom": "My PC · just now",
+  "preview.itemFile": "Quarterly report.pdf",
+  "preview.itemFileFrom": "MacBook · 5 min ago",
+  "preview.itemImage": "Seaside.jpg",
+  "preview.itemImageFrom": "My phone · 12 min ago",
+  "preview.itemLink": "https://sharely.stream/en",
+  "preview.itemLinkFrom": "My PC · 1 hr ago",
+  "preview.holdTitle": "Hold to look",
+  "preview.holdBody": "Text shows its words, a photo its picture, and a file its name.",
+  "preview.pickTitle": "Pick with the arrows",
+  "preview.pickBody": "Press → for an older item and ← for a newer one.",
+  "preview.releaseTitle": "Let go to paste",
+  "preview.releaseBody": "The item you see lands where your cursor is.",
+  "preview.note":
+    "Works on Windows and Mac. To paste the moment you press, turn the preview off in the settings.",
 
   "devices.title": "PC to phone, phone to phone",
   "devices.body":
