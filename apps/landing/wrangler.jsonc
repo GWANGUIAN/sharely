@@ -15,7 +15,7 @@
   },
   "assets": {
     "directory": "dist",
-    "run_worker_first": ["/healthz"],
+    "run_worker_first": ["/healthz", "/release.json"],
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "none"
   },
@@ -26,7 +26,7 @@
       "routes": [{ "pattern": "sharely.stream", "custom_domain": true }],
       "assets": {
         "directory": "dist",
-        "run_worker_first": ["/healthz"],
+        "run_worker_first": ["/healthz", "/release.json"],
         "html_handling": "drop-trailing-slash",
         "not_found_handling": "none"
       },

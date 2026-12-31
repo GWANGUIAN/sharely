@@ -90,6 +90,7 @@ export const ko = {
   "download.key":
     "처음 시작하는 기기에는 등록키가 필요해요. 등록키는 관리자에게 받을 수 있고, 그다음 기기부터는 QR로 연결하면 돼요.",
   "download.thisDevice": "지금 쓰는 기기",
+  "download.release": "버전 {version} · {size}",
   "download.windows": "Windows용 받기",
   "download.windowsNeeds": "Windows 11",
   "download.windowsNote":

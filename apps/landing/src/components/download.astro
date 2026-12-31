@@ -35,7 +35,12 @@ const text = landingMessages[locale];
             <ButtonLink href={href} size="lg" variant="primary">
               {text[action]}
             </ButtonLink>
-            <p class="mt-4 text-input font-semibold">{text[needs]}</p>
+            <p class="mt-4 flex flex-wrap gap-x-3 text-input font-semibold">
+              {text[needs]}
+              {platform !== "iphone" && (
+                <span class="font-normal text-muted" data-release={text["download.release"]} hidden />
+              )}
+            </p>
             <p class="mt-2 text-pretty text-input text-muted">{text[note]}</p>
           </li>
         ))
@@ -45,6 +50,7 @@ const text = landingMessages[locale];
 </section>
 
 <script>
+  import { describeRelease, releaseSchema } from "../release.ts";
   import { platformOf } from "../visitor.ts";
 
   const platform = platformOf({
@@ -57,6 +63,24 @@ const text = landingMessages[locale];
     // First for everyone, also for the keyboard and screen readers.
     card.parentElement?.prepend(card);
   }
+
+  /** The worker knows the newest release, so a new one needs no new page. */
+  async function showRelease() {
+    const answer = await fetch("/release.json");
+    if (answer.status !== 200) return; // Nothing is released yet, or GitHub does not answer.
+    const { version, sizes } = releaseSchema.parse(await answer.json());
+    for (const name of ["windows", "mac", "android"] as const) {
+      const place = document.querySelector<HTMLElement>(
+        `[data-platform="${name}"] [data-release]`,
+      );
+      if (!place) continue;
+      const template = place.dataset.release ?? "";
+      const locale = document.documentElement.lang;
+      place.textContent = describeRelease(template, locale, version, sizes[name]);
+      place.hidden = false;
+    }
+  }
+  showRelease().catch((error: unknown) => console.warn("The version is not shown.", error));
 </script>
 
 <style>

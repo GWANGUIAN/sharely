@@ -32,9 +32,6 @@
 
 ## 설치
 
-> [!NOTE]
-> 첫 버전을 공개하기 전이라 아래 주소가 아직 열리지 않아요.
-
 | 기기 | 받는 곳 | 필요한 것 |
 |---|---|---|
 | Windows | [설치 파일](https://app.sharely.stream/download/windows) | Windows 11 |
