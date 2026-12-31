@@ -2,9 +2,8 @@
 
 ## 지금 할 일
 
-1. S17 PR을 병합하고 [첫 릴리스](architecture/release.md#배포하기)로 실제 업데이트를 확인합니다. 확인할 것은 [S16 세션 결과](sessions/S16-release.md#세션-결과)에 있습니다.
-2. [소개 페이지](architecture/landing.md)의 다운로드 버튼을 첫 릴리스 뒤에 확인합니다.
-3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
+1. [S18 점검표](research/launch-checklist.md)의 실기기 조합과 첫 사용자 연결 시간을 기록합니다.
+2. [후속 점검](sessions/S18b-launch-verification.md)에서 남은 보안 공지와 공개 전 결정을 확인합니다.
 
 ## 문서 지도
 
@@ -42,5 +41,5 @@
 | [S14 Android 앱](sessions/S14-android-app.md) | 완료(운영 서버 연결 등 일부 미확인) | [#22](https://github.com/GWANGUIAN/sharely/pull/22) |
 | [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 완료(시뮬레이터, 실제 iPhone 미확인) | [#25](https://github.com/GWANGUIAN/sharely/pull/25) |
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 진행 중(코드 완료, 첫 릴리스와 실제 업데이트 확인 남음) | [#26](https://github.com/GWANGUIAN/sharely/pull/26) |
-| [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 코드 완료, 배포와 실제 기기 확인 전 | [#28](https://github.com/GWANGUIAN/sharely/pull/28) |
-| [S18 전체 점검과 1.0](sessions/S18-launch.md) | 대기 | |
+| [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 병합·운영 배포 완료, 실제 기기 확인 남음 | [#28](https://github.com/GWANGUIAN/sharely/pull/28) |
+| [S18 전체 점검과 1.0](sessions/S18-launch.md) | 점검 중, 실기기·높음 공지·공개 승인 남음 | |

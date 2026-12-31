@@ -17,6 +17,7 @@
 - 움직임은 CSS 스크롤 애니메이션이고 위치와 투명도만 바꿉니다. 지원하지 않는 브라우저와 움직임 줄이기 설정에서는 끝난 모습이 보입니다. 줄여 쓰는 `animation` 속성은 쓰지 않습니다. 빌드가 스크롤 설정까지 한 줄로 합쳐 브라우저가 무시하기 때문이며, `build`가 이를 검사합니다. **움직임은 개발 화면이 아니라 빌드한 페이지에서 확인합니다.**
 - 스크립트는 방문 기기의 다운로드 카드를 앞으로 옮기기, Mac 단축키 표시, 언어 기억에만 씁니다. 없어도 내용은 모두 보입니다.
 - Apple과 Microsoft는 허가 없는 로고 사용을 금지하고([Apple](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html), [Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)) Android 로봇은 승인 조건이 있습니다. 그래서 로고 대신 직접 그린 기기 아이콘(`device-icon.astro`)을 씁니다.
+- 기기별 표에서 Windows와 Mac의 보내기·붙여넣기 기본 단축키에 변경 가능 여부를 표시합니다. 푸터의 저장소 링크는 GitHub 마크를 쓰고 화면 읽기 프로그램에는 현재 언어로 링크 이름을 제공합니다.
 - 기능 문구는 [기기별 기능표](../product/feature-matrix.md)에서 확인된 것만 씁니다.
 
 ## 그림 다시 만들기

@@ -10,14 +10,19 @@ const { locale } = Astro.props;
 const text = landingMessages[locale];
 const NAMES = ["Windows", "Mac", "Android", "iPhone"];
 const PLATFORMS = ["windows", "mac", "android", "iphone"] as const;
-const COPY = [["Ctrl+Shift+C"], ["⇧⌘C"]] as const;
-const PASTE = [["Ctrl+Shift+V"], ["⇧⌘V"]] as const;
+const shortcut = (keys: string) => `${keys} ${text["platforms.customizable"]}`;
 const say = (key: LandingKey) => text[key];
 
 /** The same facts as docs/product/feature-matrix.md. `null` is what does not work. */
 const rows: [LandingKey, (string | null)[]][] = [
-  ["platforms.send", [...COPY.flat(), say("platforms.sendAndroid"), null]],
-  ["platforms.paste", [...PASTE.flat(), say("platforms.pasteAndroid"), null]],
+  [
+    "platforms.send",
+    [shortcut("Ctrl+Shift+C"), shortcut("⇧⌘C"), say("platforms.sendAndroid"), null],
+  ],
+  [
+    "platforms.paste",
+    [shortcut("Ctrl+Shift+V"), shortcut("⇧⌘V"), say("platforms.pasteAndroid"), null],
+  ],
   [
     "platforms.files",
     [
