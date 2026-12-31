@@ -23,6 +23,7 @@ import {
   findPairingRequest,
   findRecoveryRequest,
   parseBody,
+  protocolError,
   pushAddressSchema,
   putRecoveryRequest,
   recoverRequest,
@@ -40,6 +41,7 @@ export interface FakeRelayOptions {
 /** Accepted any number of times. */
 export const FAKE_REGISTRATION_KEY = "SHRL-2222-2222-2222-2222";
 const SEAL_BYTES = 28;
+const nothing = () => undefined;
 
 const answer = (status: number, body: Bytes): TransportResponse => ({ status, body });
 const reply = (outcome: Outcome<unknown>, status = 200): TransportResponse => {
@@ -73,8 +75,12 @@ export class FakeRelay implements TransportPort {
   async connect(path: string, listener: SocketListener) {
     const [, , kind, id = ""] = path.split("/");
     const target = kind === "spaces" ? this.spaces.get(id) : this.pairings.get(id);
-    if (!target) return { ok: false, error: "unreachable" } as const;
     const connection = new FakeConnection(listener);
+    if (!target && kind === "spaces") {
+      connection.close(4003, protocolError("SPACE_NOT_FOUND"));
+      return ok(connection.socket(nothing, nothing));
+    }
+    if (!target) return { ok: false, error: "unreachable" } as const;
     const { receive, onClose } = target.open(connection);
     return ok(connection.socket(receive, onClose));
   }

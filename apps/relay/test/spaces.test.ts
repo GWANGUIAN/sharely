@@ -86,9 +86,20 @@ describe("logging in", () => {
 
   it("answers for an unknown space without creating one", async () => {
     const { transport } = createRelay();
-    const path = `/v1/spaces/${crypto.randomUUID()}/socket`;
-    const listener = { onMessage: () => undefined, onClose: () => undefined };
-    await expect(transport.connect(path, listener)).rejects.toThrow("404");
+    const spaceId = crypto.randomUUID();
+    const messages: string[] = [];
+    const closed = new Promise<number>((resolve) => {
+      const listener = { onMessage: (text: string) => messages.push(text), onClose: resolve };
+      void transport.connect(`/v1/spaces/${spaceId}/socket`, listener);
+    });
+    expect(await closed).toBe(4003);
+    expect(messages.map((text) => JSON.parse(text))).toMatchObject([
+      { type: "error", code: "SPACE_NOT_FOUND" },
+    ]);
+    const tables = await runInDurableObject(env.SPACES.getByName(spaceId), (_, state) =>
+      state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'events'").toArray(),
+    );
+    expect(tables).toEqual([]);
   });
 
   it("replaces an older connection of the same device", async () => {
