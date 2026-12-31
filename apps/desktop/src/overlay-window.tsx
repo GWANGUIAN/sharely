@@ -49,7 +49,10 @@ function OverlayWindow({ state, Content }: OverlayWindowProps) {
 }
 
 /** One of the small windows over other apps. The main window decides what it shows. */
-export async function openOverlay(part: "hud" | "panel", Content: OverlayWindowProps["Content"]) {
+export async function openOverlay(
+  part: "hud" | "panel" | "preview",
+  Content: OverlayWindowProps["Content"],
+) {
   const element = document.getElementById("root");
   if (!element) throw new Error("the page has no root");
   const root = createRoot(element);

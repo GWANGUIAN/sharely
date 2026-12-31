@@ -29,6 +29,9 @@ use keys::{is_down, send};
 use kit::*;
 use serde_json::{Value, json};
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+};
 use windows_sys::Win32::System::Threading::{
     OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
@@ -70,6 +73,9 @@ pub fn main() {
         "big" => big(),
         "panel" => panel(app, count),
         "image" => image(count),
+        "file" => paste_files(count),
+        "preview" => preview(app, count),
+        "preview-off" => preview_off(app, count),
         "automatic" => automatic(count),
         "alternate" => alternate(app, count),
         "listen" => listen(count as u64),
@@ -149,8 +155,10 @@ impl Peer {
             env!("CARGO_MANIFEST_DIR"),
             "/../../../tools/device/scripts/peer.ts"
         );
+        let relay = std::env::var("MEASURE_RELAY");
+        let relay = relay.unwrap_or_else(|_| "https://relay.sharely.stream".into());
         let mut child = Command::new("node")
-            .args([script, &folder, "https://relay.sharely.stream"])
+            .args([script, &folder, &relay])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -315,6 +323,8 @@ fn settled(before: u32, quiet_ms: u64) -> Outcome {
 const QUIET_MS: u64 = 300;
 /// Nobody can tell when files were read, so the app waits a second.
 const QUIET_FILES_MS: u64 = 1_300;
+/// Long enough to look at the preview.
+const HOLD_TO_SEE_MS: u64 = 900;
 /// Longer than the app waits for a selection.
 const NOTHING_MS: u64 = 1_200;
 
@@ -556,6 +566,60 @@ fn downloads() -> PathBuf {
     PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join("Downloads")
 }
 
+fn paste_file(
+    folders: &Folders,
+    peer: &mut Peer,
+    i: usize,
+    hold_ms: u64,
+    tally: &mut Tally,
+) -> Outcome {
+    let target = &folders.target;
+    let name = format!("{MARKER}-{}-{i}.txt", std::process::id());
+    let file = work().join(&name);
+    std::fs::write(&file, &name).map_err(|error| error.to_string())?;
+    peer.send_file(&file)?;
+    let received = downloads().join(&name);
+    wait_for(20_000, "file in the downloads folder", || {
+        // An empty file holds the name until everything is there.
+        received
+            .metadata()
+            .is_ok_and(|file| file.len() > 0)
+            .then_some(())
+    })?;
+    // The app notes that it is complete right after that.
+    sleep(Duration::from_millis(500));
+    activate(target.window)?;
+    folders.select_nothing()?;
+    let (original, _, kind) = base(i)?;
+    let before = sequence();
+    press(CTRL_SHIFT, paste_key(), hold_ms)?;
+    let pasted = folders.to.join(&name);
+    let mut problems = vec![];
+    if wait_for(4000, "file", || pasted.exists().then_some(())).is_err() {
+        check_user()?;
+        problems.push("file did not arrive".into());
+    }
+    settled(before, QUIET_FILES_MS)?;
+    aftermath(target, &original, kind, &mut problems);
+    tally.add(problems);
+    for path in [&file, &received, &pasted] {
+        let _ = std::fs::remove_file(path);
+    }
+    Ok(())
+}
+
+/// Only pastes, so that it can run next to an installed Sharely that has the copy shortcut.
+fn paste_files(count: usize) -> Outcome<Value> {
+    let folders = open_folders()?;
+    let mut peer = Peer::start()?;
+    let mut tally = Tally::default();
+    let stopped = (0..count)
+        .try_for_each(|i| paste_file(&folders, &mut peer, i, HOLD_TO_SEE_MS, &mut tally))
+        .err();
+    folders.close();
+    Ok(json!({ "suite": "file", "app": "explorer", "stopped": stopped, "result": tally.json() }))
+}
+
 fn explorer(count: usize) -> Outcome<Value> {
     let folders = open_folders()?;
     let Folders { source, target, .. } = &folders;
@@ -608,38 +672,7 @@ fn explorer(count: usize) -> Outcome<Value> {
         aftermath(target, &original, kind, &mut problems);
         nothing.add(problems);
 
-        let name = format!("{MARKER}-{}-{i}.txt", std::process::id());
-        let file = work().join(&name);
-        std::fs::write(&file, &name).map_err(|error| error.to_string())?;
-        peer.send_file(&file)?;
-        let received = downloads().join(&name);
-        wait_for(20_000, "file in the downloads folder", || {
-            // An empty file holds the name until everything is there.
-            received
-                .metadata()
-                .is_ok_and(|file| file.len() > 0)
-                .then_some(())
-        })?;
-        // The app notes that it is complete right after that.
-        sleep(Duration::from_millis(500));
-        activate(target.window)?;
-        folders.select_nothing()?;
-        let (original, _, kind) = base(i)?;
-        let before = sequence();
-        press(CTRL_SHIFT, VK_V, HOLDS[i % HOLDS.len()])?;
-        let pasted = folders.to.join(&name);
-        let mut problems = vec![];
-        if wait_for(4000, "file", || pasted.exists().then_some(())).is_err() {
-            check_user()?;
-            problems.push("file did not arrive".into());
-        }
-        settled(before, QUIET_FILES_MS)?;
-        aftermath(target, &original, kind, &mut problems);
-        paste.add(problems);
-        for path in [&file, &received, &pasted] {
-            let _ = std::fs::remove_file(path);
-        }
-        Ok(())
+        paste_file(&folders, &mut peer, i, HOLDS[i % HOLDS.len()], &mut paste)
     };
     let stopped = (0..count).try_for_each(&mut run).err();
     folders.close();
@@ -1112,7 +1145,7 @@ fn image(count: usize) -> Outcome<Value> {
         sleep(Duration::from_millis(500));
         let (original, _, kind) = base(i)?;
         let before = sequence();
-        press(CTRL_SHIFT, VK_V, 30)?;
+        press(CTRL_SHIFT, paste_key(), HOLD_TO_SEE_MS)?;
         settled(before, QUIET_FILES_MS)?;
         let mut problems = vec![];
         aftermath(&subject, &original, kind, &mut problems);
@@ -1127,4 +1160,258 @@ fn image(count: usize) -> Outcome<Value> {
         tally.add(problems);
     }
     Ok(json!({ "suite": "image", "app": "chrome", "result": tally.json() }))
+}
+
+/// The last key of the paste shortcut. Another one when an installed Sharely has the usual keys.
+fn paste_key() -> u16 {
+    let name = std::env::var("MEASURE_PASTE_KEY").unwrap_or_default();
+    name.bytes().next().map_or(VK_V, u16::from)
+}
+
+/// The window in the middle of a screen. The message in the corner is not.
+fn preview_window() -> Option<HWND> {
+    windows().into_iter().map(|(window, _)| window).find(|&it| {
+        let is_on_top = unsafe { GetWindowLongPtrW(it, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST != 0;
+        is_on_top && exe_of(it) == APP && is_in_the_middle(it)
+    })
+}
+
+fn is_in_the_middle(window: HWND) -> bool {
+    unsafe {
+        let mut own = std::mem::zeroed();
+        let mut screen = std::mem::zeroed::<MONITORINFO>();
+        screen.cbSize = size_of::<MONITORINFO>() as u32;
+        GetWindowRect(window, &mut own);
+        GetMonitorInfoW(
+            MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST),
+            &mut screen,
+        );
+        let area = screen.rcWork;
+        let is_close = |one: i32, other: i32| (one - other).abs() <= 4;
+        is_close(own.left + own.right, area.left + area.right)
+            && is_close(own.top + own.bottom, area.top + area.bottom)
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Round {
+    name: &'static str,
+    hold_ms: u64,
+    arrows: &'static [u16],
+    /// Counted from the newest item.
+    chosen: usize,
+    releases_modifiers_first: bool,
+}
+
+const ROUNDS: [Round; 5] = [
+    Round {
+        name: "tap",
+        hold_ms: 15,
+        arrows: &[],
+        chosen: 0,
+        releases_modifiers_first: false,
+    },
+    Round {
+        name: "long",
+        hold_ms: 1_200,
+        arrows: &[],
+        chosen: 0,
+        releases_modifiers_first: false,
+    },
+    Round {
+        name: "arrows",
+        hold_ms: 350,
+        arrows: &[VK_RIGHT, VK_RIGHT, VK_LEFT, VK_RIGHT, VK_LEFT],
+        chosen: 1,
+        releases_modifiers_first: false,
+    },
+    Round {
+        name: "ends",
+        hold_ms: 350,
+        arrows: &[
+            VK_LEFT, VK_RIGHT, VK_RIGHT, VK_RIGHT, VK_RIGHT, VK_RIGHT, VK_RIGHT,
+        ],
+        chosen: ITEMS - 1,
+        releases_modifiers_first: false,
+    },
+    Round {
+        name: "modifiers_first",
+        hold_ms: 600,
+        arrows: &[],
+        chosen: 0,
+        releases_modifiers_first: true,
+    },
+];
+/// The space must have no older items, because `ends` looks for the oldest one.
+const ITEMS: usize = 4;
+
+/// Holds the paste shortcut. Nothing may happen in the app before the release, and exactly the
+/// chosen item once after it. The space of the test must be empty before the first run.
+fn preview(app: &str, count: usize) -> Outcome<Value> {
+    let subject = open_subject(app)?;
+    let mut peer = Peer::start()?;
+    activate(subject.window)?;
+    let token = |age: usize| format!("item{age}한글x{}", std::process::id());
+    let only_one = std::env::var_os("MEASURE_SINGLE").is_some();
+    let items = if only_one { 1 } else { ITEMS };
+    if std::env::var_os("MEASURE_EMPTY").is_none() {
+        for age in (0..items).rev() {
+            peer.send_text(&token(age))?;
+        }
+    }
+    let mut tallies: BTreeMap<&str, Tally> = BTreeMap::new();
+    let stopped = (0..count)
+        .try_for_each(|i| {
+            let round = ROUNDS[i % ROUNDS.len()];
+            let chosen = token(round.chosen.min(items - 1));
+            let tally = tallies.entry(round.name).or_default();
+            preview_once(&subject, i, round, &chosen, tally)
+        })
+        .err();
+    let rounds: BTreeMap<_, _> = tallies.iter().map(|(name, it)| (name, it.json())).collect();
+    Ok(json!({ "suite": "preview", "app": app, "stopped": stopped, "rounds": rounds }))
+}
+
+/// A keyboard repeats the key that was pressed last.
+fn repeat(key: u16, limit: Duration, mut each: impl FnMut()) -> Outcome {
+    let start = Instant::now();
+    while start.elapsed() < limit {
+        check_user()?;
+        sleep(Duration::from_millis(30).min(limit.saturating_sub(start.elapsed())));
+        if start.elapsed() > Duration::from_millis(250) {
+            send(&[event(key, true)]);
+        }
+        each();
+    }
+    Ok(())
+}
+
+fn preview_once(
+    subject: &Subject,
+    i: usize,
+    round: Round,
+    chosen: &str,
+    tally: &mut Tally,
+) -> Outcome {
+    // An arrow that gets through would select this, and the item would take its place.
+    let before_it = format!("before{i}|");
+    subject.fill(&before_it)?;
+    if !subject.is_terminal() {
+        subject.keys(&[&[VK_CONTROL, VK_END]])?;
+    }
+    let (original, _, kind) = base(i)?;
+    let mut problems = vec![];
+    let is_empty = std::env::var_os("MEASURE_EMPTY").is_some();
+    let before = sequence();
+    let key = paste_key();
+    for &vk in CTRL_SHIFT {
+        send(&[event(vk, true)]);
+    }
+    let start = Instant::now();
+    send(&[event(key, true)]);
+    if round.hold_ms > 100 {
+        let mut shown = None;
+        repeat(key, Duration::from_millis(round.hold_ms), || {
+            if shown.is_none() && preview_window().is_some() {
+                shown = Some(start.elapsed());
+            }
+        })?;
+        match shown {
+            Some(time) => tally.time("shown", &json!(time.as_millis() as u64)),
+            None if is_empty => {}
+            None => problems.push("no preview".into()),
+        }
+    } else {
+        sleep(Duration::from_millis(round.hold_ms));
+    }
+    for &arrow in round.arrows {
+        send(&[event(arrow, true)]);
+        sleep(Duration::from_millis(25));
+        send(&[event(arrow, false)]);
+        sleep(Duration::from_millis(25));
+    }
+    if sequence() != before {
+        problems.push("pasted before the release".into());
+    }
+    if front() != subject.window {
+        problems.push("the preview took the focus".into());
+    }
+    let release_modifiers = || {
+        for &vk in CTRL_SHIFT.iter().rev() {
+            send(&[event(vk, false)]);
+        }
+    };
+    if round.releases_modifiers_first {
+        release_modifiers();
+        repeat(key, Duration::from_millis(400), || ())?;
+    }
+    let released = Instant::now();
+    send(&[event(key, false)]);
+    if !round.releases_modifiers_first {
+        sleep(Duration::from_millis(5));
+        release_modifiers();
+    }
+    if is_empty {
+        sleep(Duration::from_millis(NOTHING_MS));
+        if sequence() != before {
+            problems.push("something was pasted".into());
+        }
+    } else {
+        match settled(before, QUIET_MS) {
+            Ok(()) => tally.since("done_and_quiet", released),
+            Err(error) => problems.push(error),
+        }
+    }
+    if preview_window().is_some() {
+        problems.push("the preview stays".into());
+    }
+    check_user()?;
+    aftermath(subject, &original, kind, &mut problems);
+    let expected = match is_empty {
+        true => before_it,
+        false => format!("{before_it}{chosen}"),
+    };
+    if !subject.holds(&expected)? {
+        problems.push("the field holds something else".into());
+    }
+    tally.add(problems);
+    Ok(())
+}
+
+/// With the setting turned off: the item is there while the keys are still held.
+fn preview_off(app: &str, count: usize) -> Outcome<Value> {
+    let subject = open_subject(app)?;
+    let mut peer = Peer::start()?;
+    activate(subject.window)?;
+    let mut tally = Tally::default();
+    for i in 0..count {
+        let token = format!("off{i}x{}", std::process::id());
+        subject.clear()?;
+        peer.send_text(&token)?;
+        let (original, _, kind) = base(i)?;
+        let (before, start) = (sequence(), Instant::now());
+        let key = paste_key();
+        for &vk in CTRL_SHIFT {
+            send(&[event(vk, true)]);
+        }
+        send(&[event(key, true)]);
+        let mut problems = vec![];
+        match settled(before, QUIET_MS) {
+            Ok(()) => tally.since("done_and_quiet", start),
+            Err(error) => problems.push(error),
+        }
+        if preview_window().is_some() {
+            problems.push("there is a preview".into());
+        }
+        send(&[event(key, false)]);
+        for &vk in CTRL_SHIFT.iter().rev() {
+            send(&[event(vk, false)]);
+        }
+        aftermath(&subject, &original, kind, &mut problems);
+        if !subject.holds(&token)? {
+            problems.push("text did not arrive".into());
+        }
+        tally.add(problems);
+    }
+    Ok(json!({ "suite": "preview-off", "app": app, "result": tally.json() }))
 }

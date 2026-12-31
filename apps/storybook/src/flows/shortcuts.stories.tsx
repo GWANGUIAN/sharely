@@ -60,6 +60,22 @@ export const Desktop = meta.story({
       await waitFor(() => expect(answer).toBeVisible());
       await expect(items()).toBe(6);
     });
+    await step("shows what it pastes while the keys are held", async () => {
+      await userEvent.click(screen.getByRole("radio", { name: "Notepad" }));
+      screen.getByRole("region", { name: demo.desktop }).focus();
+      const target = screen.getByLabelText<HTMLTextAreaElement>(demo.target);
+      await userEvent.keyboard("{Control>}{Shift>}[KeyV>]");
+      const preview = await screen.findByRole("region", {
+        name: translate(locale, "pastePreview.title"),
+      });
+      await expect(preview).toHaveTextContent("1 / ");
+      await userEvent.keyboard("[ArrowRight][ArrowRight][ArrowLeft]");
+      await expect(preview).toHaveTextContent("2 / ");
+      await expect(target.value).toBe("");
+      await userEvent.keyboard("[/KeyV]{/Shift}{/Control}");
+      await waitFor(() => expect(target.value).not.toBe(""));
+      await expect(preview).not.toBeInTheDocument();
+    });
     await step("pastes an earlier item with the keyboard", async () => {
       await userEvent.click(screen.getByRole("radio", { name: "Notepad" }));
       screen.getByRole("region", { name: demo.desktop }).focus();

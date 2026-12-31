@@ -1,4 +1,4 @@
-//! The main window, and the two small ones over other apps.
+//! The main window, and the small ones over other apps.
 
 use std::sync::atomic::Ordering;
 use std::sync::{Mutex, PoisonError};
@@ -17,7 +17,8 @@ use crate::system;
 pub const MAIN: &str = "main";
 const HUD: &str = "hud";
 const PANEL: &str = "panel";
-pub const OVERLAYS: [&str; 2] = [HUD, PANEL];
+const PREVIEW: &str = "preview";
+pub const OVERLAYS: [&str; 3] = [HUD, PANEL, PREVIEW];
 
 /// Distance to the edges of the screen in logical pixels. The pages leave room for a shadow, so what
 /// can be seen is 12 pixels further in.
@@ -86,6 +87,12 @@ pub fn create(app: &AppHandle, is_hidden: bool) -> tauri::Result<()> {
     system::prepare_overlay(&hud, false);
     let panel = overlay(app, PANEL, "panel.html").build()?;
     system::prepare_overlay(&panel, true);
+    let preview = overlay(app, PREVIEW, "preview.html")
+        .focusable(false)
+        .build()?;
+    system::prepare_overlay(&preview, false);
+    // There is nothing to press in it, so a click belongs to the app behind it.
+    preview.set_ignore_cursor_events(true)?;
     Ok(())
 }
 
@@ -161,7 +168,7 @@ pub fn on_event(window: &Window, event: &WindowEvent) {
 pub fn set_overlays(app: &AppHandle, state: Value) {
     let overlays = &app.state::<App>().overlays;
     let is_open = |state: &Value, name: &str| state.get(name).is_some_and(|part| !part.is_null());
-    let (has_hud, has_panel) = (is_open(&state, HUD), is_open(&state, PANEL));
+    let has_panel = is_open(&state, PANEL);
     let had_panel = is_open(&overlays.state(), PANEL);
     *lock(&overlays.state) = state.clone();
     if has_panel && !had_panel {
@@ -173,8 +180,12 @@ pub fn set_overlays(app: &AppHandle, state: Value) {
             system::close_panel(&panel, behind);
         }
     }
-    if !has_hud && let Some(hud) = app.get_webview_window(HUD) {
-        let _ = hud.hide();
+    for label in [HUD, PREVIEW] {
+        if !is_open(&state, label)
+            && let Some(window) = app.get_webview_window(label)
+        {
+            let _ = window.hide();
+        }
     }
     for label in OVERLAYS {
         let _ = app.emit_to(label, "overlay", &state);
@@ -196,12 +207,18 @@ pub fn show_overlay(window: &WebviewWindow, width: f64, height: f64) {
         }
         system::show_overlay(window, false);
     } else if !is_visible {
-        if let Some(position) = place_near_pointer(app, width, height) {
+        let is_panel = window.label() == PANEL;
+        let place = if is_panel {
+            near_pointer
+        } else {
+            in_the_middle
+        };
+        if let Some(position) = place(app, width, height) {
             let _ = window.set_position(position);
             // Moving to a screen with another scale can change the size.
             let _ = window.set_size(LogicalSize::new(width, height));
         }
-        system::show_overlay(window, true);
+        system::show_overlay(window, is_panel);
     }
 }
 
@@ -217,13 +234,31 @@ fn corner_of(monitor: &Monitor, width: f64, height: f64) -> PhysicalPosition<i32
     )
 }
 
-fn place_near_pointer(app: &AppHandle, width: f64, height: f64) -> Option<PhysicalPosition<i32>> {
-    let pointer = app.cursor_position().ok()?;
-    let monitor = app
-        .monitor_from_point(pointer.x, pointer.y)
+/// The screen that the person most likely looks at.
+fn monitor_of_pointer(app: &AppHandle, pointer: PhysicalPosition<f64>) -> Option<Monitor> {
+    app.monitor_from_point(pointer.x, pointer.y)
         .ok()
         .flatten()
-        .or_else(|| app.primary_monitor().ok().flatten())?;
+        .or_else(|| app.primary_monitor().ok().flatten())
+}
+
+fn in_the_middle(app: &AppHandle, width: f64, height: f64) -> Option<PhysicalPosition<i32>> {
+    let monitor = monitor_of_pointer(app, app.cursor_position().ok()?)?;
+    let area = monitor.work_area();
+    let scale = monitor.scale_factor();
+    Some(PhysicalPosition::new(
+        middle(area.position.x, area.size.width, width * scale),
+        middle(area.position.y, area.size.height, height * scale),
+    ))
+}
+
+fn middle(start: i32, length: u32, own: f64) -> i32 {
+    start + ((f64::from(length) - own) / 2.0).round() as i32
+}
+
+fn near_pointer(app: &AppHandle, width: f64, height: f64) -> Option<PhysicalPosition<i32>> {
+    let pointer = app.cursor_position().ok()?;
+    let monitor = monitor_of_pointer(app, pointer)?;
     let area = monitor.work_area();
     let scale = monitor.scale_factor();
     let place = |pointer: f64, start: i32, length: u32, own: f64| {
@@ -289,6 +324,13 @@ pub fn is_main_full_screen(app: &AppHandle) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_preview_is_in_the_middle_of_its_screen() {
+        assert_eq!(middle(0, 1920, 440.0), 740);
+        // A second screen on the left.
+        assert_eq!(middle(-2880, 2880, 660.0), -1770);
+    }
 
     #[test]
     fn the_panel_stays_on_the_screen() {

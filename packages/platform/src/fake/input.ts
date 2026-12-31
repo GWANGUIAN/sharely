@@ -10,6 +10,8 @@ import type {
   FileSink,
   FileSource,
   FrontApp,
+  HotkeyArrow,
+  HotkeyHold,
   HotkeyPort,
   ScanError,
   ScannerPort,
@@ -19,9 +21,17 @@ import type {
   ShareIntakePort,
 } from "../input.ts";
 
+/** A shortcut that is still pressed. */
+export interface FakeHeldKeys {
+  arrow(arrow: HotkeyArrow): void;
+  release(isSameApp?: boolean): void;
+}
+
 export interface FakeHotkeys extends HotkeyPort {
-  /** Returns false when the app in front got the keys. */
+  /** Presses and releases. Returns false when the app in front got the keys. */
   press(accelerator: string): boolean;
+  /** Null when the app in front got the keys. */
+  hold(accelerator: string): FakeHeldKeys | null;
 }
 
 /** `taken` lists the shortcuts that another app holds. */
@@ -29,12 +39,12 @@ export function createFakeHotkeys(
   taken: readonly string[] = [],
   apps: FakeApps = createFakeApps(),
 ): FakeHotkeys {
-  const handlers = new Map<string, () => void>();
+  const handlers = new Map<string, { onPress: () => void; hold: HotkeyHold | undefined }>();
   let yielding: readonly string[] = [];
   return {
-    async register(accelerator, onPress) {
+    async register(accelerator, onPress, hold) {
       if (taken.includes(accelerator) || handlers.has(accelerator)) return err("taken");
-      handlers.set(accelerator, onPress);
+      handlers.set(accelerator, { onPress, hold });
       return ok(() => {
         handlers.delete(accelerator);
       });
@@ -43,10 +53,20 @@ export function createFakeHotkeys(
       yielding = names;
     },
     press(accelerator) {
+      const held = this.hold(accelerator);
+      held?.release();
+      return held !== null;
+    },
+    hold(accelerator) {
       const handler = handlers.get(accelerator);
-      if (!handler || yielding.includes(apps.front?.name ?? "")) return false;
-      handler();
-      return true;
+      if (!handler || yielding.includes(apps.front?.name ?? "")) return null;
+      handler.onPress();
+      // Nothing more is heard of a shortcut that is not registered any more.
+      const hold = () => (handlers.get(accelerator) === handler ? handler.hold : undefined);
+      return {
+        arrow: (arrow) => hold()?.onArrow(arrow),
+        release: (isSameApp = true) => hold()?.onRelease(isSameApp),
+      };
     },
   };
 }

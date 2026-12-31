@@ -4,7 +4,7 @@
 
 ## 진입점
 ```tsx
-import { openApp, SharelyApp, ShortcutHud, ShortcutItems, watchOverlays } from "@sharely/features";
+import { openApp, SharelyApp, ShortcutHud, ShortcutItems, ShortcutPreview, watchOverlays } from "@sharely/features";
 
 const app = await openApp(ports); // 연결이 없어도 열립니다. 실패는 화면으로 나타납니다.
 
@@ -13,13 +13,14 @@ const app = await openApp(ports); // 연결이 없어도 열립니다. 실패는
 const overlays = watchOverlays(app);                                   // 메인 창
 <ShortcutHud state={overlays.state.get()} onAction={overlays.act} />   // 단축키 결과 표시
 <ShortcutItems state={overlays.state.get()} onAction={overlays.act} /> // 빠른 패널
+<ShortcutPreview state={overlays.state.get()} />                       // 붙여넣기 미리보기
 ```
 
 | 공개한 것 | 쓰는 곳 |
 |---|---|
 | `openApp`, `AppCore`, `AppPhase` | 앱 시작. `AppCore.close()`로 끝냄 |
 | `SharelyApp` | 첫 실행부터 설정까지 전체 화면. 문구, 토스트, 배경을 포함 |
-| `ShortcutHud`, `ShortcutItems` | PC의 작은 결과 표시와 빠른 패널. `AppCore` 없이 값만 받아 그림. 아래 [작은 창](#작은-창) 참고 |
+| `ShortcutHud`, `ShortcutItems`, `ShortcutPreview` | PC의 작은 결과 표시, 빠른 패널, 붙여넣기 미리보기. `AppCore` 없이 값만 받아 그림. 아래 [작은 창](#작은-창) 참고 |
 | `watchOverlays`, `parseOverlayState`, `parseOverlayAction` | 작은 창에 보낼 값과, 그 창에서 누른 것을 처리하는 함수 |
 | `slots` | `titleBar`(PC 상단바), `viewfinder`(카메라 화면), `notificationStatus`(설정의 "알림" 안. 실제로 알림이 오는지), `settings`(설정 끝에 앱 전용 항목) |
 | `GetApp`, `InstallGuide` | 웹으로 접속한 PC와 설치 전 아이폰의 안내. Android는 [서버가 답함](web.md#접속한-기기마다-다른-응답). `LocaleProvider`로 감싸서 씀 |
@@ -39,7 +40,7 @@ const overlays = watchOverlays(app);                                   // 메인
 | `opener` | | 링크(`http`, `https`만)와 받은 파일 열기. 프로그램은 묻지 않고 실행하지 않음 |
 | `notifications` | | 권한, 표시, 눌렀을 때의 항목 ID |
 | `scanner` | ○ | QR 읽기. `signal`이 취소되면 카메라를 끔 |
-| `shortcuts.hotkeys` | ○ | 등록에 실패하면 `taken`. `yieldTo`의 앱이 앞에 있으면 키를 그 앱에 넘김 |
+| `shortcuts.hotkeys` | ○ | 등록에 실패하면 `taken`. `yieldTo`의 앱이 앞에 있으면 키를 그 앱에 넘김. `hold`를 넘기면 누르고 있는 동안의 `←`, `→`와 놓은 때를 알리고, 그 키들이 앞의 앱에 들어가지 않게 함 |
 | `shortcuts.selection` | ○ | 선택한 내용 읽기와 바꿔 넣기. 시스템 클립보드는 그대로 둠 |
 | `shortcuts.apps` | ○ | 앞에 있는 앱과 실행 중인 앱의 이름 |
 | `shareIntake` | ○ | 공유 시트에서 받은 내용. 공간이 열리기 전에 온 것은 기다렸다가 보냄 |
@@ -64,9 +65,9 @@ const overlays = watchOverlays(app);                                   // 메인
 `UpdaterPort`를 넣으면 새 버전 안내와 설정의 "버전" 영역이 나옵니다. `way`가 방법을 정합니다: `restart`(받아서 설치하고 다시 켜짐), `by-hand`(파일을 내려받아 직접 설치), `on-start`(다시 켜면 새 버전). `state/updates.ts`가 켤 때와 6시간마다 확인하고, 파일을 주고받는 중에는 끝날 때까지 설치를 미룹니다. "나중에"를 누르면 그 버전은 다음에 켤 때까지 다시 권하지 않습니다. 서버 쪽 과정은 [배포와 업데이트](release.md)에 있습니다.
 
 ## 작은 창
-`AppCore`와 데이터베이스는 **메인 창 하나**에만 있습니다. 결과 표시와 빠른 패널은 다른 웹뷰 창이므로 `AppCore`를 함께 쓸 수 없습니다.
+`AppCore`와 데이터베이스는 **메인 창 하나**에만 있습니다. 결과 표시, 빠른 패널, 미리보기는 다른 웹뷰 창이므로 `AppCore`를 함께 쓸 수 없습니다.
 
-1. 메인 창의 `watchOverlays(app)`가 두 창에 보일 내용을 JSON으로 바꿀 수 있는 값(`OverlayState`)으로 만듭니다.
+1. 메인 창의 `watchOverlays(app)`가 세 창에 보일 내용을 JSON으로 바꿀 수 있는 값(`OverlayState`)으로 만듭니다.
 2. 앱이 그 값을 창에 전달하고, 창은 `parseOverlayState`로 검증해 그립니다.
 3. 창에서 누른 것(`OverlayAction`)은 메인 창으로 돌아와 `parseOverlayAction`을 거쳐 `overlays.act`로 처리됩니다.
 

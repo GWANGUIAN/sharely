@@ -81,6 +81,32 @@ test("a shortcut calls back until it is released", async () => {
   expect(requests.at(-1)).toEqual({ do: "hotkey-release", id: 1 });
 });
 
+test("a shortcut that is held passes on its arrows and its release", async () => {
+  const { native, requests, emit } = fakeNative();
+  const { hotkeys } = createShortcuts(native, "windows", async () => undefined);
+  const heard: unknown[] = [];
+  await hotkeys.register("Alt+KeyC", () => heard.push("copy"));
+  const paste = await hotkeys.register("Alt+KeyV", () => heard.push("press"), {
+    onArrow: (arrow) => heard.push(arrow),
+    onRelease: (isSameApp) => heard.push(isSameApp),
+  });
+  expect(requests.map(({ holds }) => holds)).toEqual([false, true]);
+  const events: NativeEvent[] = [
+    { type: "hotkey", id: 2 },
+    { type: "hotkey-arrow", id: 2, arrow: "left" },
+    { type: "hotkey-arrow", id: 1, arrow: "right" },
+    { type: "hotkey-released", id: 2, isSameApp: true },
+  ];
+  for (const event of events) {
+    expect(parseNativeEvent(event)).toEqual(event);
+    emit(event);
+  }
+  expect(heard).toEqual(["press", "left", true]);
+  if (paste.ok) paste.value();
+  emit({ type: "hotkey-released", id: 2, isSameApp: true });
+  expect(heard).toHaveLength(3);
+});
+
 test("only a Mac asks for a permission, and hears when it is there", async () => {
   const answer = { isGranted: false, list: "accessibility" };
   const { native, requests, emit } = fakeNative(() => ({ body: { ok: answer }, blobs: [] }));
@@ -121,7 +147,7 @@ test("pasting waits until the panel has given the focus back", async () => {
     return done;
   });
   const link = linkOverlays(native);
-  const state = { locale: "en", keyboard: "pc", hud: null, panel: null } as const;
+  const state = { locale: "en", keyboard: "pc", hud: null, panel: null, preview: null } as const;
   link.follow({
     state: { get: () => state, subscribe: () => () => undefined },
     act: () => undefined,

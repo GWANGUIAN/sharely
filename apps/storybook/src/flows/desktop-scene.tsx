@@ -6,6 +6,7 @@ import {
   type ShortcutAction,
   ShortcutHud,
   ShortcutItems,
+  ShortcutPreview,
   watchOverlays,
 } from "@sharely/features";
 import type { Locale } from "@sharely/i18n";
@@ -65,6 +66,7 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
     if (inserted) setDocument((text) => (text ? `${text}\n${inserted.text}` : inserted.text));
   }, [inserted]);
 
+  const held = useRef<ReturnType<typeof hotkeys.hold>>(null);
   const press = (accelerator: string) => {
     // The Sharely window is behind this one now.
     lifecycle.emit("paused");
@@ -73,17 +75,28 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
     const content = { kind: "text", text } as const;
     const isProtected = front.isSecret ?? false;
     selection.select(isSelected ? ok({ content, isProtected }) : err("empty"));
-    const isTaken = hotkeys.press(accelerator);
-    setPassed(isTaken ? null : demo.passed.replace("{app}", front.name));
-    return isTaken;
+    const keys = hotkeys.hold(accelerator);
+    setPassed(keys ? null : demo.passed.replace("{app}", front.name));
+    return keys;
+  };
+  const release = () => {
+    held.current?.release();
+    held.current = null;
   };
   const listen = (event: KeyboardEvent) => {
+    if (held.current) {
+      event.preventDefault();
+      if (event.code === "ArrowLeft") held.current.arrow("left");
+      if (event.code === "ArrowRight") held.current.arrow("right");
+      return;
+    }
     const reading = readShortcut(event, keyboard);
     if (reading.kind !== "shortcut") return;
     const accelerator = acceleratorOf(reading.shortcut);
     const actions: readonly ShortcutAction[] = ["copy", "paste", "panel"];
     if (!actions.some((action) => acceleratorOf(shortcuts[action]) === accelerator)) return;
-    if (press(accelerator)) event.preventDefault();
+    held.current = press(accelerator);
+    if (held.current) event.preventDefault();
   };
   const shown = front.isSecret ? demo.password : demo.document;
 
@@ -94,6 +107,10 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
       // biome-ignore lint/a11y/noNoninteractiveTabindex: takes the focus so that real keys work here.
       tabIndex={0}
       onKeyDown={listen}
+      onKeyUp={({ code }) => {
+        if (!code.startsWith("Arrow")) release();
+      }}
+      onBlur={release}
       className="focus-ring relative flex min-h-180 min-w-90 flex-1 flex-col gap-4 rounded-card border border-line-strong bg-raised p-5 pb-50"
     >
       <p className="text-coral-text text-label">
@@ -120,7 +137,7 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
       <div className="flex flex-col items-start gap-2.5">
         {(["copy", "paste", "panel"] as const).map((action) => (
           <span key={action} className="flex flex-wrap items-center gap-3">
-            <DemoButton onClick={() => press(acceleratorOf(shortcuts[action]))}>
+            <DemoButton onClick={() => press(acceleratorOf(shortcuts[action]))?.release()}>
               {demo[action]}
             </DemoButton>
             <KeyCombo
@@ -140,6 +157,9 @@ function Desktop({ device, locale }: { device: RunningDevice; locale: Locale }) 
       />
       <div className="absolute top-40 left-10 z-10 max-w-[calc(100%-40px)]">
         <ShortcutItems state={overlay} onAction={overlays.act} />
+      </div>
+      <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center p-4">
+        <ShortcutPreview state={overlay} />
       </div>
       <div className="absolute right-4 bottom-4">
         <ShortcutHud state={overlay} onAction={overlays.act} />

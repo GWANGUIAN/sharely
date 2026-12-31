@@ -40,6 +40,23 @@ Windows 11 Home 10.0.26300, 3840×2160 모니터 2대(150%), 한국어 자판, �
 | 시크릿 창 | 보내지 않음 5/5 |
 | Win+V 기록 | Sharely의 임시 내용 0/10, 직접 복사한 내용 5/5 남음 |
 
+## 붙여넣기 미리보기
+2026-12-31, [S19](../sessions/S19-desktop-paste-preview.md). 설치본이 아니라 **개발 빌드**와 이 PC에서 띄운 시험용 중계 서버로 쟀습니다. 회차마다 누르는 동안 붙지 않는지, 포커스와 원래 클립보드가 그대로인지, 놓은 뒤 고른 항목이 한 번만 들어갔는지 확인합니다.
+
+| 항목 | 결과 |
+|---|---|
+| 짧게(15ms), 길게(1.2초), 이동 5번, 양 끝, 보조키 먼저 놓기 | 메모장 15/15, Chrome 10/10 |
+| 빈 기록 | 5/5. 창이 뜨지 않고 아무것도 들어가지 않음 |
+| 항목 한 건 | 5/5. 방향키를 눌러도 `1 / 1` |
+| 이미지(Chrome) | 3/3. 썸네일이 보임 |
+| 파일(탐색기) | 37/40. 창에는 항상 맞는 이름이 보임 |
+| 끄고 재시작 | 꺼진 채로 있음. 누르는 즉시 붙고 알림이 뜸 8/8 |
+| 끈 상태의 파일(탐색기) | 27/28 |
+
+- 창은 누른 뒤 약 31ms에 보입니다(측정 간격이 30ms). 놓은 뒤 원래 클립보드까지 되돌아오는 데 435~530ms가 걸리고, 그중 300ms는 조용한지 기다리는 시간입니다.
+- 파일 실패는 같은 28회씩 비교하면 켰을 때와 껐을 때 모두 1회였습니다. 켠 상태의 앞선 12회에서는 2회 실패해, 차이가 전혀 없다고 말하기에는 횟수가 적습니다.
+- 처음에는 실패가 많이 나왔습니다. 측정기가 앞에 친 공백이 빠지거나 이전 항목이 남아 있던 탓이었고, 고친 뒤 다시 잰 수치입니다.
+
 ## 파일과 이미지
 | 항목 | 결과 |
 |---|---|
@@ -89,6 +106,8 @@ $env:MEASURE_WORK = "$env:TEMP\sharely-measure"; New-Item -ItemType Directory -F
 ```powershell
 $env:MEASURE_PEER = "$HOME\.sharely\devices\relay.sharely.stream\<기기 이름>"
 ```
+설치한 Sharely를 그대로 두고 개발 실행을 재려면 개발 앱의 붙여넣기 단축키를 바꾸고 `MEASURE_PASTE_KEY`에 그 마지막 키를, 다른 중계 서버면 `MEASURE_RELAY`에 주소를 넣습니다. 이때 복사 단축키를 누르는 측정은 **설치한 앱이 받으므로** `preview`, `preview-off`, `image`, `file`만 씁니다.
+
 3. 측정합니다.
 ```powershell
 cargo run --manifest-path apps/desktop/src-tauri/Cargo.toml --example measure -- core notepad 12
@@ -98,6 +117,8 @@ cargo run --manifest-path apps/desktop/src-tauri/Cargo.toml --example measure --
 |---|---|
 | `core <앱> <횟수>` | `notepad`, `chrome`, `edge`, `vscode`, `terminal`, `explorer`, `kakaotalk` |
 | `ime`, `hold`, `panel`, `image`, `private incognito`, `history`, `originals`, `big` | 위 표의 항목 |
+| `preview <앱> <횟수>`, `preview-off <앱> <횟수>` | 붙여넣기 미리보기를 켠 상태와 끈 상태. 공간의 항목을 먼저 모두 지움. `MEASURE_SINGLE=1`은 한 건, `MEASURE_EMPTY=1`은 빈 기록 |
+| `file - <횟수>` | 탐색기에 파일 붙여넣기만 |
 | `yield chrome` | 먼저 설정에서 Chrome을 양보할 앱에 넣음 |
 | `automatic`, `alternate notepad` | 먼저 자동 공유를 켜거나 단축키를 `Alt`로 바꿈 |
 | `titlebar primary`, `scales`, `sizes`, `contrast` | 메인 창을 열어 둠. 배율과 고대비는 끝나면 되돌림 |

@@ -29,6 +29,14 @@ pub enum Event {
     Hotkey {
         id: u32,
     },
+    HotkeyArrow {
+        id: u32,
+        arrow: system::Arrow,
+    },
+    HotkeyReleased {
+        id: u32,
+        is_same_app: bool,
+    },
     Copied {
         text: String,
         is_protected: bool,
@@ -123,6 +131,10 @@ fn on_engine_event(app: &AppHandle, event: EngineEvent) {
         app,
         match event {
             EngineEvent::Hotkey(id) => Event::Hotkey { id },
+            EngineEvent::HotkeyArrow(id, arrow) => Event::HotkeyArrow { id, arrow },
+            EngineEvent::HotkeyReleased { id, is_same_app } => {
+                Event::HotkeyReleased { id, is_same_app }
+            }
             EngineEvent::Copied { text, is_protected } => Event::Copied { text, is_protected },
         },
     );
