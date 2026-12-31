@@ -2,8 +2,8 @@ import groovy.json.JsonSlurper
 
 apply plugin: 'com.android.application'
 
-// One version for the app and its package. 1.2.3 becomes 1002003, so every release is higher.
-def appVersion = new JsonSlurper().parse(file('../../package.json')).version
+// The one version of all apps, from the package.json of the repository. 1.2.3 becomes 1002003, so every release is higher.
+def appVersion = new JsonSlurper().parse(file('../../../../package.json')).version
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 
 // `pnpm apk` sets these. Without them a release build stays unsigned.

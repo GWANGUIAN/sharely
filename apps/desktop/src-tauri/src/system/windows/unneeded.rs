@@ -32,3 +32,18 @@ pub const fn set_in_dock(_: &AppHandle, _on: bool) -> bool {
 pub const fn is_login_start() -> bool {
     false
 }
+
+/// DPAPI belongs to the person and not to one build of the app.
+pub struct Handover;
+
+impl Handover {
+    pub const fn prepare() -> Self {
+        Self
+    }
+
+    pub const fn finish(self) {}
+}
+
+pub const fn take_over_key() -> Option<std::process::ExitCode> {
+    None
+}

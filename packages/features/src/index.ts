@@ -32,4 +32,5 @@ export {
   watchOverlays,
 } from "./state/overlays.ts";
 export type { AppPorts, ShortcutPorts } from "./state/ports.ts";
+export type { UpdateState, Updates } from "./state/updates.ts";
 export { sourceOfFile } from "./state/web-file.ts";

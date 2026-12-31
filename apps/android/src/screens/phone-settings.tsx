@@ -5,7 +5,6 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import * as z from "zod/mini";
 import { ignored, type Native, run } from "../native/native.ts";
 import type { Started } from "../ports.ts";
-import { findUpdate, type NewVersion } from "../update.ts";
 
 interface PhoneSettingsProps {
   native: Native;
@@ -30,7 +29,6 @@ export function PhoneSettings({ native, app, started, lifecycle }: PhoneSettings
         )}
       </Part>
       <AutoShare native={native} app={app} lifecycle={lifecycle} />
-      <Updates app={app} version={started.version} />
     </section>
   );
 }
@@ -94,40 +92,6 @@ function AutoShare({ native, app, lifecycle }: AutoShareProps) {
           </Button>
         </div>
       )}
-    </div>
-  );
-}
-
-type Found = "asking" | "latest" | "failed" | NewVersion | null;
-
-function Updates({ app, version }: { app: AppCore; version: string }) {
-  const text = useText();
-  const [found, setFound] = useState<Found>(null);
-  const look = async () => {
-    setFound("asking");
-    const answer = await findUpdate(version);
-    setFound(answer.ok ? (answer.value ?? "latest") : "failed");
-  };
-  if (found !== null && typeof found === "object") {
-    const title = text("phone.newVersion", { version: found.version });
-    return (
-      <Part title={title} body={text("phone.updateBody")}>
-        <Button onClick={() => void app.ports.opener.openLink(found.url)}>
-          {text("phone.download")}
-        </Button>
-      </Part>
-    );
-  }
-  return (
-    <div className="flex flex-col items-start gap-2">
-      <p className="text-label text-muted">{text("phone.version", { version })}</p>
-      <Button disabled={found === "asking"} onClick={() => void look()}>
-        {text("phone.checkUpdate")}
-      </Button>
-      <p role="status" className="text-label empty:hidden">
-        {found === "latest" && text("phone.upToDate")}
-        {found === "failed" && text("update.failed")}
-      </p>
     </div>
   );
 }

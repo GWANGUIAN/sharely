@@ -116,8 +116,19 @@ unsafe extern "C" {
     pub fn SecRandomCopyBytes(random: Ref, count: usize, bytes: *mut u8) -> c_int;
     pub fn SecItemAdd(attributes: Ref, out: *mut Ref) -> i32;
     pub fn SecItemCopyMatching(query: Ref, out: *mut Ref) -> i32;
-    #[cfg(test)]
     pub fn SecItemDelete(query: Ref) -> i32;
+    /// Old, but nothing newer has this effect on the items of apps without a paid certificate.
+    pub fn SecKeychainSetUserInteractionAllowed(is_allowed: u8) -> i32;
+    pub fn SecCodeCopySelf(flags: u32, out: *mut Ref) -> i32;
+    pub fn SecCodeCopyGuestWithAttributes(
+        host: Ref,
+        attributes: Ref,
+        flags: u32,
+        out: *mut Ref,
+    ) -> i32;
+    pub fn SecCodeCopyDesignatedRequirement(code: Ref, flags: u32, out: *mut Ref) -> i32;
+    pub fn SecCodeCheckValidity(code: Ref, flags: u32, requirement: Ref) -> i32;
+    pub static kSecGuestAttributePid: Ref;
     pub static kSecClass: Ref;
     pub static kSecClassGenericPassword: Ref;
     pub static kSecAttrService: Ref;

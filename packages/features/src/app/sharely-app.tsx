@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense, useMemo } from "react";
 import { useValue } from "../hooks.ts";
 import { useText } from "../locale.tsx";
 import type { AppCore } from "../state/app.ts";
+import { UpdateBanner } from "../update/update-banner.tsx";
 import { AppLocale } from "./app-locale.tsx";
 import type { AppContext, AppSlots } from "./context.ts";
 import { Notices } from "./notices.tsx";
@@ -70,6 +71,9 @@ function Screen({ app }: { app: AppContext }) {
     case "start":
       return (
         <main className="flex flex-1 flex-col">
+          <div className="mx-auto w-full max-w-100 px-5 pt-4 empty:hidden">
+            <UpdateBanner app={app} />
+          </div>
           <StartFlow start={phase.start} viewfinder={app.slots.viewfinder} />
         </main>
       );

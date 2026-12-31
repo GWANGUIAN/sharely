@@ -1,23 +1,61 @@
-// Builds the file that people download: an .exe on Windows, a .dmg on macOS.
+// Builds what people download into src-tauri/target/installer: an .exe on Windows, and on macOS a
+// .dmg and the archive that installed apps update themselves with.
+//
+// --release refuses to build without the certificate that every release has to be signed with.
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { makeDmg } from "./dmg.mjs";
 
 const desktop = join(import.meta.dirname, "..");
+const target = join(desktop, "src-tauri/target");
+const out = join(target, "installer");
 const OWN_CERTIFICATE = "Sharely";
-const isMac = process.platform === "darwin";
+const parameters = process.argv.slice(2);
+const isRelease = parameters.includes("--release");
+const others = parameters.filter((each) => each !== "--release");
 
-if (isMac) makeBackground();
-execFileSync("pnpm", ["tauri", "build", ...process.argv.slice(2)], {
-  cwd: desktop,
-  stdio: "inherit",
-  shell: process.platform === "win32",
-  env: { ...process.env, ...(isMac ? { APPLE_SIGNING_IDENTITY: macIdentity() } : {}) },
-});
+// Nothing of an earlier build may end up in a release.
+for (const each of ["release/bundle", "installer"])
+  rmSync(join(target, each), { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+if (process.platform === "darwin") buildForMac();
+else buildForWindows();
+console.log(`\n${out}`);
+
+function buildForMac() {
+  const identity = macIdentity();
+  build(["--bundles", "app", ...others], { APPLE_SIGNING_IDENTITY: identity });
+  const folder = join(target, "release/bundle/macos");
+  makeDmg({ app: join(folder, "Sharely.app"), out: join(out, "Sharely-macos.dmg"), identity });
+  const archive = join(out, "Sharely-macos.app.tar.gz");
+  // Without the extra files that macOS adds for attributes. They would break the signature.
+  execFileSync("tar", ["--no-mac-metadata", "-czf", archive, "-C", folder, "Sharely.app"]);
+}
+
+function buildForWindows() {
+  // With a certificate for Windows: the command that signs a file, with %1 for its path.
+  const { WINDOWS_SIGN_COMMAND: signCommand } = process.env;
+  const signing = signCommand ? { bundle: { windows: { signCommand } } } : null;
+  build([...(signing ? ["--config", JSON.stringify(signing)] : []), ...others]);
+  const folder = join(target, "release/bundle/nsis");
+  const [file, ...more] = readdirSync(folder).filter((name) => name.endsWith(".exe"));
+  if (!file || more.length > 0) throw new Error(`expected one installer in ${folder}`);
+  cpSync(join(folder, file), join(out, "Sharely-windows.exe"));
+}
+
+function build(options, variables = {}) {
+  const cli = join(desktop, "node_modules/@tauri-apps/cli/tauri.js");
+  execFileSync(process.execPath, [cli, "build", ...options], {
+    cwd: desktop,
+    stdio: "inherit",
+    env: { ...process.env, ...variables },
+  });
+}
 
 /**
- * A paid certificate can take over: Tauri reads `APPLE_SIGNING_IDENTITY` and `APPLE_CERTIFICATE`,
- * and notarizes once `APPLE_API_KEY` or `APPLE_ID` are set as well.
+ * A paid certificate can take over: Tauri notarizes once `APPLE_API_KEY` or `APPLE_ID` are set as
+ * well.
  */
 function macIdentity() {
   const { APPLE_SIGNING_IDENTITY: chosen } = process.env;
@@ -26,45 +64,9 @@ function macIdentity() {
     encoding: "utf8",
   });
   if (found.includes(`"${OWN_CERTIFICATE}"`)) return OWN_CERTIFICATE;
-  console.warn(
-    `No certificate "${OWN_CERTIFICATE}" on this Mac, so this build is only for trying out: ` +
-      "after the next one, macOS asks for the permission and the key again. See M-18.",
-  );
+  const problem = `No certificate "${OWN_CERTIFICATE}" on this Mac. See M-18.`;
+  // People would have to grant the permission and connect again.
+  if (isRelease) throw new Error(problem);
+  console.warn(`${problem} So this build is only for trying out.`);
   return "-";
-}
-
-/** Finder takes the sharp picture from a file that has both sizes. */
-function makeBackground() {
-  const source = join(desktop, "../../packages/brand/generated/dmg-background@2x.png");
-  const folder = join(desktop, "src-tauri/target/dmg");
-  mkdirSync(folder, { recursive: true });
-  const sizes = [1, 2].map((scale) => {
-    const [width, height] = [660 * scale, 400 * scale];
-    const file = join(folder, `background-${scale}.png`);
-    // As high as needed first, and then the sides that are too much go.
-    run("sips", ["--resampleHeight", String(height), source, "--out", file]);
-    if (widthOf(file) < width)
-      run("sips", ["--resampleWidth", String(width), source, "--out", file]);
-    run("sips", ["--cropToHeightWidth", String(height), String(width), file]);
-    run("sips", [
-      "-s",
-      "dpiWidth",
-      String(72 * scale),
-      "-s",
-      "dpiHeight",
-      String(72 * scale),
-      file,
-    ]);
-    return file;
-  });
-  run("tiffutil", ["-cathidpicheck", ...sizes, "-out", join(folder, "background.tiff")]);
-}
-
-function widthOf(file) {
-  const answer = execFileSync("sips", ["-g", "pixelWidth", file], { encoding: "utf8" });
-  return Number(/pixelWidth: (\d+)/.exec(answer)?.[1]);
-}
-
-function run(program, parameters) {
-  execFileSync(program, parameters, { stdio: ["ignore", "ignore", "inherit"] });
 }

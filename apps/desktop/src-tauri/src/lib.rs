@@ -12,6 +12,7 @@ pub mod system;
 #[cfg(test)]
 mod test_folder;
 mod tray;
+mod updates;
 mod windows;
 
 pub use app::run;

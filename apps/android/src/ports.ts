@@ -68,12 +68,15 @@ export function createPorts(native: Native, options: PortsOptions): AppPorts {
     linkTitles: null,
     iphoneShortcutLink: null,
     updater: {
+      way: "by-hand",
+      current: started.version,
       async check() {
         const found = await findUpdate(started.version);
         return found.ok ? ok(found.value && { version: found.value.version }) : found;
       },
+      // Only the system can install it: the browser downloads the file, and the person opens it.
+      download: async () => ok(undefined),
       async install() {
-        // Only the system can install it: the browser downloads the file, and the person opens it.
         const found = await findUpdate(started.version);
         if (!found.ok || !found.value) return err("unavailable");
         const opened = await opener.openLink(found.value.url);

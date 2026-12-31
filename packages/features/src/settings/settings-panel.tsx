@@ -8,6 +8,7 @@ import { copyKeys } from "../shortcuts/shortcut.ts";
 import type { Preferences } from "../state/preferences.ts";
 import type { Space } from "../state/space.ts";
 import { formatSize } from "../timeline/format.ts";
+import { UpdatePanel } from "../update/update-panel.tsx";
 import { IphoneShortcutPanel } from "./iphone-shortcut-panel.tsx";
 import { RecoveryPanel } from "./recovery-panel.tsx";
 import { ShortcutPanel } from "./shortcut-panel.tsx";
@@ -88,6 +89,11 @@ export function SettingsPanel({ app, space }: { app: AppContext; space: Space })
         onValueChange={(value) => change({ locale: value === "en" ? "en" : "ko" })}
       />
       {app.slots.settings}
+      {app.updates && app.updates.way !== "on-start" && (
+        <Section title={text("update.title")}>
+          <UpdatePanel updates={app.updates} />
+        </Section>
+      )}
     </div>
   );
 }

@@ -6,6 +6,8 @@ import type {
   NotificationPort,
   OpenError,
   OpenerPort,
+  UpdateError,
+  UpdaterPort,
 } from "@sharely/platform";
 import * as z from "zod/mini";
 import { type Native, oneOf, run, system } from "../native/native.ts";
@@ -37,6 +39,21 @@ export const createLinkTitles = (native: Native): LinkTitlePort => ({
     const title = native.call(request).then((found) => (found.ok ? found.value.value : null));
     return Promise.race([title, aborted]);
   },
+});
+
+const updateFailure = oneOf<UpdateError>(["unavailable", "invalid-signature"], "unavailable");
+
+/** Rust downloads the new version and checks its signature. The page only decides when. */
+export const createUpdater = (native: Native, current: string): UpdaterPort => ({
+  way: "restart",
+  current,
+  async check() {
+    const answer = z.nullable(z.object({ version: z.string() }));
+    const found = await native.call({ ...system({ do: "update-check" }), answer });
+    return found.ok ? ok(found.value.value) : err("unavailable");
+  },
+  download: () => run(native, system({ do: "update-download" }), updateFailure),
+  install: () => run(native, system({ do: "update-install" }), updateFailure),
 });
 
 const notificationPermission = z.enum(["granted", "denied", "not-asked"]);

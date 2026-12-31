@@ -144,7 +144,7 @@ S08에서 잰 CPU 시간은 조각 업로드와 다운로드가 1~4ms, Durable O
 등록키는 만든 공간 수만큼 줄어들고, 공간을 지워도 돌아오지 않습니다. 다 쓴 키는 `REGISTRATION_KEY_USED`, 없거나 폐기되거나 만료된 키는 구분 없이 `REGISTRATION_KEY_INVALID`입니다.
 
 ## 배포 순서
-`main`에 병합되면 `.github/workflows/deploy-relay.yml`이 테스트한 뒤 `release production`을 실행합니다: D1 변경 → 배포 → `/healthz`가 새 버전으로 답하는지 최대 2분 확인 → 실패하면 이전 버전으로 되돌림.
+`main`에 병합되면 `.github/workflows/deploy.yml`이 relay가 바뀌었을 때만 테스트한 뒤 `release production`을 실행합니다: D1 변경 → 배포 → `/healthz`가 새 버전으로 답하는지 최대 2분 확인 → 실패하면 이전 버전으로 되돌림.
 
 - D1 변경은 이전 버전과 함께 동작하도록 추가 → 배포 → 정리 순서로 나눕니다. 되돌려도 D1, Durable Object, R2의 내용은 그대로입니다.
 - Durable Object 클래스를 추가하거나 지우는 배포(`migrations`)는 이전 버전으로 되돌릴 수 없습니다. 다른 변경과 섞지 않습니다.

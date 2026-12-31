@@ -76,7 +76,10 @@ export function createFakeUpdater(
   update: Result<AvailableUpdate | null, "unavailable"> = ok(null),
 ): UpdaterPort {
   return {
+    way: "restart",
+    current: "1.0.0",
     check: async () => update,
+    download: async () => (update.ok && update.value ? ok(undefined) : err("unavailable")),
     install: async () => (update.ok && update.value ? ok(undefined) : err("unavailable")),
   };
 }
