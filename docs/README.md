@@ -43,3 +43,4 @@
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 진행 중(코드 완료, 첫 릴리스와 실제 업데이트 확인 남음) | [#26](https://github.com/GWANGUIAN/sharely/pull/26) |
 | [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 병합·운영 배포 완료, 실제 기기 확인 남음 | [#28](https://github.com/GWANGUIAN/sharely/pull/28) |
 | [S18 전체 점검과 1.0](sessions/S18-launch.md) | 점검 중, 실기기·높음 공지·공개 승인 남음 | [#31](https://github.com/GWANGUIAN/sharely/pull/31) |
+| [S19 붙여넣기 미리보기와 기록 선택](sessions/S19-desktop-paste-preview.md) | 예정 · S18b 후속 | — |
