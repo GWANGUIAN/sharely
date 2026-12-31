@@ -1,6 +1,6 @@
 # 배포와 업데이트
 
-서버와 웹앱은 `main`에 병합하면 배포됩니다. 설치하는 앱은 버전 태그를 올리면 만들어지고, **사람이 초안을 공개해야** 나갑니다. 이유는 [결정 0007](../decisions/0007-distribution.md)과 [결정 0008](../decisions/0008-mac-runner.md)에 있습니다.
+서버, 웹앱, 소개 페이지는 `main`에 병합하면 배포됩니다. 설치하는 앱은 버전 태그를 올리면 만들어지고, **사람이 초안을 공개해야** 나갑니다. 이유는 [결정 0007](../decisions/0007-distribution.md)과 [결정 0008](../decisions/0008-mac-runner.md)에 있습니다.
 
 ## 한눈에 보기
 
@@ -8,6 +8,7 @@
 |---|---|---|
 | PR, `main` | `ci.yml` | 검사. 비밀값을 쓰지 않음 |
 | `main` 병합 | `deploy.yml` | relay(바뀌었을 때만) → 웹앱. 각각 확인하고 실패하면 되돌림 |
+| `main` 병합(소개 페이지가 바뀌었을 때) | `deploy-landing.yml` | 소개 페이지. 확인하고 실패하면 되돌림. 앱 릴리스는 이 결과를 기다리지 않음 |
 | `v1.2.3` 태그 | `release.yml` | 확인 → Android, Windows, macOS 빌드 → 업데이트 서명 → 초안 |
 | 직접 실행(`main`) | `release.yml` | 연습. 같은 과정이지만 출처 증명과 초안은 만들지 않음 |
 
@@ -86,7 +87,7 @@ pnpm mac-runner
 | `APPLE_CERTIFICATE`(`.p12`의 base64), `APPLE_CERTIFICATE_PASSWORD` | `macos` | [M-18](../manual-tasks.md#m-18-macos-서명-인증서) |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | `android` | [M-10](../manual-tasks.md#m-10-android-배포-서명키) |
 | `GOOGLE_SERVICES_JSON` | `android` | [직접 할 작업](../manual-tasks.md)의 Firebase 항목 |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `deploy.yml` | [M-06](../manual-tasks.md#m-06-cloudflare-api-토큰) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `deploy.yml`, `deploy-landing.yml` | [M-06](../manual-tasks.md#m-06-cloudflare-api-토큰) |
 
 `verify` 작업이 빠진 비밀값의 이름을 먼저 알려 줍니다.
 

@@ -110,7 +110,7 @@ PR: [#28](https://github.com/GWANGUIAN/sharely/pull/28)
 - 실제 앱 캡처: Windows 타임라인과 기기 추가 화면, Android 타임라인. 예시 내용으로 채워 찍는 도구는 `tools/device/scripts/capture`
 - 언어 선택과 기억, `hreflang`, 사이트맵, 언어별 공유 그림
 - `README.md`, `README.en.md`, [소개 페이지 문서](../architecture/landing.md)
-- 배포 설정과 `release` 명령. 실제 배포는 하지 않음
+- `main` 병합 때 자동 배포(`deploy-landing.yml`). 앱 릴리스를 기다리지 않음(사용자 결정). 첫 배포는 병합 뒤에 확인
 
 **완료 기준**
 
@@ -128,7 +128,6 @@ PR: [#28](https://github.com/GWANGUIAN/sharely/pull/28)
 - OS 로고 대신 직접 그린 기기 아이콘. Apple과 Microsoft가 허가 없는 로고 사용을 금지함
 - L-02는 쓰지 않음. 기기 조합은 글과 SVG 리본으로 표현
 - README의 시연 영상은 넣지 않음. 실제 녹화가 필요함
-- `deploy.yml`은 건드리지 않음(사용자 지시). 소개 페이지 작업을 넣으면 웹앱처럼 자동으로 배포됨
 
 **찍지 못한 화면**
 

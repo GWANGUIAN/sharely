@@ -3,7 +3,7 @@
 ## 지금 할 일
 
 1. S17 PR을 병합하고 [첫 릴리스](architecture/release.md#배포하기)로 실제 업데이트를 확인합니다. 확인할 것은 [S16 세션 결과](sessions/S16-release.md#세션-결과)에 있습니다.
-2. 첫 릴리스 뒤에 [소개 페이지를 배포](architecture/landing.md#배포)하고 다운로드 버튼을 확인합니다.
+2. [소개 페이지](architecture/landing.md)의 다운로드 버튼을 첫 릴리스 뒤에 확인합니다.
 3. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
