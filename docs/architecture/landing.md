@@ -14,7 +14,7 @@
 ## 디자인
 - 리본 하나가 기기를 잇습니다. 첫 화면은 L-01 그림을 앞뒤 두 장으로 잘라 폰을 접힌 곳에 끼웠고, 다른 구역은 `satin.astro`가 SVG로 그립니다.
 - 첫 화면의 위치는 모두 L-01의 픽셀 좌표입니다. `--u`가 그림 1픽셀의 크기입니다.
-- 움직임은 CSS 스크롤 애니메이션이고 위치와 투명도만 바꿉니다. 지원하지 않는 브라우저와 움직임 줄이기 설정에서는 끝난 모습이 보입니다.
+- 움직임은 CSS 스크롤 애니메이션이고 위치와 투명도만 바꿉니다. 지원하지 않는 브라우저와 움직임 줄이기 설정에서는 끝난 모습이 보입니다. 줄여 쓰는 `animation` 속성은 쓰지 않습니다. 빌드가 스크롤 설정까지 한 줄로 합쳐 브라우저가 무시하기 때문이며, `build`가 이를 검사합니다. **움직임은 개발 화면이 아니라 빌드한 페이지에서 확인합니다.**
 - 스크립트는 방문 기기의 다운로드 카드를 앞으로 옮기기, Mac 단축키 표시, 언어 기억에만 씁니다. 없어도 내용은 모두 보입니다.
 - Apple과 Microsoft는 허가 없는 로고 사용을 금지하고([Apple](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html), [Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks)) Android 로봇은 승인 조건이 있습니다. 그래서 로고 대신 직접 그린 기기 아이콘(`device-icon.astro`)을 씁니다.
 - 기능 문구는 [기기별 기능표](../product/feature-matrix.md)에서 확인된 것만 씁니다.

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-build.ts",
     "preview": "astro preview",
     "pictures": "node scripts/pictures.ts",
     "share-images": "node scripts/share-images.ts",

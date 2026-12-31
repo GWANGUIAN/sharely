@@ -177,19 +177,25 @@ const points = [
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
       .way {
-        animation: travel-down linear both;
+        animation-name: travel-down;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --demo;
         animation-range: cover 24% cover 44%;
       }
 
       .chip {
-        animation: pass linear both;
+        animation-name: pass;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --demo;
         animation-range: cover 24% cover 44%;
       }
 
       .pasted {
-        animation: arrive linear both;
+        animation-name: arrive;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --demo;
         animation-range: cover 42% cover 45%;
       }
