@@ -172,3 +172,5 @@ macOS 작업은 GitHub의 맥이 자주 부족해서 내 맥북의 self-hosted �
 **제안**(적용하지 않음)
 - 외부 기여자의 PR은 항상 승인해야 실행되게 바꾸기. 지금은 처음 기여하는 사람만 승인이 필요합니다.
 - `v*` 태그를 옮기거나 지우지 못하게 하는 규칙
+
+**PR:** [#26](https://github.com/GWANGUIAN/sharely/pull/26)
