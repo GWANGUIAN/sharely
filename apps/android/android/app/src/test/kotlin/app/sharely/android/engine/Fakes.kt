@@ -150,6 +150,7 @@ class FakeRelay : Relay {
     /** Runs before a request is answered. Returns the code of an error, if it should fail. */
     var onRequest: suspend (RelayRequest) -> String? = { null }
     var closeAfterSignIn: Int? = null
+    var isSpaceGone = false
     private var tokens = 0
     var current: Socket? = null
 
@@ -243,6 +244,14 @@ class FakeRelay : Relay {
         if (!isReachable) return null
         return Socket().also {
             current = it
+            if (isSpaceGone) {
+                it.tell("error") {
+                    put("code", "SPACE_NOT_FOUND")
+                    put("retryable", false)
+                }
+                it.hangUp(4003)
+                return@also
+            }
             it.tell("auth.challenge") {
                 put("challenge", "A".repeat(43))
                 put("minimumVersion", 1)

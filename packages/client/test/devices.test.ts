@@ -54,6 +54,19 @@ describe("devices", () => {
     expect(unwrap(await pc.database.list(""))).toEqual([]);
   });
 
+  it("tells a device that was away that its space is gone", async () => {
+    const world = createWorld();
+    const pc = await world.device("pc");
+    const phone = await world.device("phone", pc);
+    phone.network.offline();
+    unwrap(await world.settle(pc.client.removeDevice(phone.client.deviceId)));
+    unwrap(await world.settle(pc.client.leave()));
+    phone.network.online();
+    phone.lifecycle.emit("online");
+    await world.until(() => phone.client.connection.get().step === "stopped");
+    expect(phone.client.connection.get()).toEqual({ step: "stopped", reason: "removed" });
+  });
+
   it("removes a device although the answer of the relay got lost", async () => {
     const world = createWorld();
     const pc = await world.device("pc");

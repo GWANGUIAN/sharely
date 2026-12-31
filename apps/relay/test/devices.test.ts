@@ -89,7 +89,7 @@ describe("leaving", () => {
       state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'events'").toArray(),
     );
     expect(tables).toEqual([]);
-    await expect(device.connect()).rejects.toThrow("404");
+    await expect(device.connect()).rejects.toThrow("SPACE_NOT_FOUND");
   });
 });
 

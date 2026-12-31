@@ -31,9 +31,9 @@ gh secret set 이름 --env production
 | [M-06](#m-06-cloudflare-api-토큰) | Cloudflare API 토큰 | S08 중 | ☑ (값 등록됨. 권한은 첫 자동 배포에서 확인) |
 | [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S18 전 | ☐ |
 | [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☑ (S14 때 다시 연결) |
-| [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ (FCM 등록 끝, 7번과 8번 남음) |
+| [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ (등록 끝, 8번 남음) |
 | [M-10](#m-10-android-배포-서명키) | Android 배포 서명키 | S14 전 | ☐ (만들기와 GitHub 등록 끝, 백업 확인 필요) |
-| [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
+| [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☑ |
 | [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
 | [M-13](#m-13-업데이트-서명키) | 업데이트 서명키 | S16 전 | ☐ |
 | [M-14](#m-14-web-push-키와-서버-비밀값) | Web Push 키와 서버 비밀값 | S08, S13 중 | ☐ (등록 끝, 백업 확인 필요) |
@@ -142,11 +142,11 @@ adb devices
 **확인:** 기기 옆에 `device`가 나옵니다. `unauthorized`면 폰 화면의 허용 창을 확인합니다. 테스트 중에는 화면에 개인 알림이 보이지 않게 방해 금지를 켜 두면 좋습니다.
 
 ## M-09 Firebase와 FCM
-**진행 상태(2026-12-31):** 프로젝트 `sharely-5943f`, Android 앱, `google-services.json`, preview와 운영의 `FCM_SERVICE_ACCOUNT` 등록까지 끝났습니다. 남은 것은 7번과 8번입니다.
+**진행 상태(2026-12-31):** 프로젝트 `sharely-5943f`, Android 앱, `google-services.json`, preview와 운영의 `FCM_SERVICE_ACCOUNT` 등록까지 끝났습니다. `GOOGLE_SERVICES_JSON`은 새 패키지 이름의 파일로 등록했습니다. 남은 것은 8번입니다.
 
 1. [Firebase 콘솔](https://console.firebase.google.com/)에 로그인합니다.
 2. 프로젝트를 만듭니다. 이름은 `Sharely`, Google Analytics는 **끕니다**.
-3. Android 앱 추가 → 패키지 이름 `app.sharely.android`, 별칭 `Sharely Android`. 패키지 이름은 나중에 바꿀 수 없습니다.
+3. Android 앱 추가 → 패키지 이름 `stream.sharely.app`, 별칭 `Sharely`. 패키지 이름은 나중에 바꿀 수 없습니다. 처음에 만든 `app.sharely.android` 앱은 더 쓰지 않습니다([이유](#m-11-구글-android-개발자-등록)).
 4. `google-services.json`을 받아 `apps/android/android/app/`에 둡니다. 커밋되지 않도록 제외되어 있습니다.
 5. [서비스 계정 페이지](https://console.firebase.google.com/project/_/settings/serviceaccounts/adminsdk) → **Generate New Private Key** → **Generate Key**. 받은 JSON은 이 프로젝트의 관리 권한이 있으므로 저장소 밖에 둡니다.
 6. relay에 등록합니다. 파일 위치는 실제 경로로, `<환경>`은 `preview`나 `production`으로 바꿉니다. 환경을 빼면 어디에도 쓰지 않는 로컬용 이름에 등록하려 합니다.
@@ -189,16 +189,20 @@ gh secret set ANDROID_KEY_ALIAS --env production
 gh secret set ANDROID_KEY_PASSWORD --env production
 ```
 
-**기존 앱 사용자:** 예전 APK는 디버그 키로 서명되어 새 앱을 덮어 설치할 수 없습니다. 기존 앱을 먼저 삭제해야 합니다.
+**기존 앱 사용자:** 새 앱은 패키지 이름이 달라 예전 앱 옆에 따로 설치됩니다. 헷갈리지 않게 예전 앱은 삭제하도록 안내합니다.
 
 **확인:** 키 파일과 비밀번호가 비밀번호 관리자와 별도 저장 장치에 있습니다.
 
 ## M-11 구글 Android 개발자 등록
 2027년부터 직접 설치하는 APK에도 개발자 확인이 확대될 예정입니다. 미리 등록해 두면 지인이 복잡한 설치 절차를 거치지 않아도 됩니다.
 
+**진행 상태(2026-12-31):** 제한된 배포 계정을 만들고 `stream.sharely.app`과 서명 지문을 등록했습니다. 콘솔에 "등록됨"으로 나옵니다. APK는 요구하지 않았습니다. 남은 것은 받는 사람의 기기 초대입니다.
+
+제한된 배포 계정은 **Android에서 한 번도 쓰인 적 없는 이름**만 받습니다. `app.sharely.android`는 예전 앱이 이미 쓴 이름이라 거부되어 `stream.sharely.app`으로 바꿨습니다.
+
 1. [Android Developer Console](https://android.google.com/developerconsole)에서 가입합니다. 2단계 인증을 켠 Google 계정, 이름과 주소가 있는 Google 결제 프로필, 연락용 이메일이 필요합니다.
 2. **Limited distribution**(무료, 최대 50대, 신분증 없음)을 고릅니다. 받는 사람은 초대를 수락해야 합니다.
-3. 패키지 `app.sharely.android`와 [M-10](#m-10-android-배포-서명키) 키의 SHA-256 지문을 등록합니다.
+3. 패키지 `stream.sharely.app`과 [M-10](#m-10-android-배포-서명키) 키의 SHA-256 지문을 등록합니다.
    `bb3f63207df710826a09c4abb4b804a2bb5e8336272209b00497ed9d56ca1755`
 4. 콘솔이 APK를 요구하면, 화면에 나온 **확인용 글과 파일 이름**을 Claude에게 알려 줍니다. Claude가 앱의 `assets` 폴더에 넣습니다.
 5. APK를 만들어 올립니다. 비밀번호는 직접 입력합니다. `apps/android/android/app/build/outputs/apk/release/app-release.apk`에 생깁니다.
@@ -332,9 +336,9 @@ chmod 700 ~
 7. **macOS 27:** 업데이트하게 되면 권한 안내와 단축키가 그대로 되는지 봅니다.
 
 ## M-22 Android 앱 직접 확인
-S14에서 확인하지 못한 항목입니다. S20+에는 서명한 0.1.0이 설치되어 있습니다. 다르게 나오면 Claude에게 알려 주세요.
+S14에서 확인하지 못한 항목입니다. S20+에는 서명한 0.1.0(`stream.sharely.app`)이 설치되어 있습니다. 운영 서버에서 코드로 연결하고, 양쪽 전송과 앱이 종료된 상태의 수신은 2026-12-31에 확인했습니다. 다르게 나오면 Claude에게 알려 주세요.
 
-1. **운영 서버와 QR:** PC 앱의 "기기 추가"에 나온 QR을 폰의 `QR 찍기`로 찍어 연결하고, 텍스트와 파일을 양쪽에서 한 번씩 보냅니다. 첫 기기라면 운영 등록키가 필요합니다.
+1. **운영 서버와 QR:** PC 앱의 "기기 추가"에 나온 QR을 폰의 `QR 찍기`로 찍어 연결합니다. 첫 기기라면 운영 등록키가 필요합니다.
 2. **브라우저로 설치:** 첫 릴리스가 나오면 앱을 지우고 폰의 브라우저로 APK를 받아 설치합니다. 접근성을 켤 때 막히면, 앱의 안내대로 앱 정보의 `⋮` → "제한된 설정 허용"으로 풀리는지 봅니다.
 3. **자동 보내기:** 설정에서 켜고 접근성 권한을 허용한 뒤, 다른 앱에서 글을 3번 복사합니다. PC에 모두 도착해야 합니다.
 

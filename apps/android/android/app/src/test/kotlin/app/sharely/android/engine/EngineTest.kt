@@ -333,6 +333,13 @@ class EngineTest {
     }
 
     @Test
+    fun `does not try again when the space is gone`() = runTest {
+        relay.isSpaceGone = true
+        assertEquals(Outcome.STOPPED, engine().run())
+        assertEquals(1, relay.connections)
+    }
+
+    @Test
     fun `reports nothing that could not be saved`() = runTest {
         arrives(Content.Text("a"))
         val engine = engine()
