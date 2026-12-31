@@ -10,3 +10,7 @@ description = "The browser of the example in RFC 8291, appendix A. The standard 
 condition = "AND"
 paths = ['''^apps/relay/test/push-encryption\.test\.ts$''']
 regexes = ['''^BTBZMqHH6r4Tts7J_aSIgg$''']
+
+[[allowlists]]
+description = "Public keys for updates. The start says 'untrusted comment: minisign public key: ' in Base64, which a private key does not."
+regexes = ['''^dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6I''']
