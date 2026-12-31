@@ -41,7 +41,7 @@
 | 단축어 설치 때 값 묻기 | [가져오기 질문](https://support.apple.com/guide/shortcuts/add-import-questions-to-shared-shortcuts-apdf330fd3a0/ios)으로 가능 | 문서 확인, 질문 화면만 **시뮬레이터 확인** |
 | 단축어를 공유 시트에 표시 | 가능 | 문서 확인, **시뮬레이터 확인** |
 | Safari와 웹앱의 저장 공간 분리 | 나뉨(쿠키 포함) | 문서 확인, **시뮬레이터 확인** |
-| 카메라 QR이 Safari로 열림 | 그렇게 가정하고 설계 | 미검증(S15의 실제 iPhone) |
+| 카메라 QR이 Safari로 열림 | 그렇게 가정하고 설계 | 미검증([M-23](../manual-tasks.md#m-23-iphone-직접-확인)) |
 
 ## Windows와 macOS
 Windows 실제 확인 내용은 [측정 결과](windows-hotkeys-result.md)에 있습니다.

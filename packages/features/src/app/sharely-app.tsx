@@ -1,6 +1,5 @@
 import { DotBackground, ToastProvider } from "@sharely/ui";
-import { type ReactNode, useMemo } from "react";
-import { Home } from "../home/home.tsx";
+import { lazy, type ReactNode, Suspense, useMemo } from "react";
 import { useValue } from "../hooks.ts";
 import { useText } from "../locale.tsx";
 import type { AppCore } from "../state/app.ts";
@@ -9,7 +8,6 @@ import type { AppContext, AppSlots } from "./context.ts";
 import { Notices } from "./notices.tsx";
 import { Damaged, Loading, Unavailable } from "./problem-screens.tsx";
 import { ScreenScrollArea } from "./scroll-area.tsx";
-import { StartFlow } from "./start-flow.tsx";
 
 export interface SharelyAppProps {
   /** From `openApp`. */
@@ -18,6 +16,10 @@ export interface SharelyAppProps {
 }
 
 const NO_SLOTS: AppSlots = {};
+
+// Nobody needs both at once: the first start has no items, and later ones have nothing to connect.
+const Home = lazy(async () => ({ default: (await import("../home/home.tsx")).Home }));
+const StartFlow = lazy(async () => ({ default: (await import("./start-flow.tsx")).StartFlow }));
 
 /** The whole app: everything between the ports and the edge of the window. */
 export function SharelyApp({ app, slots = NO_SLOTS }: SharelyAppProps) {
@@ -30,12 +32,12 @@ export function SharelyApp({ app, slots = NO_SLOTS }: SharelyAppProps) {
           <DotBackground className="flex h-dvh flex-col">
             {slots.titleBar}
             <ScreenScrollArea>
-              <Screen app={context} />
+              <LoadedScreen app={context} />
             </ScreenScrollArea>
           </DotBackground>
         ) : (
-          <DotBackground className="flex min-h-dvh flex-col">
-            <Screen app={context} />
+          <DotBackground className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+            <LoadedScreen app={context} />
           </DotBackground>
         )}
       </Toasts>
@@ -49,6 +51,14 @@ function Toasts({ children }: { children: ReactNode }) {
     <ToastProvider label={text("common.notification")} closeLabel={text("common.close")}>
       {children}
     </ToastProvider>
+  );
+}
+
+function LoadedScreen({ app }: { app: AppContext }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Screen app={app} />
+    </Suspense>
   );
 }
 

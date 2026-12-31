@@ -29,7 +29,7 @@ export function Textarea({
         {...props}
         {...fieldAttributes(controlId, { hint, error }, describedBy)}
         className={cx(
-          "field-sizing-content max-h-54 w-full resize-none rounded-field border bg-field-bg px-4 py-3 text-field text-ink transition-colors duration-(--motion-fast)",
+          "field-sizing-content max-h-54 w-full resize-none rounded-field border bg-field-bg px-4 py-3 text-input text-ink transition-colors duration-(--motion-fast)",
           "placeholder:text-muted placeholder:opacity-100 focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-45",
           compact ? "min-h-12" : "min-h-24",
           fieldEdge(error),

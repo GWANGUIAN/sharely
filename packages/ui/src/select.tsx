@@ -40,7 +40,7 @@ export function Select({
         <Primitive.Trigger
           {...fieldAttributes(controlId, { hint, error })}
           className={cx(
-            "flex min-h-12 w-full items-center justify-between gap-3 rounded-field border bg-field-bg px-4 py-2 text-left text-field text-ink transition-colors duration-(--motion-fast)",
+            "flex min-h-12 w-full items-center justify-between gap-3 rounded-field border bg-field-bg px-4 py-2 text-left text-input text-ink transition-colors duration-(--motion-fast)",
             "focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-45 data-placeholder:text-muted",
             fieldEdge(error),
           )}

@@ -47,7 +47,7 @@ QR 내용은 `https://app.sharely.stream/pair#<데이터>`입니다. `#` 뒤는 
 제한: 2분 만료, 한 번 사용하면 폐기, 코드당 5회 실패 시 폐기, IP와 공간별 요청 제한.
 
 ## 아이폰
-설치 전 Safari와 홈 화면에 설치한 웹앱은 **저장 공간이 나뉩니다**([시뮬레이터에서 확인](../research/iphone-result.md#저장-공간)). Safari에서 먼저 연결하면 설치 후 다시 연결해야 합니다. 기본 카메라 앱으로 QR을 찍으면 웹앱이 아닌 Safari가 열린다고 보고 설계하며, S15에서 확인합니다.
+설치 전 Safari와 홈 화면에 설치한 웹앱은 **저장 공간이 나뉩니다**([시뮬레이터에서 확인](../research/iphone-result.md#저장-공간)). Safari에서 먼저 연결하면 설치 후 다시 연결해야 합니다. 기본 카메라 앱으로 QR을 찍으면 웹앱이 아닌 Safari가 열린다고 보고 설계하며, 실제 iPhone에서 확인해야 합니다([M-23](../manual-tasks.md#m-23-iphone-직접-확인)).
 
 따라서 순서를 고정합니다.
 1. Safari로 `app.sharely.stream` 접속 → 설치 안내만 표시

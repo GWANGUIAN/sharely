@@ -16,6 +16,7 @@ import type { ClientSettings, ItemRecord } from "./records.ts";
 import { Recovery, type RecoveryError, type RecoveryState } from "./recovery.ts";
 import { RelayHttp } from "./relay-http.ts";
 import { CLEANUP_MS, cleanUp } from "./retention.ts";
+import { Shortcut } from "./shortcut.ts";
 import { Store } from "./store.ts";
 import { Sync } from "./sync.ts";
 import { Downloads } from "./transfer/downloads.ts";
@@ -56,6 +57,8 @@ export class SharelyClient {
   readonly devices: Observable<readonly DeviceView[]>;
   /** Whether there is a recovery code. The code itself is shown only once. */
   readonly recovery: Observable<RecoveryState>;
+  /** The shortcut of an iPhone. */
+  readonly shortcut: Shortcut;
   readonly #ports: ClientPorts;
   readonly #keys: DeviceKeys;
   readonly #store: Store;
@@ -97,6 +100,7 @@ export class SharelyClient {
     this.#http = new RelayHttp(ports.relay, ports.clock, this.#link);
     this.#devices = new Devices(ports, store, this.#link, keys);
     this.#recovery = new Recovery(ports, store, this.#http, this.#devices);
+    this.shortcut = new Shortcut(store, this.#http, this.#devices);
     const parts = { ports, store, connection: this.#link };
     this.#uploads = new Uploads(ports, store, this.#http, this.#link, () => {
       void this.#outbox.pump();

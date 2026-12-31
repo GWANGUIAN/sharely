@@ -21,8 +21,8 @@ const overlays = watchOverlays(app);                                   // 메인
 | `SharelyApp` | 첫 실행부터 설정까지 전체 화면. 문구, 토스트, 배경을 포함 |
 | `ShortcutHud`, `ShortcutItems` | PC의 작은 결과 표시와 빠른 패널. `AppCore` 없이 값만 받아 그림. 아래 [작은 창](#작은-창) 참고 |
 | `watchOverlays`, `parseOverlayState`, `parseOverlayAction` | 작은 창에 보낼 값과, 그 창에서 누른 것을 처리하는 함수 |
-| `slots` | `titleBar`(PC 상단바), `viewfinder`(카메라 화면), `settings`(설정 끝에 앱 전용 항목) |
-| `GetApp`, `InstallGuide` | 웹으로 접속한 Android와 PC, 설치 전 아이폰의 안내. `LocaleProvider`로 감싸서 씀 |
+| `slots` | `titleBar`(PC 상단바), `viewfinder`(카메라 화면), `notificationStatus`(설정의 "알림" 안. 실제로 알림이 오는지), `settings`(설정 끝에 앱 전용 항목) |
+| `GetApp`, `InstallGuide` | 웹으로 접속한 PC와 설치 전 아이폰의 안내. Android는 [서버가 답함](web.md#접속한-기기마다-다른-응답). `LocaleProvider`로 감싸서 씀 |
 | `sourceOfFile` | 웹의 `File`을 `FileSource`로 바꿈. `ref`가 없어 재시작 뒤 이어 올리지 못함 |
 | `readShortcut`, `acceleratorOf` | 누른 키를 단축키로 읽고 `HotkeyPort`의 이름으로 바꿈 |
 
@@ -34,7 +34,7 @@ const overlays = watchOverlays(app);                                   // 메인
 | `client` | | [클라이언트 SDK](client.md)의 어댑터. 데이터베이스, 비밀 저장소, 파일, 네트워크, 시계, 생명 주기 |
 | `preferences` | | 이 기기의 설정을 넣는 `DatabasePort`. **`client`의 데이터베이스와 따로 둡니다.** 연결을 끊으면 `client`의 것은 비워집니다 |
 | `device` | | 기기 종류와 운영체제가 부르는 이름 |
-| `capabilities` | | `autoShareOnCopy`, `backgroundClipboardWrite`, `push` |
+| `capabilities` | | `autoShareOnCopy`, `backgroundClipboardWrite`, `push`, `clipboardAsks`(읽을 때 시스템이 한 번 더 물음), `keepsFilesInside`(받은 파일이 앱 안에 있어 공유 시트로 내보냄) |
 | `clipboard` | | 읽기, 쓰기, 복사 감시. 웹에서는 누른 동작 안에서만 쓸 수 있음 |
 | `opener` | | 링크(`http`, `https`만)와 받은 파일 열기. 프로그램은 묻지 않고 실행하지 않음 |
 | `notifications` | | 권한, 표시, 눌렀을 때의 항목 ID |
@@ -46,6 +46,7 @@ const overlays = watchOverlays(app);                                   // 메인
 | `fileDrops` | ○ | 창 위로 끌어온 파일. 없으면 웹 페이지의 끌어놓기를 씀 |
 | `linkTitles` | ○ | 링크 제목 읽기. 아래 [링크 제목](#링크-제목) 참고 |
 | `updater` | ○ | 새 버전 확인과 설치 |
+| `iphoneShortcutLink` | ○ | 단축어를 설치하는 iCloud 주소. `null`이면 단축어 설정이 나오지 않음 |
 | `languages` | | 시스템 언어. 원하는 순서대로 |
 
 `LifecyclePort`의 `resumed`와 `paused`는 **앱이 앞에 있는지**도 뜻합니다. 앞에 있으면 알림을 띄우지 않습니다. 창을 숨긴 채 절전에서 깨어나면 `resumed` 다음에 `paused`를 보내야 알림이 계속 옵니다.

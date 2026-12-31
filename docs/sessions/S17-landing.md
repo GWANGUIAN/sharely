@@ -30,6 +30,11 @@ Windows (맥 화면은 MacBook에서 촬영) · 브랜치 `feat/landing`
 - 블로그, 결제, 공개 가입
 - 실제로 동작하지 않는 기능 홍보
 
+## S15에서 넘어온 것
+- 다운로드 버튼은 `https://app.sharely.stream/download/windows|macos|android`를 씁니다.
+- 아이폰은 `https://app.sharely.stream`을 Safari로 열라고만 안내합니다. 설치 순서는 iOS 버전마다 달라 그 페이지가 알려 줍니다.
+- 실제 iPhone에서 확인하기 전에는 아이폰의 알림과 단축어를 약속하지 않습니다([M-23](../manual-tasks.md#m-23-iphone-직접-확인)).
+
 ## 작업
 1. 구성: 첫 화면 → 단축키 시연 → 기기 조합 → 연결 방법 → 개인정보 보호 → 플랫폼별 기능과 제한 → 다운로드 → 자주 묻는 질문
 2. 예시 데이터로 실제 앱을 캡처하고 녹화. 개인 알림, 이름, 이메일이 보이지 않게 확인

@@ -1,0 +1,44 @@
+{
+  "name": "@sharely/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --mode development && wrangler dev",
+    "typecheck": "wrangler types worker/worker-configuration.d.ts --include-runtime && tsc && tsc -p sw && tsc -p worker && tsc -p scripts",
+    "test": "vitest run",
+    "release": "node scripts/release.ts"
+  },
+  "dependencies": {
+    "@sharely/brand": "workspace:*",
+    "@sharely/client": "workspace:*",
+    "@sharely/core": "workspace:*",
+    "@sharely/features": "workspace:*",
+    "@sharely/i18n": "workspace:*",
+    "@sharely/platform": "workspace:*",
+    "@sharely/protocol": "workspace:*",
+    "@sharely/tokens": "workspace:*",
+    "@sharely/ui": "workspace:*",
+    "qr": "0.7.3",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@sharely/admin": "workspace:*",
+    "@sharely/config-typescript": "workspace:*",
+    "@sharely/testing": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

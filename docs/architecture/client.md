@@ -113,7 +113,7 @@ await recoverSpace(ports, { code, device }); // 새 기기에서. 성공하면 o
 보관 기간이 지난 항목은 한 시간마다 지웁니다. 고정한 항목과 받은 파일은 지우지 않습니다.
 
 ## 어댑터 계약 테스트
-앱은 `DatabasePort`, `SecureStorePort`, `FilePort`를 구현하고 같은 테스트를 통과해야 합니다. 완성된 예는 [`tools/device`](../../tools/device/test/adapters.test.ts)입니다.
+앱은 `DatabasePort`, `SecureStorePort`, `FilePort`를 구현하고 같은 테스트를 통과해야 합니다. 완성된 예는 [`tools/device`](../../tools/device/test/adapters.test.ts)와, 실제 WebKit에서 도는 [`apps/web`](../../apps/web/test/storage.browser.ts)입니다.
 
 ```ts
 import { databaseContract, filesContract, secureStoreContract } from "@sharely/testing/contracts";
@@ -157,6 +157,6 @@ pnpm device send "안녕" --as pc
 - 6자리 연결에서 새 기기를 명단에 넣은 뒤 실패하면 다시 빼는데, 그때 연결이 끊겨 있으면 목록에 남습니다. 사용자가 기기 목록에서 지울 수 있습니다.
 - 항목 내용은 `DatabasePort`에 평문으로 저장됩니다. [보안 설계](security.md#키-보관)를 봅니다.
 - 다른 기기에서 복구 코드를 만들다 멈추면 이 기기에는 `unfinished`가 아니라 `on`으로 보입니다. 멈춘 기기만 압니다.
-- 단축어 토큰은 아직 없습니다. `setShortcut`은 봉인 키만 켜고 끕니다.
+- `client.shortcut`의 토큰은 만들 때 한 번만 보입니다. `turnOff()`는 공간의 토큰을 모두 폐기하고 봉인 키를 명단에서 뺍니다.
 - 올리는 동안 메모리를 조각 20개 안팎(Node에서 최대 약 180MiB)까지 씁니다. 파일 크기와는 무관합니다. 메모리가 적은 기기에서 문제가 되면 동시 조각 수(`PARALLEL_CHUNKS`)를 줄입니다.
 - 조각 하나의 제한 시간은 5분입니다. 본문이 가끔 느리게 오는 연결을 일찍 끊고 다시 받지는 않습니다.

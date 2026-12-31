@@ -2,6 +2,7 @@
   "name": "@sharely/tokens",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./theme.css": "./theme.css"

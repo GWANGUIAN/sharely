@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The top level is for local work only. `pnpm release` names the environment, and refuses any
+  // account but the one that owns sharely.stream.
+  "name": "sharely-web-local",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    // Invocation logs hold request headers and addresses. The worker itself writes nothing.
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    // Android must not get the files of the web app, so the worker looks at every request.
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "version_metadata": { "binding": "VERSION" },
+  "vars": { "RELAY": "http://localhost:8787" },
+  "env": {
+    "production": {
+      "name": "sharely-web",
+      "routes": [{ "pattern": "app.sharely.stream", "custom_domain": true }],
+      "assets": {
+        "directory": "dist",
+        "binding": "ASSETS",
+        "run_worker_first": true,
+        "html_handling": "none",
+        "not_found_handling": "none"
+      },
+      "version_metadata": { "binding": "VERSION" },
+      "vars": { "RELAY": "https://relay.sharely.stream" }
+    }
+  }
+}

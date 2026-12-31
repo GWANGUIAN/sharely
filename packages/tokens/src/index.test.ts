@@ -5,6 +5,7 @@ import {
   edgePairs,
   highContrastThemes,
   type ThemeColors,
+  text,
   textPairs,
   themes,
 } from "./index.ts";
@@ -49,4 +50,10 @@ test("the accent is the logo colour", () => {
   expect(brandColors).toEqual({ body: "#39AFFF", overlap: "#2899F3" });
   expect(themes.dark.accent).toBe(brandColors.body);
   expect(themes.dark["accent-press"]).toBe(brandColors.overlap);
+});
+
+test("no font size has the name of a colour", () => {
+  // Both become `text-…` classes, and Tailwind silently takes the colour.
+  const colors = Object.keys(themes.dark);
+  expect(Object.keys(text).filter((name) => colors.includes(name))).toEqual([]);
 });

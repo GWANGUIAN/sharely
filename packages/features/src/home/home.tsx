@@ -8,7 +8,7 @@ import { useScrollElement } from "../app/scroll-area.tsx";
 import { useNow, useValue } from "../hooks.ts";
 import { useText } from "../locale.tsx";
 import { DeviceList } from "../settings/device-list.tsx";
-import { SettingsPanel } from "../settings/settings-panel.tsx";
+import { LazySettings, preloadSettings } from "../settings/lazy-settings.tsx";
 import type { Space } from "../state/space.ts";
 import type { Status } from "../state/status.ts";
 import { Timeline } from "../timeline/timeline.tsx";
@@ -16,6 +16,7 @@ import { Banners } from "./banners.tsx";
 import { BottomBar } from "./bottom-bar.tsx";
 import { DropZone } from "./drop-zone.tsx";
 import { InvitePanel } from "./invite-panel.tsx";
+import { OfferedItem } from "./offered-item.tsx";
 import { useEntryActions } from "./use-entry-actions.ts";
 import { Welcome } from "./welcome.tsx";
 
@@ -46,6 +47,8 @@ export function Home({ app, space }: HomeProps) {
     if (arrival) setPanel(null);
   }, [arrival]);
 
+  useEffect(preloadSettings, []);
+
   const scroller = useScrollElement();
   const scrollToTop = () => (scroller ?? window).scrollTo(0, 0);
   const dropFiles = (files: readonly FileSource[]) => {
@@ -57,10 +60,13 @@ export function Home({ app, space }: HomeProps) {
       <main className="mx-auto flex w-full max-w-190 flex-1 flex-col gap-4 px-4 py-4">
         <Header {...{ space, devices }} onOpen={setPanel} />
         <Banners {...{ app, space }} />
+        <OfferedItem {...{ app, space }} />
         {!isOut && <Welcome {...{ app, space, devices, isAlone, arrival }} />}
         {(entries.length > 0 || !(isAlone || isOut)) && <Items {...{ app, space }} />}
       </main>
-      {!isAlone && !isOut && <BottomBar space={space} recipients={others} onSent={scrollToTop} />}
+      {!isAlone && !isOut && (
+        <BottomBar {...{ app, space }} recipients={others} onSent={scrollToTop} />
+      )}
       <Panels {...{ app, space, devices, panel }} onChange={setPanel} />
     </DropZone>
   );
@@ -106,9 +112,10 @@ function Items({ app, space }: HomeProps) {
   const highlightedId = useValue(space.highlightedId);
   const now = useNow(app.ports.client.clock);
   const actions = useEntryActions(space);
+  const { keepsFilesInside } = app.ports.capabilities;
   return (
     <Timeline
-      {...{ entries, now, copiedId, highlightedId, actions }}
+      {...{ entries, now, copiedId, highlightedId, actions, keepsFilesInside }}
       emptyAction={
         // Phones show their big button below, and it says the same.
         space.shortcuts && (
@@ -149,7 +156,7 @@ function Panels({ app, space, devices, panel, onChange }: PanelsProps) {
             onRemove={space.removeDevice}
           />
         )}
-        {panel === "settings" && <SettingsPanel {...{ app, space }} />}
+        {panel === "settings" && <LazySettings {...{ app, space }} />}
       </SheetContent>
     </Sheet>
   );

@@ -71,7 +71,13 @@ export function createPorts(native: Native, options: PortsOptions) {
       name: options.deviceName ?? (system === "macos" ? "Mac" : "PC"),
       kind: system,
     },
-    capabilities: { autoShareOnCopy: true, backgroundClipboardWrite: true, push: "none" },
+    capabilities: {
+      autoShareOnCopy: true,
+      backgroundClipboardWrite: true,
+      push: "none",
+      clipboardAsks: false,
+      keepsFilesInside: false,
+    },
     clipboard: createClipboard(native),
     opener: createOpener(native),
     notifications: createNotifications(native),
@@ -80,6 +86,7 @@ export function createPorts(native: Native, options: PortsOptions) {
     shareIntake: null,
     fileDrops: createFileDrops(native),
     linkTitles: createLinkTitles(native),
+    iphoneShortcutLink: null,
     updater: null,
     languages: options.languages,
   };

@@ -1,0 +1,6 @@
+{
+  "extends": "@sharely/config-typescript/base.json",
+  "files": ["worker-configuration.d.ts"],
+  "include": ["."],
+  "exclude": ["*.test.ts"]
+}

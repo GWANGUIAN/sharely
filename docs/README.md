@@ -2,7 +2,7 @@
 
 ## 지금 할 일
 
-1. [S15 문서](sessions/S15-iphone-web.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
+1. [S16 문서](sessions/S16-release.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
 2. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
@@ -10,7 +10,7 @@
 | 영역 | 문서 |
 |---|---|
 | 제품 | [방향과 범위](product/vision.md) · [UX 설계](product/ux.md) · [기기 연결](product/pairing.md) · [기기별 기능표](product/feature-matrix.md) |
-| 구조 | [전체 구조](architecture/overview.md) · [패키지](architecture/packages.md) · [디자인 시스템](architecture/design-system.md) · [프로토콜](architecture/protocol.md) · [보안](architecture/security.md) · [중계 서버](architecture/relay.md) · [클라이언트 SDK](architecture/client.md) · [공용 화면](architecture/features.md) · [코드 품질](architecture/code-quality.md) |
+| 구조 | [전체 구조](architecture/overview.md) · [패키지](architecture/packages.md) · [디자인 시스템](architecture/design-system.md) · [프로토콜](architecture/protocol.md) · [보안](architecture/security.md) · [중계 서버](architecture/relay.md) · [클라이언트 SDK](architecture/client.md) · [공용 화면](architecture/features.md) · [아이폰 웹앱](architecture/web.md) · [코드 품질](architecture/code-quality.md) |
 | 결정 | [결정 기록](decisions/README.md) |
 | 조사 | [플랫폼 가능 여부](research/platform-feasibility.md) · [Windows 단축키 측정](research/windows-hotkeys-result.md) · [Windows 앱 측정](research/windows-app-result.md) · [macOS 단축키 측정](research/macos-hotkeys-result.md) · [macOS 앱 측정](research/macos-app-result.md) · [Android 클립보드 측정](research/mobile-result.md) · [아이폰 웹앱 측정](research/iphone-result.md) · [푸시 측정](research/push-result.md) |
 | 이미지 | [이미지 목록과 프롬프트](assets/image-prompts.md) |
@@ -39,7 +39,7 @@
 | [S12 macOS 앱](sessions/S12-macos-app.md) | 완료(Windows와의 전송, macOS 27 미확인) | [#17 검증](https://github.com/GWANGUIAN/sharely/pull/17), [#20](https://github.com/GWANGUIAN/sharely/pull/20) |
 | [S13 알림 서버](sessions/S13-push.md) | 완료(iPhone 미검증) | [#21](https://github.com/GWANGUIAN/sharely/pull/21) |
 | [S14 Android 앱](sessions/S14-android-app.md) | 완료(운영 서버 연결 등 일부 미확인) | [#22](https://github.com/GWANGUIAN/sharely/pull/22) |
-| [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 대기 | |
+| [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 완료(시뮬레이터, 실제 iPhone 미확인) | [#25](https://github.com/GWANGUIAN/sharely/pull/25) |
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 대기 | |
 | [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 대기 | |
 | [S18 전체 점검과 1.0](sessions/S18-launch.md) | 대기 | |

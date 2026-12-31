@@ -27,6 +27,8 @@ export interface ComposerProps {
   onSendFiles: (files: readonly File[], to: Targets) => void;
   /** Puts one big clipboard button first. For phones, where nothing is copied by shortcut. */
   onSendClipboard?: (to: Targets) => void;
+  /** The system asks before each look at the clipboard, so the button says what comes next. */
+  asksForClipboard?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export function Composer({
   onPickFiles,
   onSendFiles,
   onSendClipboard,
+  asksForClipboard = false,
 }: ComposerProps) {
   const text = useText();
   const [chosen, setChosen] = useState<readonly string[]>([]);
@@ -132,6 +135,9 @@ export function Composer({
             <Pencil />
           </IconButton>
         </div>
+      )}
+      {!writing && asksForClipboard && (
+        <p className="text-label text-muted">{text("compose.clipboardAsks")}</p>
       )}
     </div>
   );

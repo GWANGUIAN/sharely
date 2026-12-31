@@ -12,6 +12,8 @@ export interface ReceivingParts {
   locale: Observable<Locale>;
   /** Whether the person looks at the app right now. */
   isInFront: () => boolean;
+  /** This is the newest item that came while the person was away. */
+  onMissed: (id: string) => void;
   /** Puts the text of an item on the clipboard. */
   copy: (id: string) => Promise<unknown>;
 }
@@ -24,10 +26,12 @@ const BODY_LENGTH = 200;
  * nobody wants ten notifications, or an old text on the clipboard.
  */
 export function watchArrivals(parts: ReceivingParts): () => void {
-  const { client, ports, preferences, isInFront, copy } = parts;
+  const { client, ports, preferences, isInFront, onMissed, copy } = parts;
   const seen = new Set(client.items.get().map(({ itemId }) => itemId));
   const fresh = new Set<string>();
   let shown: string | null = null;
+  /** Until the first connection after a start or a return has brought what was missed. */
+  let wasAway = true;
 
   const announce = async (item: Item) => {
     const isText = item.body.kind === "text" || item.body.kind === "link";
@@ -50,14 +54,26 @@ export function watchArrivals(parts: ReceivingParts): () => void {
       seen.add(itemId);
       if (direction === "received" && !isOld) fresh.add(itemId);
     }
-    if (fresh.size === 0 || client.connection.get().step !== "ready") return;
+    if (client.connection.get().step !== "ready") return;
+    if (fresh.size === 0) {
+      wasAway &&= !isInFront();
+      return;
+    }
     const newest = items.find(({ itemId }) => fresh.has(itemId));
     // A long text is only useful once all of it is here.
     if (newest?.body.kind === "text" && newest.state.step === "downloading") return;
     fresh.clear();
     if (newest) void announce(newest);
+    if (newest && wasAway && isInFront()) onMissed(newest.itemId);
+    wasAway &&= !isInFront();
   };
-  const unsubscribe = [client.items.subscribe(look), client.connection.subscribe(look)];
+  const unsubscribe = [
+    client.items.subscribe(look),
+    client.connection.subscribe(look),
+    ports.client.lifecycle.subscribe((event) => {
+      if (event === "paused") wasAway = true;
+    }),
+  ];
   return () => {
     for (const stop of unsubscribe) stop();
   };

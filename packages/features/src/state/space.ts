@@ -14,6 +14,7 @@ import { type Entry, isCopied } from "../timeline/entry.ts";
 import { rememberClipboard } from "./clipboard-memory.ts";
 import { trackDeliveries } from "./deliveries.ts";
 import { Inviting } from "./inviting.ts";
+import { createIphoneShortcut, type IphoneShortcut } from "./iphone-shortcut.ts";
 import type { Notify } from "./notice.ts";
 import type { AppPorts } from "./ports.ts";
 import type { PreferenceStore } from "./preferences.ts";
@@ -57,6 +58,8 @@ export class Space {
   readonly devices: Observable<readonly DeviceView[]>;
   readonly entries: Observable<readonly Entry[]>;
   readonly settings;
+  /** The files of all items, as `FilePort` knows them. */
+  readonly fileRefs: Observable<ReadonlySet<string>>;
   /** This device has just joined. Only matters until it has items. */
   readonly isWelcome: boolean;
   readonly arrival = createObservable<NewArrival | null>(null);
@@ -64,11 +67,14 @@ export class Space {
   readonly copiedId = createObservable<string | null>(null);
   /** The item of the notification that opened the app. */
   readonly highlightedId = createObservable<string | null>(null);
+  /** The item that the person most likely came for. Only where a copy needs a press in the app. */
+  readonly offeredId = createObservable<string | null>(null);
   readonly permission = createObservable<NotificationPermission | null>(null);
   readonly inviting: Inviting;
   readonly sending: Sending;
   readonly removing: Removing;
   readonly recovery: RecoveryCodes;
+  readonly iphoneShortcut: IphoneShortcut;
   /** Null on phones. */
   readonly shortcuts: ShortcutRunner | null;
   readonly #parts: SpaceParts;
@@ -92,10 +98,16 @@ export class Space {
     this.devices = client.devices;
     this.entries = deliveries.entries;
     this.settings = createObservable<ClientSettings>(client.settings);
+    const fileRefs = createComputed(() => {
+      const refs = client.items.get().map(({ body }) => ("ref" in body ? body.ref : null));
+      return new Set(refs.filter((ref) => ref !== null));
+    });
+    this.fileRefs = fileRefs;
     this.isWelcome = parts.isWelcome;
     this.sending = new Sending({ ...parts, clipboard: this.#clipboard });
     this.removing = createRemoving(client, deliveries, notify);
     this.recovery = createRecoveryCodes(client, this.#clipboard, notify);
+    this.iphoneShortcut = createIphoneShortcut(client, this.#clipboard, notify);
     this.inviting = new Inviting({
       client,
       status,
@@ -115,9 +127,10 @@ export class Space {
       close,
       deliveries.close,
       status.subscribe(isOnline.invalidate),
+      client.items.subscribe(fileRefs.invalidate),
       client.connection.subscribe(isTrying.invalidate),
       status.subscribe(this.#checkRemoved),
-      watchArrivals({ ...parts, copy: (id) => this.#write(id) }),
+      watchArrivals({ ...parts, copy: (id) => this.#write(id), onMissed: this.#offer }),
       this.#shareCopies(),
       lifecycle.subscribe((event) => {
         if (event === "paused") this.removing.finish();
@@ -252,7 +265,13 @@ export class Space {
     this.highlightedId.set(id);
     const { backgroundClipboardWrite } = this.#parts.ports.capabilities;
     if (isCopied(entry) && backgroundClipboardWrite) void this.use(entry);
+    else this.#offer(id);
   };
+  readonly #offer = (id: string) => {
+    const { backgroundClipboardWrite } = this.#parts.ports.capabilities;
+    if (!backgroundClipboardWrite) this.offeredId.set(id);
+  };
+  closeOffer = () => this.offeredId.set(null);
 
   // Devices
 

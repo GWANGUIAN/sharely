@@ -8,4 +8,8 @@ export interface PlatformCapabilities {
   /** Writes to the clipboard without a press of a button, also behind other apps. */
   backgroundClipboardWrite: boolean;
   push: "fcm" | "web-push" | "none";
+  /** The system asks again, with a button of its own, before the app may read the clipboard. */
+  clipboardAsks: boolean;
+  /** Received files stay inside the app until the person hands them to another one. */
+  keepsFilesInside: boolean;
 }

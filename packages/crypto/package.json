@@ -2,6 +2,7 @@
   "name": "@sharely/crypto",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./seal": "./src/seal.ts"

@@ -26,6 +26,7 @@ export interface TimelineProps {
   now: number;
   copiedId: string | null;
   highlightedId: string | null;
+  keepsFilesInside: boolean;
   actions: EntryActions;
   /** What to do when nothing was shared yet. */
   emptyAction: ReactNode;
@@ -36,6 +37,7 @@ export function Timeline({
   now,
   copiedId,
   highlightedId,
+  keepsFilesInside,
   actions,
   emptyAction,
 }: TimelineProps) {
@@ -76,7 +78,7 @@ export function Timeline({
         const { entry, withDay } = row;
         return (
           <EntryRow
-            {...{ entry, now, withDay, actions }}
+            {...{ entry, now, withDay, actions, keepsFilesInside }}
             copied={entry.id === copiedId}
             highlighted={entry.id === highlightedId}
           />

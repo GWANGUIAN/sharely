@@ -36,6 +36,8 @@ export interface AppPorts {
   fileDrops: FileDropPort | null;
   linkTitles: LinkTitlePort | null;
   updater: UpdaterPort | null;
+  /** The page of Apple that adds the shortcut. Null where there are none, or none is ready. */
+  iphoneShortcutLink: string | null;
   /** Of the system, the most wanted first, such as `navigator.languages`. */
   languages: readonly string[];
 }

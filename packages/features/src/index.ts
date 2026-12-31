@@ -6,7 +6,12 @@ export {
   type ShortcutOverlayProps,
 } from "./app/shortcut-overlays.tsx";
 export { LocaleProvider, useText } from "./locale.tsx";
-export { GetApp, type GetAppProps, InstallGuide } from "./pairing/web-visit.tsx";
+export {
+  GetApp,
+  type GetAppProps,
+  InstallGuide,
+  type InstallGuideProps,
+} from "./pairing/web-visit.tsx";
 export {
   acceleratorOf,
   type Keyboard,

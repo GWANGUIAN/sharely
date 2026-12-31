@@ -53,6 +53,7 @@ interface DeviceOptions {
   scans?: () => string;
   access?: AccessPort;
   keyboard?: Keyboard;
+  isIphone?: boolean;
 }
 
 type Shared = Pick<ReturnType<typeof createWorld>, "clock" | "relay" | "random">;
@@ -64,6 +65,7 @@ function createDevice({ clock, relay, random }: Shared, name: string, options: D
     scans,
     access = null,
     keyboard = "pc",
+    isIphone = false,
   } = options;
   const network = createFaultyNetwork(relay, { clock, random });
   const lifecycle = createFakeLifecycle();
@@ -89,16 +91,23 @@ function createDevice({ clock, relay, random }: Shared, name: string, options: D
       onProblem: () => undefined,
     },
     preferences,
-    device: { name, kind: "windows" },
-    capabilities: { autoShareOnCopy: true, backgroundClipboardWrite: true, push: "none" },
+    device: { name, kind: isIphone ? "iphone" : "windows" },
+    capabilities: {
+      autoShareOnCopy: !isIphone,
+      backgroundClipboardWrite: !isIphone,
+      push: isIphone ? "web-push" : "none",
+      clipboardAsks: isIphone,
+      keepsFilesInside: isIphone,
+    },
     clipboard,
     opener,
     notifications,
     scanner: scans ? { scan: async () => ({ ok: true, value: scans() }) } : null,
-    shortcuts: { hotkeys, selection, apps, access, keyboard },
+    shortcuts: isIphone ? null : { hotkeys, selection, apps, access, keyboard },
     shareIntake,
     fileDrops: null,
     linkTitles: createFakeLinkTitles(TITLES),
+    iphoneShortcutLink: null,
     updater: null,
     languages: ["en"],
   };
