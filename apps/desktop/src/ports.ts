@@ -11,6 +11,7 @@ import {
   createLinkTitles,
   createNotifications,
   createOpener,
+  createUpdater,
 } from "./adapters/system.ts";
 import { type Native, system as request } from "./native/native.ts";
 import { chosenRelay } from "./relay.ts";
@@ -25,6 +26,9 @@ const started = z.object({
   isMaximized: z.boolean(),
   isFullScreen: z.boolean(),
   isInFront: z.boolean(),
+  version: z.string(),
+  /** Not while developing: that would replace the program with a released one. */
+  canUpdate: z.boolean(),
 });
 export type Started = z.infer<typeof started>;
 
@@ -40,6 +44,8 @@ export interface PortsOptions {
   system: System;
   languages: readonly string[];
   focusIsBack: () => Promise<void>;
+  /** The version that runs. Null when it does not update itself. */
+  updatesFrom: string | null;
 }
 
 export function createPorts(native: Native, options: PortsOptions) {
@@ -87,7 +93,7 @@ export function createPorts(native: Native, options: PortsOptions) {
     fileDrops: createFileDrops(native),
     linkTitles: createLinkTitles(native),
     iphoneShortcutLink: null,
-    updater: null,
+    updater: options.updatesFrom === null ? null : createUpdater(native, options.updatesFrom),
     languages: options.languages,
   };
   return { ports, tellLifecycle: own.emit };

@@ -1,6 +1,7 @@
 import { err, ok } from "@sharely/core";
 import { type AppCore, type AppPorts, openApp, SharelyApp } from "@sharely/features";
 import { type Locale, translator } from "@sharely/i18n";
+import type { UpdaterPort } from "@sharely/platform";
 import { FakeRelay } from "@sharely/testing";
 import { useEffect, useState } from "react";
 import { expect, screen, waitFor } from "storybook/test";
@@ -12,6 +13,31 @@ import { DeviceApp } from "./device-app.tsx";
 import { demoWorld } from "./use-demo-world.ts";
 
 type ReadKey = AppPorts["client"]["secureStore"]["get"];
+
+interface OneDeviceProps {
+  locale: Locale;
+  /** What this device has instead of the usual parts. Must stay the same object. */
+  ports: Partial<AppPorts>;
+}
+
+/** One device that has not been connected yet. */
+function OneDevice({ locale, ports: own }: OneDeviceProps) {
+  const [app, setApp] = useState<AppCore | null>(null);
+  useEffect(() => {
+    const clock = createDemoClock();
+    const transport = new FakeRelay({ clock });
+    const relay = { transport, audience: transport.audience };
+    const pace = { bytesPerMs: 1 };
+    const { ports } = createDemoDevice({ kind: "windows", locale, clock, relay, pace });
+    let opened: AppCore | null = null;
+    void openApp({ ...ports, ...own }).then((core) => {
+      opened = core;
+      setApp(core);
+    });
+    return () => opened?.close();
+  }, [locale, own]);
+  return app && <SharelyApp app={app} />;
+}
 
 interface StorageProblemProps {
   locale: Locale;
@@ -98,5 +124,37 @@ export const StorageFull = meta.story({
     await waitFor(() => expect(field).toHaveValue("no room"));
     await (await world.spaceOf("macos")).sending.send("from the Mac", "all");
     await expect(await screen.findByText(text("home.storageFull"))).toBeVisible();
+  },
+});
+
+const newVersion = (download: UpdaterPort["download"]): UpdaterPort => ({
+  way: "restart",
+  current: "1.0.0",
+  check: async () => ok({ version: "1.0.1" }),
+  download,
+  install: () => new Promise(() => undefined),
+});
+const hasNewVersion = { updater: newVersion(async () => ok(undefined)) };
+const hasStrangeUpdate = { updater: newVersion(async () => err("invalid-signature")) };
+
+export const NewVersion = meta.story({
+  render: (_, { globals }) => <OneDevice locale={localeOf(globals)} ports={hasNewVersion} />,
+  play: async ({ globals, userEvent }) => {
+    const text = translator(localeOf(globals));
+    await expect(
+      await screen.findByText(text("update.available", { version: "1.0.1" })),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: text("update.now") }));
+    await expect(await screen.findByText(text("update.installing"))).toBeVisible();
+  },
+});
+
+export const StrangeUpdate = meta.story({
+  render: (_, { globals }) => <OneDevice locale={localeOf(globals)} ports={hasStrangeUpdate} />,
+  play: async ({ globals, userEvent }) => {
+    const text = translator(localeOf(globals));
+    await userEvent.click(await screen.findByRole("button", { name: text("update.now") }));
+    await expect(await screen.findByText(text("update.untrusted"))).toBeVisible();
+    await expect(screen.getByRole("button", { name: text("update.again") })).toBeVisible();
   },
 });

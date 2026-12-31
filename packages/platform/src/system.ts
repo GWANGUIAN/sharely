@@ -53,8 +53,19 @@ export interface AvailableUpdate {
   version: string;
 }
 
+export type UpdateError = "unavailable" | "invalid-signature";
+
 export interface UpdaterPort {
+  /**
+   * What `install` does. `restart`: the app ends and comes back. `by-hand`: the person gets the file
+   * and opens it. `on-start`: happens anyway at the next start, so nobody has to be told.
+   */
+  way: "restart" | "by-hand" | "on-start";
+  /** The version that runs now. Null where versions have no name. */
+  current: string | null;
   check(): Promise<Result<AvailableUpdate | null, "unavailable">>;
-  /** Installs what `check` found. The app may restart. */
-  install(): Promise<Result<void, "unavailable" | "invalid-signature">>;
+  /** Gets what `check` found, and makes sure that it comes from us. Changes nothing yet. */
+  download(): Promise<Result<void, UpdateError>>;
+  /** Installs what `download` got. */
+  install(): Promise<Result<void, UpdateError>>;
 }

@@ -13,8 +13,10 @@ use crate::system::{APP_ID, UnsealError};
 
 const NONCE_LENGTH: usize = 24;
 const NOT_FOUND: i32 = -25300;
+/// Where the key can be. A new version uses the free place: see `handover`.
+const PLACES: [&str; 2] = ["key", "key 2"];
 
-type Key = [u8; 32];
+pub type Key = [u8; 32];
 
 pub fn random_key() -> Key {
     random()
@@ -75,6 +77,11 @@ struct Refused;
 
 static KEY: Mutex<Option<Key>> = Mutex::new(None);
 
+/// The key, if this version has one that a new version will need.
+pub fn key_for_handover() -> Option<Key> {
+    key().ok().flatten()
+}
+
 fn key() -> Result<Option<Key>, Refused> {
     let mut known = KEY.lock().unwrap_or_else(PoisonError::into_inner);
     if known.is_none() {
@@ -99,12 +106,12 @@ fn make_key() -> Option<Key> {
     *known
 }
 
-/// What a query says about the one item of this app.
-fn item(service: &str) -> Vec<(Ref, Retained<NSString>)> {
+/// What a query says about one item of this app.
+fn item(service: &str, place: &str) -> Vec<(Ref, Retained<NSString>)> {
     unsafe {
         vec![
             (kSecAttrService, NSString::from_str(service)),
-            (kSecAttrAccount, NSString::from_str("key")),
+            (kSecAttrAccount, NSString::from_str(place)),
         ]
     }
 }
@@ -116,8 +123,29 @@ fn query(item: &[(Ref, Retained<NSString>)], more: &[(Ref, Ref)]) -> Owned {
     dictionary(&entries)
 }
 
+/// The system asks the person only when no place can be read without it. An item of an older version
+/// may still be next to ours.
 fn read_item(service: &str) -> Result<Option<Key>, Refused> {
-    let item = item(service);
+    match without_questions(|| read_places(service)) {
+        Err(Refused) => read_places(service),
+        answer => answer,
+    }
+}
+
+fn read_places(service: &str) -> Result<Option<Key>, Refused> {
+    let mut answer = Ok(None);
+    for place in PLACES {
+        match read_place(service, place) {
+            Ok(None) => {}
+            Err(Refused) => answer = Err(Refused),
+            found => return found,
+        }
+    }
+    answer
+}
+
+fn read_place(service: &str, place: &str) -> Result<Option<Key>, Refused> {
+    let item = item(service, place);
     let query = query(&item, &[unsafe { (kSecReturnData, kCFBooleanTrue) }]);
     let mut found: Ref = std::ptr::null();
     let status = unsafe { SecItemCopyMatching(query.0, &mut found) };
@@ -132,8 +160,21 @@ fn read_item(service: &str) -> Result<Option<Key>, Refused> {
     }
 }
 
+/// The keychain says no instead of opening a window.
+fn without_questions<Answer>(act: impl FnOnce() -> Answer) -> Answer {
+    unsafe { SecKeychainSetUserInteractionAllowed(0) };
+    let answer = act();
+    unsafe { SecKeychainSetUserInteractionAllowed(1) };
+    answer
+}
+
+/// In the first place that is free.
 fn add_item(service: &str, key: &Key) -> bool {
-    let item = item(service);
+    PLACES.iter().any(|place| add_to_place(service, place, key))
+}
+
+fn add_to_place(service: &str, place: &str, key: &Key) -> bool {
+    let item = item(service, place);
     let data = NSData::with_bytes(key);
     let more = unsafe {
         [
@@ -142,6 +183,22 @@ fn add_item(service: &str, key: &Key) -> bool {
         ]
     };
     unsafe { SecItemAdd(query(&item, &more).0, std::ptr::null_mut()) == 0 }
+}
+
+/// In the new version: keeps the key as its own, next to the item of the old one.
+pub fn keep_handed_over(service: &str, key: &Key) -> bool {
+    without_questions(|| add_item(service, key) && read_places(service) == Ok(Some(*key)))
+}
+
+/// In the old version, which alone may remove its item. That of the new one refuses this.
+pub fn forget_item(service: &str) {
+    without_questions(|| {
+        for place in PLACES {
+            if matches!(read_place(service, place), Ok(Some(_))) {
+                unsafe { SecItemDelete(query(&item(service, place), &[]).0) };
+            }
+        }
+    });
 }
 
 /// Tests and `pnpm dev` run without a bundle. The keychain asks the person about every new build of
@@ -198,13 +255,18 @@ mod tests {
     #[test]
     fn the_keychain_keeps_the_key() {
         let service = format!("{APP_ID}.test.{}", std::process::id());
-        let key = random_key();
+        let (key, handed_over) = (random_key(), random_key());
         assert_eq!(read_item(&service), Ok(None));
         assert!(add_item(&service, &key));
         let kept = read_item(&service);
-        let removed = unsafe { SecItemDelete(query(&item(&service), &[]).0) };
+        // The place of the old version is taken, so there is one more and no third.
+        let is_next_to_it = add_item(&service, &handed_over);
+        let second = read_place(&service, PLACES[1]);
+        let is_full = !add_item(&service, &handed_over);
+        forget_item(&service);
         assert_eq!(kept, Ok(Some(key)));
-        assert_eq!(removed, 0);
+        assert!(is_next_to_it && is_full);
+        assert_eq!(second, Ok(Some(handed_over)));
         assert_eq!(read_item(&service), Ok(None));
     }
 }

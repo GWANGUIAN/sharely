@@ -11,6 +11,7 @@ use tauri_plugin_window_state::StateFlags;
 
 use crate::data::{Answer, Data};
 use crate::system::{self, Engine, EngineEvent, HIDDEN_ARG, Notifier, SystemEvent};
+use crate::updates::Updates;
 use crate::windows::{self, MAIN, Overlays};
 use crate::{requests, tray};
 
@@ -66,6 +67,7 @@ pub struct App {
     pub engine: Engine,
     pub notifier: Notifier,
     pub overlays: Overlays,
+    pub updates: Updates,
     /// Whether closing the window leaves the app next to the clock.
     pub keeps_running: AtomicBool,
 }
@@ -165,6 +167,7 @@ fn setup(app: &mut tauri::App, is_hidden: bool) -> Result<(), Box<dyn std::error
         engine,
         notifier,
         overlays: Overlays::default(),
+        updates: Updates::default(),
         keeps_running: AtomicBool::new(true),
     });
     tray::create(handle)?;
@@ -174,8 +177,19 @@ fn setup(app: &mut tauri::App, is_hidden: bool) -> Result<(), Box<dyn std::error
     Ok(())
 }
 
+/// The last thing before the program ends.
+pub fn wind_down(app: &AppHandle) {
+    let app = app.state::<App>();
+    // A paste that is under way still has the clipboard of the person.
+    app.engine.quit();
+    app.notifier.clear();
+}
+
 /// Runs until the person quits.
 pub fn run() -> ExitCode {
+    if let Some(code) = system::take_over_key() {
+        return code;
+    }
     system::prepare_process();
     let is_hidden = |args: &[String]| args.iter().any(|arg| arg == HIDDEN_ARG);
     let starts_hidden = is_hidden(&std::env::args().collect::<Vec<_>>());
@@ -193,6 +207,7 @@ pub fn run() -> ExitCode {
                 .with_denylist(&windows::OVERLAYS)
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             data,
             system,
@@ -218,10 +233,7 @@ pub fn run() -> ExitCode {
             windows::show_main(app);
         }
         if matches!(event, RunEvent::Exit) && !has_ended.swap(true, Ordering::SeqCst) {
-            let app = app.state::<App>();
-            // A paste that is under way still has the clipboard of the person.
-            app.engine.quit();
-            app.notifier.clear();
+            wind_down(app);
         }
     });
     ExitCode::SUCCESS

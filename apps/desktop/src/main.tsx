@@ -24,6 +24,7 @@ const { ports, tellLifecycle } = createPorts(native, {
   system,
   languages,
   focusIsBack: overlayLink.settled,
+  updatesFrom: started.canUpdate ? started.version : null,
 });
 const settings = await openDesktopSettings(ports.preferences);
 const app = await openApp(ports);

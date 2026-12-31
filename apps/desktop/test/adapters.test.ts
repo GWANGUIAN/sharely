@@ -4,7 +4,7 @@ import * as z from "zod/mini";
 import { createClipboard } from "../src/adapters/clipboard.ts";
 import { createShortcuts } from "../src/adapters/shortcuts.ts";
 import { createDatabase } from "../src/adapters/storage.ts";
-import { createFileDrops, createLinkTitles } from "../src/adapters/system.ts";
+import { createFileDrops, createLinkTitles, createUpdater } from "../src/adapters/system.ts";
 import { openDesktopSettings } from "../src/desktop-settings.ts";
 import { type NativeEvent, parseNativeEvent } from "../src/native/events.ts";
 import { decodeFrame, encodeFrame, type Frame } from "../src/native/frame.ts";
@@ -231,4 +231,20 @@ test("settings of the window survive, and damaged ones fall back", async () => {
   expect((await open()).get()).toEqual({ keepRunning: false, toldAboutTray: false });
   saved.set("desktop", text("{"));
   expect((await open()).get().keepRunning).toBe(true);
+});
+
+test("an update keeps the words of Rust, and a wrong signature is not a bad connection", async () => {
+  const answers: Record<string, Frame["body"]> = {
+    "update-check": { ok: { version: "1.0.1" } },
+    "update-download": { error: "invalid-signature" },
+    "update-install": { error: "something else" },
+  };
+  const { native } = fakeNative(({ do: name }) => ({
+    body: answers[String(name)] ?? { error: "unavailable" },
+    blobs: [],
+  }));
+  const updater = createUpdater(native, "1.0.0");
+  expect(await updater.check()).toEqual({ ok: true, value: { version: "1.0.1" } });
+  expect(await updater.download()).toEqual({ ok: false, error: "invalid-signature" });
+  expect(await updater.install()).toEqual({ ok: false, error: "unavailable" });
 });

@@ -52,6 +52,8 @@ export interface Entry {
   delivery: Delivery;
 }
 
+/** Bytes are on their way right now. */
+export const isMoving = ({ delivery }: Entry) => delivery.state === "moving" && !delivery.isPaused;
 export const isMine = ({ sender }: Entry) => sender.kind === "me";
 /** Copied instead of opened. */
 export const isCopied = ({ kind }: Entry) => kind === "text" || kind === "link";

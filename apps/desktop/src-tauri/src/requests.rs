@@ -9,7 +9,7 @@ use url::Url;
 use crate::app::{App, Event, tell};
 use crate::data::Answer;
 use crate::files::Files;
-use crate::system::{self, Content, SelectionError, Snapshot};
+use crate::system::{self, Content, Handover, SelectionError, Snapshot};
 use crate::tray::{self, TrayState};
 use crate::windows::{self, WindowAction};
 use crate::{frame, link_title};
@@ -99,6 +99,9 @@ enum SystemRequest {
     Minimize,
     ToggleMaximize,
     Close,
+    UpdateCheck,
+    UpdateDownload,
+    UpdateInstall,
 }
 
 pub fn answer(app: &AppHandle, bytes: &[u8]) -> Answer {
@@ -135,6 +138,8 @@ fn run(handle: &AppHandle, request: SystemRequest, blobs: &[&[u8]]) -> Result<An
                 "isMaximized": windows::is_main_maximized(handle),
                 "isFullScreen": windows::is_main_full_screen(handle),
                 "isInFront": windows::is_main_in_front(handle),
+                "version": handle.package_info().version.to_string(),
+                "canUpdate": !cfg!(debug_assertions),
             }))
         }
         SystemRequest::HotkeyRegister { id, accelerator } => {
@@ -243,6 +248,24 @@ fn run(handle: &AppHandle, request: SystemRequest, blobs: &[&[u8]]) -> Result<An
         }
         SystemRequest::Close => {
             windows::act(handle, &WindowAction::Close);
+            done()
+        }
+        SystemRequest::UpdateCheck => {
+            let found = tauri::async_runtime::block_on(app.updates.check(handle));
+            let version = found.map_err(Answer::error)?;
+            Answer::ok(json!(version.map(|version| json!({ "version": version }))))
+        }
+        SystemRequest::UpdateDownload => {
+            let downloaded = tauri::async_runtime::block_on(app.updates.download());
+            downloaded.map_err(Answer::error)?;
+            done()
+        }
+        SystemRequest::UpdateInstall => {
+            let handover = Handover::prepare();
+            app.updates.install().map_err(Answer::error)?;
+            // Only where the app itself has to start the new version. Windows never gets here.
+            handover.finish();
+            handle.request_restart();
             done()
         }
     })

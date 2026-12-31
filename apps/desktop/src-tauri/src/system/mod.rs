@@ -19,6 +19,7 @@
 //! | `access`, `request_access`, `open_clipboard_settings` | What the person has to allow |
 //! | `set_menu`, `is_in_dock`, `set_in_dock` | The menu and the Dock of macOS |
 //! | `set_autostart`, `is_autostart`, `is_login_start` | Starting with the computer |
+//! | `Handover`, `take_over_key` | The key, when a new version replaces this one |
 //! | `prepare_process`, `free_profile` | Before the first window, and when it cannot be made |
 
 use std::path::PathBuf;

@@ -1,19 +1,24 @@
 import { Button } from "@sharely/ui";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import type { AppContext } from "../app/context.ts";
 import { useValue } from "../hooks.ts";
 import { useText } from "../locale.tsx";
 import type { Space } from "../state/space.ts";
+import { UpdateBanner } from "../update/update-banner.tsx";
+import { Banner } from "./banner.tsx";
 
 /** What keeps this device from sharing, with the way out of it. */
 export function Banners({ app, space }: { app: AppContext; space: Space }) {
   const text = useText();
   const status = useValue(space.status);
   const isStorageFull = useValue(app.isStorageFull);
+  // That banner has the same button.
+  const isOutdated = status.step === "stopped" && status.reason === "upgrade-required";
   return (
     <>
       {status.step === "offline" && <Offline space={space} />}
       {status.step === "stopped" && <Stopped {...{ app, space }} reason={status.reason} />}
+      {!isOutdated && <UpdateBanner app={app} />}
       {isStorageFull && <Banner>{text("home.storageFull")}</Banner>}
     </>
   );
@@ -79,7 +84,7 @@ function Stopped({ app, space, reason }: StoppedProps) {
       return (
         <Banner
           action={
-            app.ports.updater && (
+            app.updates && (
               <Button size="sm" onClick={() => void app.update()}>
                 {text("home.update")}
               </Button>
@@ -90,16 +95,4 @@ function Stopped({ app, space, reason }: StoppedProps) {
         </Banner>
       );
   }
-}
-
-function Banner({ action, children }: { action?: ReactNode; children: ReactNode }) {
-  return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-3 rounded-card bg-warning-soft px-4 py-2.5 text-label text-warning-text"
-    >
-      <p className="min-w-40 flex-1">{children}</p>
-      {action}
-    </div>
-  );
 }

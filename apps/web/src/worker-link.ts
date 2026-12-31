@@ -44,6 +44,8 @@ export function takeOver(
 
 export function createUpdater(registration: Promise<ServiceWorkerRegistration | null>) {
   return {
+    way: "on-start",
+    current: null,
     async check() {
       const worker = await registration;
       if (!worker) return err("unavailable");
@@ -55,6 +57,8 @@ export function createUpdater(registration: Promise<ServiceWorkerRegistration | 
       if (worker.installing) await installed(worker.installing);
       return ok(worker.waiting ? { version: "web" } : null);
     },
+    // The service worker has every file before it waits.
+    download: async () => ok(undefined),
     async install() {
       const worker = await registration;
       if (!worker || !(await takeOver(worker))) return err("unavailable");

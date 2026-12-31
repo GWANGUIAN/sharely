@@ -8,11 +8,13 @@ import {
 } from "@sharely/client";
 import { type Locale, resolveLocale } from "@sharely/i18n";
 import { createEmitter, type SharedIntake, type Unsubscribe } from "@sharely/platform";
+import { isMoving } from "../timeline/entry.ts";
 import type { Notice } from "./notice.ts";
 import type { AppPorts } from "./ports.ts";
 import { openPreferences, type PreferenceStore, type Preferences } from "./preferences.ts";
 import { Space } from "./space.ts";
 import { Start, type StartNotice } from "./start.ts";
+import { createUpdates, type Updates } from "./updates.ts";
 
 export type AppPhase =
   | { step: "loading" }
@@ -36,7 +38,9 @@ export interface AppCore {
   retry(): Promise<void>;
   /** Gives up on what is damaged. */
   startOver(): Promise<void>;
-  /** Looks for a newer version and installs it. */
+  /** Null where the app cannot do it. */
+  readonly updates: Updates | null;
+  /** Installs the newest version, and says so when there is none. */
   update(): Promise<void>;
   /**
    * Leaves the work to the native part of a phone, which uses the same database. Returns false while
@@ -104,6 +108,7 @@ export async function openApp(ports: AppPorts): Promise<AppCore> {
       },
     });
     isStorageFull.set(false);
+    space.entries.subscribe(isFileMoving.invalidate);
     phase.set({ step: "home", space });
     space.start();
     for (const intake of waiting) void space.sending.take(intake);
@@ -128,6 +133,17 @@ export async function openApp(ports: AppPorts): Promise<AppCore> {
     return current.step === "home" ? current.space : null;
   };
 
+  const isFileMoving = createComputed(() => spaceNow()?.entries.get().some(isMoving) ?? false);
+  phase.subscribe(isFileMoving.invalidate);
+  const updates =
+    ports.updater &&
+    createUpdates({
+      updater: ports.updater,
+      clock: ports.client.clock,
+      isMoving: isFileMoving,
+      onStart: () => spaceNow()?.removing.finish(),
+    });
+
   void open(false);
   return {
     ports: parts,
@@ -135,6 +151,7 @@ export async function openApp(ports: AppPorts): Promise<AppCore> {
     locale,
     preferences,
     isStorageFull,
+    updates,
     onNotice: notices.subscribe,
     async changePreferences(changes) {
       if (await preferences.change(changes)) return;
@@ -150,11 +167,10 @@ export async function openApp(ports: AppPorts): Promise<AppCore> {
       else phase.set({ step: "unavailable", isFull: forgotten.error === "storage-full" });
     },
     async update() {
-      const found = await ports.updater?.check();
-      const installed = found?.ok && found.value ? await ports.updater?.install() : null;
-      if (installed?.ok) return;
-      const isCurrent = found?.ok && found.value === null;
-      const key = isCurrent ? "update.none" : "update.failed";
+      await updates?.install();
+      const step = updates?.state.get().step;
+      if (step !== "latest" && step !== "failed") return;
+      const key = step === "latest" ? "update.none" : "update.failed";
       notices.emit({ tone: "danger", say: (text) => text(key) });
     },
     async handOver() {
@@ -171,6 +187,7 @@ export async function openApp(ports: AppPorts): Promise<AppCore> {
     close() {
       isClosed = true;
       for (const stop of unsubscribe) stop();
+      updates?.close();
       const current = phase.get();
       if (current.step === "home") current.space.close();
     },
