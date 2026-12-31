@@ -1,0 +1,86 @@
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+
+// One version for the app and its package. 1.2.3 becomes 1002003, so every release is higher.
+def appVersion = new JsonSlurper().parse(file('../../package.json')).version
+def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
+
+// `pnpm apk` sets these. Without them a release build stays unsigned.
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+
+android {
+    namespace = 'app.sharely.android'
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId = 'app.sharely.android'
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode = major * 1_000_000 + minor * 1_000 + patch
+        versionName = appVersion
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+        // The same relay as the pages. `VITE_RELAY` changes both.
+        def relay = System.getenv('VITE_RELAY') ?: 'https://relay.sharely.stream'
+        def audience = System.getenv('VITE_RELAY_AUDIENCE') ?: 'relay.sharely.stream'
+        buildConfigField 'String', 'RELAY', "\"$relay\""
+        buildConfigField 'String', 'RELAY_AUDIENCE', "\"$audience\""
+    }
+    // Texts, colours, icons and fonts from the shared packages. `pnpm sync` makes them.
+    sourceSets.main.res.srcDirs += 'shared-res'
+    buildFeatures {
+        buildConfig = true
+    }
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias = System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig = keystorePath ? signingConfigs.release : null
+        }
+    }
+    testOptions {
+        unitTests.all {
+            systemProperty 'vectors', file('../../../../packages/crypto/vectors/v1.json').path
+        }
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.activity:activity:$androidxActivityVersion"
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core:$androidxCoreVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    implementation "androidx.work:work-runtime:$androidxWorkVersion"
+    implementation platform("com.google.firebase:firebase-bom:$firebaseVersion")
+    implementation 'com.google.firebase:firebase-messaging'
+    implementation "com.google.zxing:core:$zxingVersion"
+    implementation "com.squareup.okhttp3:okhttp:$okhttpVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
+    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:$serializationVersion"
+    testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+}
+
+apply from: 'capacitor.build.gradle'
+
+// The file is not in the repository. Without it the app works, but nothing can wake it.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn('google-services.json is missing: this build gets no push messages')
+}

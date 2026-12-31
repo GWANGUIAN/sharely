@@ -416,4 +416,40 @@ export const ko = {
   "computer.keepRunningBody": "끄면 창을 닫을 때 Sharely가 끝나고 단축키도 멈춰요.",
   "update.none": "새 버전이 아직 없어요. 나중에 다시 확인하세요.",
   "update.failed": "업데이트하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.",
+  "phone.camera": "사진 찍기",
+  "phone.title": "이 휴대전화",
+  "phone.tile": "빠른 설정에서 보내기",
+  "phone.tileBody":
+    "복사한 뒤 화면 위를 내려 ‘클립보드 보내기’를 누르면 보내요. 앱을 열지 않아도 돼요.",
+  "phone.tileAdd": "타일 추가",
+  "phone.tileManual": "화면 위를 내려 편집을 누르고 ‘클립보드 보내기’를 끌어다 놓으세요.",
+  "phone.autoShare": "복사한 텍스트를 자동으로 보내기(실험 기능)",
+  "phone.autoShareBody":
+    "다른 앱에서 ‘복사’를 누르면 알아채고 보내요. 놓칠 때도 있으니 꼭 보낼 때는 빠른 설정을 쓰세요.",
+  "phone.accessTitle": "접근성 권한을 켜야 시작돼요",
+  "phone.accessBody":
+    "이 권한이 있는 앱은 다른 앱에서 무엇을 눌렀는지와 화면의 글을 볼 수 있어요. Sharely는 ‘복사’를 눌렀는지만 보고, 그때 복사된 텍스트를 암호화해서 내 기기에만 보내요. 비밀번호로 표시된 내용은 보내지 않아요.",
+  "phone.accessOpen": "접근성 설정 열기",
+  "phone.accessRestricted":
+    "켤 수 없다고 나오면 앱 정보를 열고 오른쪽 위 메뉴에서 ‘제한된 설정 허용’을 누른 뒤 다시 켜세요.",
+  "phone.appInfo": "앱 정보 열기",
+  "phone.accessDescription":
+    "다른 앱에서 ‘복사’를 눌렀는지 확인해서, 복사된 텍스트를 암호화한 뒤 내 기기로 보냅니다. 화면 내용은 저장하거나 보내지 않습니다.",
+  "phone.autoStopped": "자동으로 보내기가 멈췄어요",
+  "phone.autoStoppedBody": "계속 쓰려면 접근성 설정에서 Sharely를 다시 켜세요.",
+  "phone.channelItems": "받은 항목",
+  "phone.channelTransfers": "파일 전송",
+  "phone.channelProblems": "확인할 일",
+  "phone.sendTo": "어디로 보낼까요?",
+  "phone.everywhere": "모든 기기",
+  "phone.files": "파일 {count}개",
+  "phone.transferring": "파일을 주고받고 있어요",
+  "phone.preparing": "보낼 파일을 준비하고 있어요",
+  "phone.version": "Sharely {version}",
+  "phone.checkUpdate": "새 버전 확인",
+  "phone.upToDate": "최신 버전이에요.",
+  "phone.newVersion": "새 버전 {version}이 나왔어요",
+  "phone.updateBody":
+    "다운로드한 파일을 열면 지금 앱 위에 설치돼요. 연결한 기기와 항목은 그대로 남아요.",
+  "phone.download": "다운로드",
 } as const;

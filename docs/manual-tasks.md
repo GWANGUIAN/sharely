@@ -168,7 +168,7 @@ Get-Content apps\android\android\app\google-services.json -Raw | gh secret set G
 New-Item -ItemType Directory -Force "$HOME\.sharely"
 ```
 ```powershell
-& "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$HOME\.sharely\sharely-release.jks" -alias sharely -keyalg RSA -keysize 4096 -validity 10000
+& "$env:ProgramFiles\Android\Android Studio1\jbr\bin\keytool.exe" -genkeypair -v -keystore "$HOME\.sharely\sharely-release.jks" -alias sharely -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 비밀번호는 입력창에 직접 넣습니다. 이름과 조직 정보는 앱 서명에 공개로 남으므로 개인 정보 대신 `Sharely`를 씁니다.

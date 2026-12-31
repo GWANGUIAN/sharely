@@ -1,3 +1,4 @@
+import { openClient } from "@sharely/client";
 import { err, ok } from "@sharely/core";
 import type { FrontApp } from "@sharely/platform";
 import { expect, test } from "vitest";
@@ -212,4 +213,33 @@ test("after a time without a connection only the newest item is announced and co
   await world.clock.advance(1_000);
   expect(written).toEqual(["three"]);
   expect(mac.notifications.visible.size).toBe(1);
+});
+
+test("what the native part has received is neither copied nor announced again", async () => {
+  const { world, pc, mac } = await createPair();
+  await mac.space.askPermission();
+  await mac.app.changePreferences({ autoCopy: true });
+  expect(await mac.app.handOver()).toBe(true);
+  const other = await openClient(mac.app.ports.client);
+  if (!other.ok) throw new Error(other.error);
+  other.value.start();
+  await pc.space.sending.send("while away", "all");
+  await world.until(() => other.value.items.get().length === 1);
+  await other.value.handOver();
+
+  await mac.app.takeBack();
+  await world.until(() => mac.space.status.get().step === "online");
+  await world.clock.advance(1_000);
+  expect(mac.entries).toHaveLength(1);
+  expect(mac.clipboard.text).toBeNull();
+  await pc.space.sending.send("and now", "all");
+  await world.until(() => mac.clipboard.text === "and now");
+});
+
+test("there is nothing to hand over without a space", async () => {
+  const phone = createWorld().device("Phone");
+  await phone.open();
+  expect(await phone.app.handOver()).toBe(false);
+  await phone.app.takeBack();
+  expect(phone.app.phase.get().step).toBe("start");
 });

@@ -26,8 +26,9 @@ catalog:
   wrangler: 4.177.0
   zod: 4.6.7
 
-# Both work without their install scripts, which only replace a launcher file.
+# All work without their install scripts, which only replace a launcher file or count downloads.
 allowBuilds:
+  "@ibm/plex-sans-kr": false
   esbuild: false
   workerd: false
 

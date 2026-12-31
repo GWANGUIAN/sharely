@@ -43,10 +43,12 @@ export function watchArrivals(parts: ReceivingParts): () => void {
   };
   const look = () => {
     const items = client.items.get();
+    // Without a connection only another part of the app adds items, and that one told about them.
+    const isOld = client.connection.get().step === "stopped";
     for (const { itemId, direction } of items) {
       if (seen.has(itemId)) continue;
       seen.add(itemId);
-      if (direction === "received") fresh.add(itemId);
+      if (direction === "received" && !isOld) fresh.add(itemId);
     }
     if (fresh.size === 0 || client.connection.get().step !== "ready") return;
     const newest = items.find(({ itemId }) => fresh.has(itemId));

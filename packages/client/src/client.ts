@@ -1,7 +1,7 @@
 import { DEVICE_NAME_LENGTH, err, ok, type Result } from "@sharely/core";
 import { type DeviceKeys, sign } from "@sharely/crypto";
 import type { StorageError, Unsubscribe } from "@sharely/platform";
-import { authBytes } from "@sharely/protocol";
+import { authBytes, type PushAddress } from "@sharely/protocol";
 import { Connection, type ConnectionState } from "./connection.ts";
 import { type DeviceError, Devices, type DeviceView } from "./devices.ts";
 import { loadKeys } from "./identity.ts";
@@ -57,6 +57,7 @@ export class SharelyClient {
   /** Whether there is a recovery code. The code itself is shown only once. */
   readonly recovery: Observable<RecoveryState>;
   readonly #ports: ClientPorts;
+  readonly #keys: DeviceKeys;
   readonly #store: Store;
   readonly #link: Connection;
   readonly #http: RelayHttp;
@@ -75,6 +76,7 @@ export class SharelyClient {
     const { deviceId, roster } = store.state;
     const { spaceId } = roster.roster;
     this.#ports = ports;
+    this.#keys = keys;
     this.#store = store;
     this.spaceId = spaceId;
     this.deviceId = deviceId;
@@ -147,6 +149,38 @@ export class SharelyClient {
   close() {
     this.#link.stop("closed");
     this.#pause();
+  }
+
+  /**
+   * Leaves the work to another part of the app that uses the same database, such as the native one
+   * of a phone. Once it resolves, nothing is written any more.
+   */
+  async handOver(): Promise<void> {
+    this.close();
+    await this.#store.commit(() => undefined);
+  }
+
+  /** Goes on after `handOver`, with everything that the other part has changed. */
+  async takeBack(): Promise<Result<void, StorageFailure>> {
+    const { onProblem } = this.#ports;
+    const read = await this.#store.reload(this.#keys, onProblem);
+    if (read.ok) {
+      await this.#cleanUp();
+      this.start();
+      return read;
+    }
+    if (read.error !== "no-space" && read.error !== "damaged") {
+      return err(storageFailure(read.error));
+    }
+    return err("storage-unavailable");
+  }
+
+  /** Where the relay wakes this device when it is not connected. Needs a connection. */
+  async setPushAddress(address: PushAddress): Promise<boolean> {
+    const path = `/v1/spaces/${this.spaceId}/push`;
+    const headers = { "Content-Type": "application/json" };
+    const body = JSON.stringify(address);
+    return (await this.#http.request({ method: "PUT", path, headers, body })).ok;
   }
 
   #pause() {

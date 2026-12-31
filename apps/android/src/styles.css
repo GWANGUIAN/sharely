@@ -1,0 +1,19 @@
+@import "@sharely/ui/styles.css";
+@source "../../../packages/features/src";
+@source "./";
+
+@layer base {
+  /* The person chooses the size of the text in the settings of Android, and zooms nothing else. */
+  body {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    overscroll-behavior: none;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}

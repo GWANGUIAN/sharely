@@ -1,0 +1,5 @@
+/build/*
+!/build/.npmkeep
+
+# Made by `pnpm sync` from the shared packages.
+/shared-res

@@ -4,6 +4,7 @@ import {
   forgetSpace,
   type Observable,
   openClient,
+  type PushAddress,
 } from "@sharely/client";
 import { type Locale, resolveLocale } from "@sharely/i18n";
 import { createEmitter, type SharedIntake, type Unsubscribe } from "@sharely/platform";
@@ -37,6 +38,15 @@ export interface AppCore {
   startOver(): Promise<void>;
   /** Looks for a newer version and installs it. */
   update(): Promise<void>;
+  /**
+   * Leaves the work to the native part of a phone, which uses the same database. Returns false while
+   * there is no space, and then keeps it.
+   */
+  handOver(): Promise<boolean>;
+  /** Goes on after `handOver`, with what the native part has changed. */
+  takeBack(): Promise<void>;
+  /** Where the relay wakes this device. Returns whether the relay has it. */
+  setPushAddress(address: PushAddress): Promise<boolean>;
   close(): void;
 }
 
@@ -113,6 +123,11 @@ export async function openApp(ports: AppPorts): Promise<AppCore> {
     }) ?? (() => undefined),
   ];
 
+  const spaceNow = () => {
+    const current = phase.get();
+    return current.step === "home" ? current.space : null;
+  };
+
   void open(false);
   return {
     ports: parts,
@@ -142,6 +157,17 @@ export async function openApp(ports: AppPorts): Promise<AppCore> {
       const key = isCurrent ? "update.none" : "update.failed";
       notices.emit({ tone: "danger", say: (text) => text(key) });
     },
+    async handOver() {
+      const space = spaceNow();
+      await space?.handOver();
+      return space !== null;
+    },
+    async takeBack() {
+      const read = await spaceNow()?.takeBack();
+      if (!read || read.ok) return;
+      phase.set({ step: "unavailable", isFull: read.error === "storage-full" });
+    },
+    setPushAddress: async (address) => (await spaceNow()?.setPushAddress(address)) ?? false,
     close() {
       isClosed = true;
       for (const stop of unsubscribe) stop();
