@@ -20,6 +20,12 @@ const DAY = "private, max-age=86400";
 /** One address for all: the web app for iPhones, a guide for computers, one button for Android. */
 export default {
   async fetch(request: Request, env: WebEnv): Promise<Response> {
+    const url = new URL(request.url);
+    // Only local work has a relay without encryption, and there the pages have none either.
+    if (url.protocol === "http:" && env.RELAY.startsWith("https:")) {
+      url.protocol = "https:";
+      return new Response(null, { status: 301, headers: { Location: url.href } });
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return secure(new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } }), env);
     }

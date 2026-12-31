@@ -81,6 +81,14 @@ test("others get the app, which is checked for a new version each time", async (
   expect((await get("/index.html")).status).toBe(404);
 });
 
+test("an address without encryption leads to the one with it", async () => {
+  const answer = await worker.fetch(new Request("http://app.sharely.stream/pair?a=1"), env);
+  expect(answer.status).toBe(301);
+  expect(answer.headers.get("Location")).toBe("https://app.sharely.stream/pair?a=1");
+  const local = { ...env, RELAY: "http://localhost:8787" };
+  expect((await worker.fetch(new Request("http://localhost:8790/"), local)).status).toBe(200);
+});
+
 test("every answer is locked down", async () => {
   for (const path of ["/", "/nothing", "/healthz"]) {
     const { headers } = await get(path);
