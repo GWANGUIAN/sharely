@@ -106,6 +106,9 @@ export class FakeRelay implements TransportPort {
       if (address.ok) space.pushAddresses.push(address.value);
       return reply(address.ok ? ok(undefined) : address);
     }
+    if (id === tokenSpace && part === "inbox-tokens") {
+      return reply(space.inboxTokens(method, deviceId, blobId), method === "POST" ? 201 : 200);
+    }
     if (kind !== "spaces" || id !== tokenSpace || part !== "blobs") {
       return reply(fail("UNAUTHORIZED"));
     }

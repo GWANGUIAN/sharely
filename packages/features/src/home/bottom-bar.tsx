@@ -1,17 +1,19 @@
 import type { DeviceView } from "@sharely/client";
 import { useEffect, useRef } from "react";
+import type { AppContext } from "../app/context.ts";
 import { useScrollElement } from "../app/scroll-area.tsx";
 import type { Space } from "../state/space.ts";
 import { Composer } from "./composer.tsx";
 
 interface BottomBarProps {
+  app: AppContext;
   space: Space;
   recipients: readonly DeviceView[];
   onSent: () => void;
 }
 
 /** Stays at the bottom while the items scroll. */
-export function BottomBar({ space, recipients, onSent }: BottomBarProps) {
+export function BottomBar({ app, space, recipients, onSent }: BottomBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   const { sending } = space;
   const scroller = useScrollElement();
@@ -46,6 +48,7 @@ export function BottomBar({ space, recipients, onSent }: BottomBarProps) {
           }}
           onPickFiles={(to) => void sending.pickFiles(to)}
           onSendFiles={(files, to) => void sending.sendWebFiles(files, to)}
+          asksForClipboard={app.ports.capabilities.clipboardAsks}
           {...(space.shortcuts ? {} : { onSendClipboard: (to) => void sending.sendClipboard(to) })}
         />
       </div>

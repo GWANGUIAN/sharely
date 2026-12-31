@@ -8,6 +8,7 @@ import { copyKeys } from "../shortcuts/shortcut.ts";
 import type { Preferences } from "../state/preferences.ts";
 import type { Space } from "../state/space.ts";
 import { formatSize } from "../timeline/format.ts";
+import { IphoneShortcutPanel } from "./iphone-shortcut-panel.tsx";
 import { RecoveryPanel } from "./recovery-panel.tsx";
 import { ShortcutPanel } from "./shortcut-panel.tsx";
 
@@ -23,7 +24,7 @@ export function SettingsPanel({ app, space }: { app: AppContext; space: Space })
   const text = useText();
   const locale = useLocale();
   const preferences = useValue(app.preferences);
-  const { capabilities, linkTitles } = app.ports;
+  const { capabilities, linkTitles, iphoneShortcutLink } = app.ports;
   const change = (changes: Partial<Preferences>) => void app.changePreferences(changes);
   const keys = copyKeys(app.ports.shortcuts?.keyboard ?? "pc");
   const toggle = (key: Toggle) => (
@@ -54,8 +55,26 @@ export function SettingsPanel({ app, space }: { app: AppContext; space: Space })
         <AutoDownload space={space} />
       </Section>
       <Section title={text("settings.notifications")}>
-        <NotificationSettings space={space}>{toggle("preview")}</NotificationSettings>
+        <NotificationSettings space={space}>
+          {/* The service that brings the notification cannot read the content. */}
+          {capabilities.push === "web-push" ? (
+            <>
+              <p className="text-label text-muted">{text("settings.notificationsWithout")}</p>
+              {app.slots.notificationStatus}
+            </>
+          ) : (
+            toggle("preview")
+          )}
+        </NotificationSettings>
       </Section>
+      {iphoneShortcutLink && (
+        <Section title={text("iphoneShortcut.title")}>
+          <IphoneShortcutPanel
+            shortcut={space.iphoneShortcut}
+            onInstall={() => void app.ports.opener.openLink(iphoneShortcutLink)}
+          />
+        </Section>
+      )}
       <Section title={text("settings.storage")}>
         <Retention space={space} />
       </Section>

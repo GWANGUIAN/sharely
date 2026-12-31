@@ -82,7 +82,14 @@ export class Sending {
     const { clipboard, notify } = this.#parts;
     const read = await clipboard.read();
     if (!read.ok) {
-      const reason = read.error === "empty" ? "compose.clipboardEmpty" : "compose.clipboardDenied";
+      const { clipboardAsks } = this.#parts.ports.capabilities;
+      const denied = clipboardAsks ? "compose.clipboardNotPasted" : "compose.clipboardDenied";
+      const reasons = {
+        empty: "compose.clipboardEmpty",
+        unsupported: "compose.clipboardUnsupported",
+        denied,
+      } as const;
+      const reason = reasons[read.error];
       return notify({ say: (text) => text(reason) });
     }
     const shared = await this.share(read.value, { to });

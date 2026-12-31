@@ -50,7 +50,13 @@ export function createPorts(native: Native, options: PortsOptions): AppPorts {
     preferences: createDatabase(native, "preferences"),
     device: { name: started.deviceName, kind: "android" },
     // Copies in other apps are noticed by the native part. `PhoneSettings` turns that on.
-    capabilities: { autoShareOnCopy: false, backgroundClipboardWrite: true, push: "fcm" },
+    capabilities: {
+      autoShareOnCopy: false,
+      backgroundClipboardWrite: true,
+      push: "fcm",
+      clipboardAsks: false,
+      keepsFilesInside: false,
+    },
     clipboard: createClipboard(native),
     opener,
     notifications,
@@ -60,6 +66,7 @@ export function createPorts(native: Native, options: PortsOptions): AppPorts {
     shareIntake: null,
     fileDrops: null,
     linkTitles: null,
+    iphoneShortcutLink: null,
     updater: {
       async check() {
         const found = await findUpdate(started.version);

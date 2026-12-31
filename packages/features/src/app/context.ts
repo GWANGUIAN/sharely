@@ -10,6 +10,8 @@ export interface AppSlots {
   titleBar?: ReactNode;
   /** The live picture of the camera. */
   viewfinder?: ReactNode;
+  /** Whether notifications really arrive, next to their settings. */
+  notificationStatus?: ReactNode;
   /** At the end of the settings. */
   settings?: ReactNode;
 }

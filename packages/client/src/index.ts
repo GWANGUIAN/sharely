@@ -39,3 +39,4 @@ export {
   recoverSpace,
 } from "./recover-space.ts";
 export type { RecoveryError, RecoveryState } from "./recovery.ts";
+export type { Shortcut } from "./shortcut.ts";

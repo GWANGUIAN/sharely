@@ -100,7 +100,7 @@ function Running({ device, world, locale }: RunningProps) {
   if (!isInstalled) {
     return (
       <LocaleProvider locale={locale}>
-        <InstallGuide />
+        <InstallGuide browser="page-menu" isInvited={false} onCopyAddress={() => undefined} />
         <div className="flex justify-center pb-8">
           <DemoButton onClick={() => setInstalled(true)}>{demo.install}</DemoButton>
         </div>

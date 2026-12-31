@@ -18,6 +18,7 @@ import {
   FolderOpen,
   Pin,
   PinOff,
+  Share,
   Trash,
   X,
 } from "lucide-react";
@@ -45,6 +46,8 @@ export interface EntryRowProps {
   copied: boolean;
   /** Draws attention to an item, for example the one from a notification. */
   highlighted?: boolean;
+  /** Received files are not in a folder of the system, so they are saved or shared from here. */
+  keepsFilesInside?: boolean;
   actions: EntryActions;
 }
 
@@ -55,12 +58,13 @@ export const EntryRow = memo(function EntryRow({
   withDay,
   copied,
   highlighted = false,
+  keepsFilesInside = false,
   actions,
 }: EntryRowProps) {
   const text = useText();
   const { isAvailable } = entry;
   const title = titleOfEntry(entry, text);
-  const { icon, label } = usage(entry, copied);
+  const { icon, label } = usage(entry, copied, keepsFilesInside);
   const use = () => actions.onUse(entry);
   const menu = menuOf(entry, actions, { icon, label });
   const items = (Item: typeof DropdownMenuItem | typeof ContextMenuItem) =>
@@ -150,15 +154,19 @@ function Description({ entry, now, withDay }: Pick<EntryRowProps, "entry" | "now
   return parts.filter(Boolean).join(" · ");
 }
 
-function usage(entry: Entry, copied: boolean) {
-  if (!isCopied(entry)) return { icon: <FolderOpen />, label: "item.open" } as const;
+function usage(entry: Entry, copied: boolean, keepsFilesInside: boolean) {
+  if (!isCopied(entry)) {
+    return keepsFilesInside
+      ? ({ icon: <Share />, label: "item.save" } as const)
+      : ({ icon: <FolderOpen />, label: "item.open" } as const);
+  }
   return copied
     ? ({ icon: <Check />, label: "item.copied" } as const)
     : ({ icon: <Copy />, label: "item.copy" } as const);
 }
 
 type MenuLabel =
-  `item.${"copy" | "copied" | "open" | "openLink" | "pin" | "unpin" | "delete" | "cancelSending"}`;
+  `item.${"copy" | "copied" | "open" | "save" | "openLink" | "pin" | "unpin" | "delete" | "cancelSending"}`;
 
 interface MenuEntry {
   icon: ReactNode;

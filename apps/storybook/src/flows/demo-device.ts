@@ -111,7 +111,9 @@ export function createDemoDevice({ kind, locale, clock, relay, pace }: DemoDevic
     capabilities: {
       autoShareOnCopy: isComputer,
       backgroundClipboardWrite: kind !== "iphone",
-      push: "none",
+      push: kind === "iphone" ? "web-push" : "none",
+      clipboardAsks: kind === "iphone",
+      keepsFilesInside: kind === "iphone",
     },
     clipboard,
     opener: { openLink: open, openFile: open },
@@ -124,6 +126,7 @@ export function createDemoDevice({ kind, locale, clock, relay, pace }: DemoDevic
       kind === "iphone"
         ? null
         : createFakeLinkTitles({ "https://example.com/meeting/2026-12": "Meeting notes" }),
+    iphoneShortcutLink: kind === "iphone" ? "https://www.icloud.com/shortcuts/" : null,
     updater: null,
     languages: [locale],
   };

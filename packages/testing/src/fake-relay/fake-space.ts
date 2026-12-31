@@ -11,10 +11,12 @@ import {
   authBytes,
   type Bytes,
   type ClientMessage,
+  createId,
   type EncryptedItem,
   type ErrorCode,
   type FindRecoveryResponse,
   type InboxItem,
+  type InboxTokensResponse,
   type KeyEnvelope,
   type ProtocolError,
   type PushAddress,
@@ -30,6 +32,7 @@ import { FakeItems } from "./fake-items.ts";
 const BURST = 300;
 const PER_SECOND = 20;
 const TOKEN_MS = 60 * 60 * 1000;
+const MAX_SHORTCUT_TOKENS = 5;
 
 export type Outcome<Value> = Result<Value, ProtocolError>;
 export const fail = (code: ErrorCode, ref?: string): Outcome<never> => ({
@@ -65,6 +68,8 @@ export class FakeSpace {
   readonly left = new Set<string>();
   /** What the recovery code opens, under the value that finds it. */
   recovery: PutRecoveryRequest | null = null;
+  /** What the iPhone shortcut proves itself with. */
+  shortcutTokens: InboxTokensResponse["tokens"] = [];
   readonly #envelopes: KeyEnvelope[];
   readonly #ready = new Map<string, FakeConnection>();
 
@@ -310,6 +315,20 @@ export class FakeSpace {
       rosters: this.rosters.slice(anchorRevision).map(({ signed }) => signed),
       envelope: envelope ? { ...envelope, recipientId: RECOVERY_SIGNER } : null,
     };
+  }
+
+  inboxTokens(method: string, createdBy: string, tokenId: string): Outcome<unknown> {
+    if (method === "GET") return { ok: true, value: { tokens: this.shortcutTokens } };
+    if (method === "DELETE") {
+      this.shortcutTokens = this.shortcutTokens.filter((token) => token.tokenId !== tokenId);
+      return { ok: true, value: undefined };
+    }
+    if (!this.current.inbox) return fail("INBOX_OFF");
+    if (this.shortcutTokens.length >= MAX_SHORTCUT_TOKENS) return fail("QUOTA_EXCEEDED");
+    const createdAt = this.options.now();
+    const token = { tokenId: createId(createdAt), createdBy, createdAt };
+    this.shortcutTokens = [...this.shortcutTokens, token];
+    return { ok: true, value: { tokenId: token.tokenId, token: `secret-of-${token.tokenId}` } };
   }
 
   #leave(deviceId: string) {
