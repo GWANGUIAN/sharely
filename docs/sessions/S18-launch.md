@@ -18,6 +18,12 @@ Windows, MacBook, S20+, iPhone · 브랜치 `chore/launch-1.0`
 - [architecture/security.md](../architecture/security.md)
 - [architecture/code-quality.md](../architecture/code-quality.md)
 
+## S17에서 넘어온 것
+- 소개 페이지는 아직 배포하지 않았습니다. 첫 릴리스 뒤에 [배포](../architecture/landing.md#배포)하고, 다운로드 버튼 네 개를 실제 기기에서 눌러 봅니다. README의 "첫 버전을 공개하기 전" 안내도 그때 지웁니다.
+- S20+에서 스크롤 움직임이 끊기지 않는지, 실제 iPhone에서 페이지가 잘 보이는지 확인합니다.
+- Mac, iPhone 화면(C-02, C-04)과 녹화(C-05 ~ C-07), 빠른 패널(C-08)은 찍지 못했습니다.
+- 저장소에 라이선스 파일이 없습니다. 공개 전에 정합니다.
+
 ## 범위
 **포함**
 

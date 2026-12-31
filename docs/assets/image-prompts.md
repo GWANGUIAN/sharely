@@ -273,4 +273,6 @@ Avoid: any text, letters, numbers, watermarks, brand logos, user interface scree
 |---|---|---|
 | B-01 ~ B-14 | 완료 | S01. macOS와 Android 실제 표시는 S12, S14에서 확인 |
 | A-01 ~ A-05, L-01 ~ L-04 | [생성할 이미지](#2-생성할-이미지)의 체크 칸 | |
-| C-01 ~ C-08 | 대기 | S17 |
+| C-01 | 완료. 기기 추가 화면도 함께 찍음 | S17 |
+| C-03 | 완료. S20+가 아니라 에뮬레이터로 찍음 | S17 |
+| C-02, C-04 ~ C-08 | 대기 | [S17 세션 결과](../sessions/S17-landing.md#세션-결과) |

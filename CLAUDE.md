@@ -39,6 +39,7 @@
 | `pnpm mac-runner` | 이 맥을 배포의 macOS 작업 하나만 처리하는 러너로 켬. 관리자 암호가 필요해 사용자가 직접 실행. [배포와 업데이트](docs/architecture/release.md#맥북-러너) |
 | `node scripts/check-release.mjs 1.2.3` | 공개한 릴리스의 파일, 서명, 출처, 다운로드 주소 확인 |
 | `pnpm --filter @sharely/web dev` | 아이폰 웹앱을 이 컴퓨터에 띄움. 배포는 `release`. [아이폰 웹앱](docs/architecture/web.md) |
+| `pnpm --filter @sharely/landing dev` | 소개 페이지 개발 실행. 배포는 `release`. [소개 페이지](docs/architecture/landing.md) |
 | `pnpm --filter @sharely/brand icons` | 로고 SVG에서 모든 아이콘을 다시 만듦 |
 
 - 여러 패키지가 쓰는 외부 라이브러리 버전은 `pnpm-workspace.yaml`의 catalog에 적고 `"catalog:"`로 가져온다.
