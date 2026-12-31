@@ -205,13 +205,16 @@ export class SpaceObject extends DurableObject<Env> {
   // Connections
 
   override async fetch(): Promise<Response> {
-    if (!this.#store.exists())
-      return Response.json(protocolError("SPACE_NOT_FOUND"), { status: 404 });
     if (this.#connections.countUnready() >= MAX_UNREADY) {
       return Response.json(protocolError("RATE_LIMITED"), { status: 429 });
     }
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
+    if (!this.#store.exists()) {
+      // Not a 404, which looks like a broken network: a web page never gets to see the status.
+      this.#connections.close(server, CLOSE.refused, protocolError("SPACE_NOT_FOUND"));
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const challenge = randomToken();
     this.#connections.setState(server, { step: "challenged", challenge });
     this.#connections.send(server, {

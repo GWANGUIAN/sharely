@@ -47,6 +47,9 @@ private const val TOKEN_MARGIN_MS = 60_000L
 private const val REPLACED = 4001
 private const val ACKS_PER_MESSAGE = 500
 
+/** Trying again would not help. */
+private val FINAL_ERRORS = setOf("DEVICE_REVOKED", "SPACE_NOT_FOUND", "UPGRADE_REQUIRED")
+
 /** One connection to the relay, from signing in until nothing is left to do. */
 class Session(private val parts: EngineParts, private val news: Channel<Unit>) : TokenSource {
     sealed interface End {
@@ -115,7 +118,7 @@ class Session(private val parts: EngineParts, private val news: Channel<Unit>) :
     private fun read(text: String): ServerMessage {
         val message = validOrNull { ServerMessage.read(text) } ?: lost()
         if (message is ServerMessage.Refused) {
-            if (message.code == "DEVICE_REVOKED" || message.code == "UPGRADE_REQUIRED") stop()
+            if (message.code in FINAL_ERRORS) stop()
             if (!isReady) lost(message.retryAfterMs ?: 0)
         }
         return message

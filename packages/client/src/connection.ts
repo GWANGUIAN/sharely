@@ -17,7 +17,7 @@ export type StopReason =
   | "closed"
   /** The same device connected somewhere else, such as a second window. `start` takes it back. */
   | "replaced"
-  /** Another device removed this one. */
+  /** Another device removed this one, or the whole space is gone. */
   | "removed"
   | "upgrade-required"
   /** The relay showed a list of devices that no device of the space has signed. */
@@ -56,6 +56,8 @@ const WAKE_PONG_MS = 3_000;
 /** An attempt younger than this was made by the event just before this one. */
 const YOUNG_MS = 2_000;
 const TOKEN_MARGIN_MS = 60_000;
+/** Trying again would not help. */
+const FINAL_ERRORS: readonly string[] = ["DEVICE_REVOKED", "SPACE_NOT_FOUND", "UPGRADE_REQUIRED"];
 
 /** One attempt to connect, and what comes of it. Whatever an old one still says is ignored. */
 interface Session {
@@ -234,7 +236,7 @@ export class Connection implements TokenSource {
         for (const resolve of this.#tokenWaiters.splice(0)) resolve(message.token);
         return;
       case "error": {
-        const isFinal = message.code === "DEVICE_REVOKED" || message.code === "UPGRADE_REQUIRED";
+        const isFinal = FINAL_ERRORS.includes(message.code);
         if (isFinal || this.#state.get().step === "authenticating") return this.#fail(message);
         return this.#handler.onMessage(message);
       }
@@ -245,7 +247,7 @@ export class Connection implements TokenSource {
 
   /** What the relay says before it closes. Its close event can come much later, or never. */
   #fail({ code, retryAfterMs }: Pick<ProtocolError, "code" | "retryAfterMs">) {
-    if (code === "DEVICE_REVOKED") return this.stop("removed");
+    if (code === "DEVICE_REVOKED" || code === "SPACE_NOT_FOUND") return this.stop("removed");
     if (code === "UPGRADE_REQUIRED") return this.stop("upgrade-required");
     this.#ports.onProblem({ kind: "relay-error", code });
     this.drop({ waitMs: retryAfterMs });
