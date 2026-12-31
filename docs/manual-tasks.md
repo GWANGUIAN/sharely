@@ -46,7 +46,7 @@ gh secret set 이름 --env production
 | [M-21](#m-21-macos-앱-직접-확인) | macOS 앱 직접 확인 | S16 전 | ☐ |
 | [M-22](#m-22-android-앱-직접-확인) | Android 앱 직접 확인 | S18 전 | ☐ |
 | [M-23](#m-23-iphone-직접-확인) | iPhone 직접 확인 | S17 전 | ☐ |
-| [M-24](#m-24-맥북에서-붙여넣기-미리보기-확인) | 맥북에서 붙여넣기 미리보기 확인 | S19 병합 전 | ☐ |
+| [M-24](#m-24-맥북에서-붙여넣기-미리보기-확인) | 맥북에서 붙여넣기 미리보기 확인 | S19 병합 전 | ☑ |
 
 ---
 
@@ -397,7 +397,7 @@ S15에서 시뮬레이터로 확인하지 못한 항목입니다. iPhone과, Sha
 지금은 숨겨 두었습니다. 켜려면 Apple 계정으로 단축어를 만들어 iCloud 주소를 얻어야 합니다. iPhone이 준비되면 Claude에게 "단축어 만들기를 같이 하자"고 말해 주세요. 만드는 순서와 누를 것을 그때 하나씩 안내합니다.
 
 ## M-24 맥북에서 붙여넣기 미리보기 확인
-[S19](sessions/S19-desktop-paste-preview.md)의 macOS 동작은 CI에서 컴파일과 단위 테스트만 했습니다. **맥북에서** `feat/desktop-paste-preview` 브랜치로 확인합니다.
+[S19](sessions/S19-desktop-paste-preview.md)의 macOS 동작은 CI에서 컴파일과 단위 테스트만 했습니다. **맥북에서** `feat/desktop-paste-preview` 브랜치로 확인합니다. 2026-12-31에 모두 확인했습니다([결과](research/macos-app-result.md#붙여넣기-미리보기)).
 
 1. 앱을 만들어 설치합니다. 손쉬운 사용 권한을 켜고 다른 기기와 연결합니다. `pnpm --filter @sharely/desktop dev`로 띄운 앱은 운영 서버에 연결되지 않으므로 쓰지 않습니다.
 
