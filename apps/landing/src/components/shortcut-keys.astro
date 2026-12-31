@@ -1,0 +1,28 @@
+---
+import { KeyCombo } from "@sharely/ui";
+
+interface Props {
+  /** The last key. The others are the same for copying and pasting. */
+  letter: "C" | "V";
+}
+
+const { letter } = Astro.props;
+---
+
+<span class="keys-pc"><KeyCombo size="lg" keys={["Ctrl", "Shift", letter]} /></span>
+<span class="keys-mac"><KeyCombo size="lg" keys={["⇧", "⌘", letter]} hasPlus={false} /></span>
+
+<style>
+  .keys-pc {
+    display: inline-flex;
+  }
+
+  .keys-mac,
+  :global([data-keyboard="mac"]) .keys-pc {
+    display: none;
+  }
+
+  :global([data-keyboard="mac"]) .keys-mac {
+    display: inline-flex;
+  }
+</style>

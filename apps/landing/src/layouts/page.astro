@@ -1,0 +1,29 @@
+---
+import "../styles/landing.css";
+import type { Locale } from "@sharely/i18n";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+}
+
+const { locale, title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang={locale} data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    <script is:inline>
+      // Before the first paint, so that the keys of a Mac do not replace others.
+      if (navigator.platform.startsWith("Mac")) document.documentElement.dataset.keyboard = "mac";
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

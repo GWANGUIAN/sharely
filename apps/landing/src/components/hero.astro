@@ -1,0 +1,272 @@
+---
+import { Image } from "astro:assets";
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import { ButtonLink } from "@sharely/ui";
+import ribbonBack from "../assets/ribbon-back.webp";
+import ribbonFront from "../assets/ribbon-front.webp";
+import { captures } from "../captures.ts";
+import ShortcutKeys from "./shortcut-keys.astro";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const { windows, android } = captures[locale];
+const ribbon = {
+  alt: "",
+  widths: [1000, 1586, 2380, 3172],
+  sizes: "(min-width: 1120px) 100vw, 160vw",
+};
+---
+
+<section class="hero relative overflow-clip">
+  <h1 class="title font-semibold">
+    <span class="line">
+      {text["hero.copy"]}
+      <span class="line-keys" aria-hidden="true"><ShortcutKeys letter="C" /></span>
+    </span>
+    <span class="line title-paste">
+      <span class="line-keys" aria-hidden="true"><ShortcutKeys letter="V" /></span>
+      {text["hero.paste"]}
+    </span>
+  </h1>
+  <div class="pitch">
+    <ul class="mb-6 grid gap-3 lg:sr-only">
+      <li class="flex items-center gap-3">
+        <ShortcutKeys letter="C" /><span class="font-semibold">{text["hero.copyKeys"]}</span>
+      </li>
+      <li class="flex items-center gap-3">
+        <ShortcutKeys letter="V" /><span class="font-semibold">{text["hero.pasteKeys"]}</span>
+      </li>
+    </ul>
+    <p class="pitch-body text-pretty text-input text-muted">{text["hero.body"]}</p>
+    <ButtonLink href="#download" variant="primary" size="lg" className="mt-6 lg:mt-8">
+      {text["hero.download"]}
+    </ButtonLink>
+    <p class="mt-3 text-label text-muted">{text["hero.key"]}</p>
+  </div>
+  <div class="stage">
+    <Image src={ribbonBack} {...ribbon} class="ribbon ribbon-back" loading="eager" fetchpriority="high" />
+    <div class="window">
+      <Image
+        src={windows}
+        alt={text["hero.windowsAlt"]}
+        widths={[600, 900, 1520]}
+        sizes="(min-width: 1120px) 35vw, 80vw"
+        loading="eager"
+      />
+    </div>
+    <div class="phone">
+      <Image
+        src={android}
+        alt={text["hero.androidAlt"]}
+        widths={[320, 480, 720]}
+        sizes="(min-width: 1120px) 18vw, 55vw"
+        loading="eager"
+      />
+    </div>
+    <Image src={ribbonFront} {...ribbon} class="ribbon ribbon-front" loading="eager" />
+  </div>
+</section>
+
+<style>
+  /*
+   * Everything stands on the ribbon, so all places are pixels of its picture (1586 x 992), and `--u`
+   * is how large such a pixel is on this screen. `--from` is the first column that is visible.
+   */
+  .hero {
+    --u: 0.192vw;
+    --from: 888;
+    padding-top: 104px;
+  }
+
+  .title {
+    padding-inline: 20px;
+    font-size: clamp(38px, 11.6vw, 76px);
+    line-height: 1.16;
+    letter-spacing: -0.03em;
+  }
+
+  .line {
+    display: block;
+  }
+
+  /* Next to the words only where there is room. Elsewhere they are a list below the title. */
+  .line-keys {
+    display: none;
+  }
+
+  .title-paste {
+    text-align: right;
+  }
+
+  .pitch {
+    max-width: 480px;
+    margin-top: 24px;
+    padding-inline: 20px;
+  }
+
+  .stage {
+    position: relative;
+    height: calc(992 * var(--u));
+    margin-top: calc(-40 * var(--u));
+    user-select: none;
+  }
+
+  .ribbon,
+  .window,
+  .phone {
+    position: absolute;
+    left: calc((var(--x) - var(--from)) * var(--u));
+    top: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u));
+  }
+
+  .ribbon {
+    --x: 0;
+    --y: 0;
+    --w: 1586;
+    max-width: none;
+    height: auto;
+  }
+
+  .ribbon-back {
+    mask-image: linear-gradient(to bottom, black 86%, transparent);
+  }
+
+  /* Only the part around the phone lies in front: not over the window, and not where it fades. */
+  .ribbon-front {
+    clip-path: inset(0 0 14% calc(1085 * var(--u)));
+    filter: drop-shadow(0 calc(-6 * var(--u)) calc(14 * var(--u)) var(--color-scrim));
+    pointer-events: none;
+  }
+
+  .window {
+    --x: 916;
+    --y: 90;
+    --w: 400;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: calc(14 * var(--u));
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .phone {
+    --x: 1085;
+    --y: 150;
+    --w: 286;
+    overflow: hidden;
+    border: calc(7 * var(--u)) solid var(--color-raised);
+    border-radius: calc(38 * var(--u));
+    outline: 1px solid var(--color-line-strong);
+    outline-offset: -1px;
+    aspect-ratio: 9 / 20;
+    /* Where the bar of the system would be. The capture has only the app. */
+    padding-top: calc(24 * var(--u));
+    background-color: var(--color-bg);
+  }
+
+  .window img,
+  .phone img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 768px) {
+    .hero {
+      --u: 0.1vw;
+      --from: 540;
+    }
+
+    .title,
+    .pitch {
+      padding-inline: 40px;
+    }
+
+    .title-paste {
+      padding-left: 20vw;
+      text-align: left;
+    }
+
+    .window {
+      --x: 593;
+      --y: 200;
+      --w: 500;
+    }
+  }
+
+  @media (min-width: 1120px) {
+    .hero {
+      --u: calc(100vw / 1586);
+      --from: 0;
+      height: calc(992 * var(--u));
+      padding: 0;
+    }
+
+    .title,
+    .pitch {
+      position: absolute;
+      z-index: 1;
+      margin: 0;
+      padding: 0;
+    }
+
+    .title {
+      left: calc(88 * var(--u));
+      top: calc(128 * var(--u));
+      font-size: calc(92 * var(--u));
+      white-space: nowrap;
+    }
+
+    .line {
+      display: flex;
+      align-items: center;
+      gap: calc(28 * var(--u));
+    }
+
+    .line-keys {
+      display: flex;
+      justify-content: flex-end;
+      letter-spacing: normal;
+      line-height: 1;
+    }
+
+    .title-paste {
+      padding-left: 0;
+    }
+
+    .title-paste .line-keys {
+      width: calc(302 * var(--u));
+    }
+
+    .pitch {
+      left: calc(676 * var(--u));
+      top: calc(404 * var(--u));
+      width: calc(336 * var(--u));
+      max-width: none;
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+    }
+
+    .window {
+      --x: 88;
+      --y: 404;
+      --w: 536;
+    }
+  }
+
+  /* From here on, the larger text fits between the window and the ribbon. */
+  @media (min-width: 1360px) {
+    .pitch-body {
+      font-size: var(--text-heading);
+      line-height: var(--text-heading--line-height);
+    }
+  }
+</style>

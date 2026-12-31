@@ -28,9 +28,29 @@ export interface ButtonProps extends Omit<ComponentProps<"button">, "aria-disabl
   loading?: boolean;
 }
 
+type Look = Pick<ButtonProps, "variant" | "size" | "className">;
+
+const lookOf = (
+  variant: keyof typeof variants = "secondary",
+  size: keyof typeof sizes = "md",
+  className?: string,
+) =>
+  cx(
+    "focus-ring relative inline-flex select-none items-center justify-center rounded-button border text-center font-semibold",
+    "transition-colors duration-(--motion-fast) disabled:pointer-events-none disabled:opacity-45 aria-disabled:cursor-progress",
+    variants[variant],
+    sizes[size],
+    className,
+  );
+
+/** Goes to another place, but looks like a button. */
+export function ButtonLink({ variant, size, className, ...props }: ComponentProps<"a"> & Look) {
+  return <a {...props} className={lookOf(variant, size, className)} />;
+}
+
 export function Button({
-  variant = "secondary",
-  size = "md",
+  variant,
+  size,
   icon,
   loading = false,
   type = "button",
@@ -51,13 +71,7 @@ export function Button({
       aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
       onClick={handleClick}
-      className={cx(
-        "focus-ring relative inline-flex select-none items-center justify-center rounded-button border text-center font-semibold",
-        "transition-colors duration-(--motion-fast) disabled:pointer-events-none disabled:opacity-45 aria-disabled:cursor-progress",
-        variants[variant],
-        sizes[size],
-        className,
-      )}
+      className={lookOf(variant, size, className)}
     >
       {icon && (
         <span aria-hidden="true" className={cx("shrink-0 *:size-4.5", loading && "opacity-0")}>

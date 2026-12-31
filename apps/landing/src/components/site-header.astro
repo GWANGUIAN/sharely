@@ -1,0 +1,24 @@
+---
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import { ButtonLink, Logo } from "@sharely/ui";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const other = locale === "ko" ? "en" : "ko";
+---
+
+<header
+  class="absolute inset-x-0 top-0 z-10 flex h-18 items-center justify-between px-5 md:px-10 lg:h-22 lg:px-[5.55vw]"
+>
+  <a href={`/${locale}`} class="focus-ring rounded-key"><Logo className="h-7 lg:h-8" /></a>
+  <nav class="flex items-center gap-1">
+    <ButtonLink href={`/${other}`} hrefLang={other} lang={other} variant="ghost">
+      {text["nav.otherLanguage"]}
+    </ButtonLink>
+    <ButtonLink href="#download" className="max-md:hidden">{text["nav.download"]}</ButtonLink>
+  </nav>
+</header>

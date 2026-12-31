@@ -1,0 +1,21 @@
+---
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import Hero from "../../components/hero.astro";
+import SiteHeader from "../../components/site-header.astro";
+import Page from "../../layouts/page.astro";
+
+export function getStaticPaths() {
+  const locales: LandingLocale[] = ["ko", "en"];
+  return locales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale } = Astro.params;
+const text = landingMessages[locale];
+---
+
+<Page locale={locale} title={text["meta.title"]} description={text["meta.description"]}>
+  <SiteHeader locale={locale} />
+  <main>
+    <Hero locale={locale} />
+  </main>
+</Page>
