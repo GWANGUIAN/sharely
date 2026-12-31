@@ -202,10 +202,12 @@ jobs:
           fi
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Show the tools
-        working-directory: apps/desktop/src-tauri
+        # Where the Tauri CLI asks for Rust. This account has no version of its own to fall back on.
+        working-directory: apps/desktop
         run: |
           rustup toolchain install
           cargo --version
+          rustc -vV
           xcrun --sdk macosx --show-sdk-version
           xcrun --find codesign
           xcrun --find SetFile
