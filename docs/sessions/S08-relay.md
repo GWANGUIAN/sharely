@@ -126,7 +126,7 @@ PR: [#12](https://github.com/GWANGUIAN/sharely/pull/12) · 2026-12-31, Windows 1
 - `apps/relay`: 공간, 실시간 연결, 항목, 파일 조각, 기기 연결, 복구, 단축어 주소. 미리보기와 운영(`relay.sharely.stream`)에 배포
 - `tools/admin`: 등록키 발급, 목록, 폐기와 사용량. 배포, 비밀값 등록, 가상 기기 시험 스크립트
 - `protocol`에 HTTP 본문과 연결 메시지, `testing`에 가상 기기(`VirtualDevice`, `invite`, `join`)
-- 배포 워크플로(`deploy-relay.yml`)
+- 배포 워크플로(`deploy-relay.yml`, S16에서 `deploy.yml`로 바꿈)
 
 확정된 API, 한도, 주소, 등록키 발급 방법은 [중계 서버](../architecture/relay.md)에 있습니다.
 

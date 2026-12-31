@@ -34,8 +34,10 @@
 | `pnpm admin key create --memo "…"` | 등록키 발급. `list`, `revoke`, `usage`도 있음. [중계 서버 관리](docs/architecture/relay.md#관리) |
 | `pnpm device create --as pc` | 명령줄 가상 기기. `invite`, `join`, `send`, `listen` 등도 있음. [사용법](docs/architecture/client.md#명령줄-가상-기기) |
 | `pnpm --filter @sharely/desktop dev` | Windows, macOS 앱 개발 실행. 운영 서버에는 연결되지 않음 |
-| `pnpm --filter @sharely/desktop installer` | Windows 설치 파일이나 macOS DMG(실행한 OS의 것). `apps/desktop/src-tauri/target/release/bundle/`의 `nsis/`, `dmg/`에 생김 |
+| `pnpm --filter @sharely/desktop installer` | Windows 설치 파일이나 macOS DMG(실행한 OS의 것). `apps/desktop/src-tauri/target/installer/`에 생김 |
 | `pnpm --filter @sharely/android apk` | 서명한 Android APK. 서명키 비밀번호를 물어봄. `JAVA_HOME` 필요 |
+| `pnpm mac-runner` | 이 맥을 배포의 macOS 작업 하나만 처리하는 러너로 켬. 관리자 암호가 필요해 사용자가 직접 실행. [배포와 업데이트](docs/architecture/release.md#맥북-러너) |
+| `node scripts/check-release.mjs 1.2.3` | 공개한 릴리스의 파일, 서명, 출처, 다운로드 주소 확인 |
 | `pnpm --filter @sharely/web dev` | 아이폰 웹앱을 이 컴퓨터에 띄움. 배포는 `release`. [아이폰 웹앱](docs/architecture/web.md) |
 | `pnpm --filter @sharely/brand icons` | 로고 SVG에서 모든 아이콘을 다시 만듦 |
 

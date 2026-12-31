@@ -30,6 +30,12 @@ Windows (맥 화면은 MacBook에서 촬영) · 브랜치 `feat/landing`
 - 블로그, 결제, 공개 가입
 - 실제로 동작하지 않는 기능 홍보
 
+## S16에서 넘어온 것
+- 다운로드 주소는 첫 릴리스를 공개한 뒤부터 동작합니다. `node scripts/check-release.mjs <버전>`이 세 주소를 확인합니다.
+- 랜딩 배포는 `.github/workflows/deploy.yml`에 웹앱처럼 작업을 추가합니다. `apps/landing/**`도 실행 조건에 넣습니다.
+- 버전은 저장소 맨 위 `package.json`에 있습니다. 배포와 되돌리기는 [배포와 업데이트](../architecture/release.md)를 봅니다.
+- macOS 안내에 적을 것: 처음 열 때 허용이 필요하고, DMG로 직접 새 버전을 덮어쓰면 키체인을 한 번 묻습니다(`항상 허용`). 앱 안에서 업데이트하면 묻지 않습니다.
+
 ## S15에서 넘어온 것
 - 다운로드 버튼은 `https://app.sharely.stream/download/windows|macos|android`를 씁니다.
 - 아이폰은 `https://app.sharely.stream`을 Safari로 열라고만 안내합니다. 설치 순서는 iOS 버전마다 달라 그 페이지가 알려 줍니다.

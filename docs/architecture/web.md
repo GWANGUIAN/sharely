@@ -53,6 +53,6 @@
 |---|---|
 | `pnpm --filter @sharely/web dev` | 빌드해서 이 컴퓨터에 띄움. 중계 서버는 `localhost:8787` |
 | `pnpm --filter @sharely/web test` | Node와 실제 WebKit에서 테스트. `playwright install webkit`이 필요 |
-| `pnpm --filter @sharely/web release` | 운영 배포. `/healthz`가 새 버전으로 답하지 않으면 되돌림 |
+| `pnpm --filter @sharely/web release` | 운영 배포. `main`에 병합하면 `deploy.yml`이 relay 다음에 실행하므로 보통은 직접 쓰지 않음. `/healthz`가 새 버전으로 답하지 않으면 되돌림 |
 
 빌드는 첫 화면에 필요한 스크립트가 압축 후 200KB를 넘으면 실패합니다.

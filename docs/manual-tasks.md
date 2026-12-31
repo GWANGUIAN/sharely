@@ -40,7 +40,7 @@ gh secret set 이름 --env production
 | [M-15](#m-15-github-환경과-보호-규칙) | GitHub 환경과 보호 규칙 | S02 후 | ☑ |
 | [M-16](#m-16-예전-google-인증-정보-정리) | 예전 Google 인증 정보 정리 | 언제든 | ☐ |
 | [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☑ |
-| [M-18](#m-18-macos-서명-인증서) | macOS 서명 인증서 | S12 중, S16 전 | 만들기 완료, GitHub 등록 남음 |
+| [M-18](#m-18-macos-서명-인증서) | macOS 서명 인증서 | S12 중, S16 전 | ☐ (만들기 완료, GitHub 등록 남음) |
 | [M-19](#m-19-windows-앱-직접-확인) | Windows 앱 직접 확인 | S16 전 | ☐ |
 | [M-20](#m-20-맥북-배포-러너) | 맥북 배포 러너 | S16 중, 배포할 때마다 | ☐ (`ci-runner` 계정은 있음) |
 | [M-21](#m-21-macos-앱-직접-확인) | macOS 앱 직접 확인 | S16 전 | ☐ |
@@ -243,6 +243,18 @@ Get-Content "$HOME\.sharely\updater.key" -Raw | gh secret set TAURI_SIGNING_PRIV
 gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env production
 ```
 
+맥에서는 아래 순서로 합니다. 첫 명령은 새 비밀번호를 묻습니다. **이미 만든 키가 있으면 다시 만들지 않습니다.**
+
+```bash
+mkdir -p -m 700 ~/.sharely && pnpm --filter @sharely/desktop tauri signer generate -w ~/.sharely/updater.key
+```
+```bash
+gh secret set TAURI_SIGNING_PRIVATE_KEY --env production < ~/.sharely/updater.key
+```
+```bash
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env production
+```
+
 공개키(`updater.key.pub`)는 비밀이 아니며 Claude가 앱 설정에 넣습니다. 개인키와 비밀번호는 M-10과 같은 방식으로 백업합니다.
 
 ## M-14 Web Push 키와 서버 비밀값
@@ -267,7 +279,7 @@ pnpm --filter @sharely/relay secrets production
 ## M-15 GitHub 환경과 보호 규칙
 2026-12-30에 적용했습니다. 관리자도 예외가 아니므로 `main`은 PR과 CI를 거쳐야만 바뀝니다.
 
-1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments): `production`은 `main` 브랜치와 `v*` 태그에서만 쓸 수 있습니다. 배포 승인 절차는 S16에서 정합니다.
+1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments): `production`은 `main` 브랜치와 `v*` 태그에서만 쓸 수 있습니다. 배포는 초안을 사람이 공개하는 것으로 승인하므로, 환경에 승인자를 따로 두지 않습니다.
 2. [규칙 설정](https://github.com/GWANGUIAN/sharely/settings/rules): `main`에 PR 필수(승인 0명), CI 통과 필수(검사 이름 `check`), 강제 푸시와 삭제 금지를 켰습니다. CI 작업 이름을 바꾸면 규칙의 검사 이름도 함께 바꿔야 병합할 수 있습니다.
 
 바꿀 때는 Claude가 `gh`로 설정할 수 있으며, 적용 전에 내용을 확인받습니다.
@@ -295,7 +307,13 @@ xcrun simctl list devices available
 sh apps/desktop/scripts/create-certificate.sh
 ```
 2. `~/Sharely signing`의 두 파일(인증서와 개인키, 비밀번호)을 M-10과 같은 방식으로 백업합니다. **잃으면 모든 사용자가 손쉬운 사용 권한을 다시 켜야 합니다.**
-3. S16 전에 `gh secret set`으로 GitHub `production` 환경에 등록합니다. 이름은 S16에서 정합니다.
+3. MacBook에서 GitHub `production` 환경에 등록합니다. 값은 화면에 나오지 않습니다.
+```bash
+base64 -i ~/"Sharely signing/sharely-signing.p12" | gh secret set APPLE_CERTIFICATE --env production
+```
+```bash
+tr -d '\n' < ~/"Sharely signing/password.txt" | gh secret set APPLE_CERTIFICATE_PASSWORD --env production
+```
 
 ## M-19 Windows 앱 직접 확인
 자동 측정이 대신할 수 없는 항목입니다. 설치 파일은 `pnpm --filter @sharely/desktop installer`로 만듭니다.
@@ -318,9 +336,9 @@ chmod 700 ~
 
 2. 본인 계정에서 `gh auth status`로 저장소 주인으로 로그인했는지 봅니다. `ci-runner`에서는 GitHub이나 Claude에 로그인하지 않습니다.
 
-**배포할 때마다** (러너 스크립트는 S16에서 만듭니다)
+**배포할 때마다**
 
-1. 전원을 연결하고, 태그를 올리기 **전에** 최신 `main`에서 러너를 켭니다. 관리자 암호는 직접 입력합니다.
+1. 전원을 연결하고, 태그를 올리기 **전에** 최신 `main`에서 `pnpm mac-runner`로 러너를 켭니다. 관리자 암호는 직접 입력합니다.
 2. 작업이 끝날 때까지 덮개를 닫지 않습니다. 하나를 마치면 러너가 스스로 꺼집니다.
 3. 러너가 켜진 동안에는 외부 PR의 실행을 승인하지 않고, tether-cat의 러너를 함께 켜지 않습니다.
 
