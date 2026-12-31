@@ -1,0 +1,64 @@
+@import "@sharely/ui/styles.css";
+@source "../";
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}
+
+@theme static {
+  /* Titles of the sections. The apps need nothing this large. */
+  --text-section: clamp(30px, 4.4vw, 60px);
+  --text-section--line-height: 1.16;
+}
+
+/* The page has one width, and one distance between its sections. */
+@utility page-width {
+  width: 100%;
+  max-width: 2200px;
+  margin-inline: auto;
+  padding-inline: 20px;
+
+  @media (width >= 768px) {
+    padding-inline: 40px;
+  }
+
+  @media (width >= 1120px) {
+    padding-inline: 5.55vw;
+  }
+}
+
+@utility section-space {
+  padding-block: clamp(88px, 11vw, 176px);
+}
+
+@utility section-title {
+  font-size: var(--text-section);
+  line-height: var(--text-section--line-height);
+  letter-spacing: -0.03em;
+  font-weight: var(--font-weight-semibold);
+  text-wrap: balance;
+}
+
+/*
+ * Movement follows the scroll bar and costs no script. Browsers without it, and people who asked for
+ * less of it, see the finished picture.
+ */
+@utility rise {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: page-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    translate: 0 48px;
+  }
+}

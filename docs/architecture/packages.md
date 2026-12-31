@@ -23,7 +23,7 @@ packages/
   config-typescript/  공유 tsconfig. base(DOM, Node 없음), web-crypto, web-network, react
 tools/
   admin/       등록키 발급과 폐기, Worker 배포와 되돌리기
-  device/      명령줄 가상 기기와 전송 측정
+  device/      명령줄 가상 기기와 전송 측정, 앱 화면 캡처
 spikes/        S06 검증 코드. 검증 후 삭제하거나 정식 코드로 옮김
 ```
 
@@ -45,7 +45,7 @@ spikes/        S06 검증 코드. 검증 후 삭제하거나 정식 코드로 �
 | `apps/storybook` | `features`, `client`, `platform`, `core`, `ui`, `tokens`, `brand`, `i18n` |
 | `testing` | `core`, `protocol`, `crypto`, `platform` |
 | `tools/admin` | `core` |
-| `tools/device` | `client`, `platform`, `core` |
+| `tools/device` | `client`, `platform`, `core`, `i18n` |
 
 `testing`, `config-typescript`, `admin`은 어디서나 `devDependencies`로만 가져옵니다. 앱끼리는 서로 가져오지 않습니다.
 

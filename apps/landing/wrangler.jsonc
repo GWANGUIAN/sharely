@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The top level is for local work only. `pnpm release` names the environment, and refuses any
+  // account but the one that owns sharely.stream.
+  "name": "sharely-landing-local",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    // Invocation logs hold request headers and addresses. The worker itself writes nothing.
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "assets": {
+    "directory": "dist",
+    "run_worker_first": ["/healthz"],
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "version_metadata": { "binding": "VERSION" },
+  "env": {
+    "production": {
+      "name": "sharely-landing",
+      "routes": [{ "pattern": "sharely.stream", "custom_domain": true }],
+      "assets": {
+        "directory": "dist",
+        "run_worker_first": ["/healthz"],
+        "html_handling": "drop-trailing-slash",
+        "not_found_handling": "none"
+      },
+      "version_metadata": { "binding": "VERSION" }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+---
+/** A piece of the ribbon, drawn along a path. It looks like the one of the first screen. */
+interface Props {
+  id: string;
+  viewBox: string;
+  path: string;
+  /** Width of the ribbon, in units of the view box. */
+  width: number;
+  class?: string;
+}
+
+const { id, viewBox, path, width, class: className } = Astro.props;
+---
+
+<svg {viewBox} preserveAspectRatio="none" aria-hidden="true" class:list={["satin", className]}>
+  <defs>
+    <filter id={`${id}-soft`} x="-20%" y="-60%" width="140%" height="220%">
+      <feGaussianBlur stdDeviation={width / 9} />
+    </filter>
+    <mask id={`${id}-shape`} maskUnits="userSpaceOnUse" x="-500" y="-500" width="4000" height="4000">
+      <path d={path} class="shape" stroke-width={width} />
+    </mask>
+  </defs>
+  <g mask={`url(#${id}-shape)`}>
+    <path d={path} class="body" stroke-width={width} />
+    <g filter={`url(#${id}-soft)`}>
+      <path d={path} class="shade" stroke-width={width * 0.34} transform={`translate(0 ${width * 0.42})`} />
+      <path d={path} class="light" stroke-width={width * 0.2} transform={`translate(0 ${width * -0.12})`} />
+    </g>
+  </g>
+</svg>
+
+<style>
+  path {
+    fill: none;
+  }
+
+  .shape {
+    stroke: white;
+  }
+
+  .body {
+    stroke: var(--color-accent-press);
+  }
+
+  .shade {
+    stroke: var(--color-brand-card-from);
+  }
+
+  .light {
+    stroke: var(--color-accent-hover);
+  }
+</style>

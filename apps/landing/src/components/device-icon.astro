@@ -1,0 +1,58 @@
+---
+import type { Platform } from "../downloads.ts";
+
+/**
+ * Our own drawings of the devices. The logos of Apple and Microsoft may not be used without a
+ * license, so a device is told by its shape, and the ribbon on its screen makes them one family.
+ */
+interface Props {
+  platform: Platform;
+  class?: string;
+}
+
+const { platform, class: className } = Astro.props;
+const screens = {
+  windows: { x: 4, y: 7, width: 40, height: 27, rx: 3.5 },
+  mac: { x: 8, y: 9, width: 32, height: 24, rx: 3.5 },
+  android: { x: 13, y: 3, width: 22, height: 42, rx: 4.5 },
+  iphone: { x: 13, y: 3, width: 22, height: 42, rx: 7 },
+} as const;
+const isPhone = platform === "android" || platform === "iphone";
+const ribbon = isPhone
+  ? "M8 33 C17 36 19 20 26 20 S35 24 42 14"
+  : "M0 28 C12 32 16 16 25 18 S38 24 48 11";
+const clip = `screen-${platform}-${crypto.randomUUID().slice(0, 8)}`;
+---
+
+<svg viewBox={isPhone ? "12 0 24 48" : "3 0 42 48"} aria-hidden="true" class:list={["w-auto shrink-0", className]}>
+  <clipPath id={clip}><rect {...screens[platform]} /></clipPath>
+  <path d={ribbon} class="ribbon" clip-path={`url(#${clip})`} />
+  <rect {...screens[platform]} class="line" />
+  {platform === "windows" && <path d="M24 34v6M15 41h18" class="line" />}
+  {platform === "windows" && <path d="M19 30h10" class="line" />}
+  {platform === "mac" && <path d="M21 9.5v1.2a1.6 1.6 0 0 0 1.6 1.6h2.8a1.6 1.6 0 0 0 1.6-1.6V9.5z" class="solid" />}
+  {platform === "mac" && <path d="M3 37h42c0 2-1.4 3-3.4 3H6.4C4.4 40 3 39 3 37z" class="line" />}
+  {platform === "android" && <circle cx="24" cy="8.5" r="1.5" class="solid" />}
+  {platform === "iphone" && <rect x="20" y="7" width="8" height="2.8" rx="1.4" class="solid" />}
+  {platform === "iphone" && <path d="M20.5 41h7" class="line" />}
+</svg>
+
+<style>
+  .line {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .solid {
+    fill: var(--color-ink);
+  }
+
+  .ribbon {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 7;
+  }
+</style>

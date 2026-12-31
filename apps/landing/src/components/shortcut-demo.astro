@@ -1,0 +1,246 @@
+---
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import { KeyCombo } from "@sharely/ui";
+import Satin from "./satin.astro";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const points = [
+  ["shortcut.separateTitle", "shortcut.separateBody"],
+  ["shortcut.olderTitle", "shortcut.olderBody"],
+  ["shortcut.changeTitle", "shortcut.changeBody"],
+] as const;
+---
+
+<section class="section-space overflow-clip">
+  <div class="page-width">
+    <h2 class="section-title max-w-[17em]">{text["shortcut.title"]}</h2>
+    <p class="mt-5 max-w-144 text-pretty text-heading text-muted lg:mt-7">{text["shortcut.body"]}</p>
+  </div>
+
+  <div class="demo page-width">
+    <div class="ribbon-wide">
+      <Satin
+        id="demo-wide"
+        class="size-full"
+        viewBox="0 0 1440 300"
+        path="M-60 214 C 260 270 420 60 720 140 S 1180 250 1500 70"
+        width={104}
+      />
+    </div>
+    <div class="ribbon-tall">
+      <Satin
+        id="demo-tall"
+        class="size-full"
+        viewBox="0 0 390 700"
+        path="M-60 180 C 120 260 480 230 330 370 S -40 470 450 590"
+        width={72}
+      />
+    </div>
+    <figure class="note note-from">
+      <figcaption>{text["shortcut.from"]}</figcaption>
+      <p>
+        {text["shortcut.sampleBefore"]}<mark>{text["shortcut.sample"]}</mark>{
+          text["shortcut.sampleAfter"]
+        }
+      </p>
+      <KeyCombo size="lg" keys={["Ctrl", "Shift", "C"]} />
+    </figure>
+    <div class="way" aria-hidden="true"><span class="chip">{text["shortcut.sample"]}</span></div>
+    <figure class="note note-to">
+      <figcaption>{text["shortcut.to"]}</figcaption>
+      <p>
+        {text["shortcut.answer"]}<span class="pasted">{text["shortcut.sample"]}</span>
+      </p>
+      <KeyCombo size="lg" keys={["⇧", "⌘", "V"]} hasPlus={false} />
+    </figure>
+  </div>
+
+  <dl class="page-width grid gap-8 md:grid-cols-3 md:gap-10 lg:gap-16">
+    {
+      points.map(([title, body]) => (
+        <div>
+          <dt class="text-heading font-semibold">{text[title]}</dt>
+          <dd class="mt-2 text-pretty text-input text-muted">{text[body]}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>
+
+<style>
+  .demo {
+    position: relative;
+    display: grid;
+    gap: 120px;
+    padding-block: 72px 80px;
+    view-timeline: --demo block;
+  }
+
+  .ribbon-wide,
+  .ribbon-tall {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ribbon-wide {
+    display: none;
+  }
+
+  .note {
+    position: relative;
+    display: grid;
+    gap: 20px;
+    width: min(100%, 440px);
+    padding: 24px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-brand-card);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .note-to {
+    justify-self: end;
+  }
+
+  .note figcaption {
+    color: var(--color-muted);
+    font-size: var(--text-label);
+  }
+
+  .note p {
+    min-height: 4.2em;
+    font-size: var(--text-heading);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  mark {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    box-decoration-break: clone;
+  }
+
+  .pasted {
+    color: var(--color-accent-text);
+  }
+
+  .way {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  /* Only the movement needs it. The finished picture has the sentence on both sides. */
+  .chip {
+    padding: 10px 16px;
+    border-radius: var(--radius-button);
+    background-color: var(--color-ink);
+    color: var(--color-bg);
+    font-weight: var(--font-weight-semibold);
+    opacity: 0;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 900px) {
+    .demo {
+      grid-template-columns: repeat(2, minmax(0, 440px));
+      justify-content: space-between;
+      align-items: center;
+      gap: 40px;
+      padding-block: 112px 128px;
+    }
+
+    .ribbon-wide {
+      display: block;
+    }
+
+    .ribbon-tall {
+      display: none;
+    }
+
+    .note-from {
+      margin-bottom: 72px;
+    }
+
+    .note-to {
+      margin-top: 72px;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .way {
+        animation: travel-down linear both;
+        animation-timeline: --demo;
+        animation-range: cover 24% cover 44%;
+      }
+
+      .chip {
+        animation: pass linear both;
+        animation-timeline: --demo;
+        animation-range: cover 24% cover 44%;
+      }
+
+      .pasted {
+        animation: arrive linear both;
+        animation-timeline: --demo;
+        animation-range: cover 42% cover 45%;
+      }
+
+      @media (min-width: 900px) {
+        .way {
+          animation-name: travel-across;
+        }
+      }
+    }
+  }
+
+  @keyframes travel-down {
+    from {
+      translate: 0 -26%;
+    }
+
+    to {
+      translate: 0 26%;
+    }
+  }
+
+  @keyframes travel-across {
+    from {
+      translate: -30% -4%;
+    }
+
+    50% {
+      translate: 0 -2%;
+    }
+
+    to {
+      translate: 30% 4%;
+    }
+  }
+
+  @keyframes pass {
+    from,
+    to {
+      opacity: 0;
+    }
+
+    12%,
+    88% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+</style>

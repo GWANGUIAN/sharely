@@ -1,6 +1,6 @@
 export { Avatar, type AvatarProps } from "./avatar.tsx";
 export { Badge, type BadgeProps } from "./badge.tsx";
-export { Button, type ButtonProps } from "./button.tsx";
+export { Button, ButtonLink, type ButtonProps } from "./button.tsx";
 export { Card, type CardProps } from "./card.tsx";
 export { Checkbox, type CheckboxProps } from "./checkbox.tsx";
 export { Chip, type ChipProps } from "./chip.tsx";

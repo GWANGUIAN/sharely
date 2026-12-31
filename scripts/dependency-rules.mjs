@@ -38,7 +38,8 @@ const APPS = {
 
 const TOOLS = {
   admin: ["core"],
-  device: ["client", "platform", "core"],
+  // Only its capture script reads the texts.
+  device: ["client", "platform", "core", "i18n"],
 };
 
 /** The table in docs/architecture/packages.md. Change both together. */

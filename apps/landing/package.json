@@ -1,0 +1,42 @@
+{
+  "name": "@sharely/landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "pictures": "node scripts/pictures.ts",
+    "share-images": "node scripts/share-images.ts",
+    "readme-images": "node scripts/readme-images.ts",
+    "test": "vitest run",
+    "typecheck": "astro sync && astro check && tsc -p scripts",
+    "release": "node scripts/release.ts"
+  },
+  "dependencies": {
+    "@sharely/brand": "workspace:*",
+    "@sharely/i18n": "workspace:*",
+    "@sharely/tokens": "workspace:*",
+    "@sharely/ui": "workspace:*",
+    "astro": "7.5.5",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@astrojs/react": "7.1.11",
+    "@astrojs/sitemap": "3.7.8",
+    "@sharely/admin": "workspace:*",
+    "@sharely/config-typescript": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "playwright": "catalog:",
+    "sharp": "0.35.5",
+    "tailwindcss": "catalog:",
+    "typescript": "6.0.3",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}

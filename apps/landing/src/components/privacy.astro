@@ -1,0 +1,49 @@
+---
+import { Image } from "astro:assets";
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import capsule from "../assets/capsule.webp";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const lists = [
+  ["private.unknownTitle", ["private.unknown1", "private.unknown2", "private.unknown3"]],
+  ["private.knownTitle", ["private.known1", "private.known2"]],
+] as const;
+---
+
+<section class="section-space">
+  <div class="page-width grid items-center gap-x-20 gap-y-12 lg:grid-cols-2">
+    <div>
+      <h2 class="section-title">{text["private.title"]}</h2>
+      <p class="mt-5 max-w-144 text-pretty text-heading text-muted lg:mt-7">
+        {text["private.body"]}
+      </p>
+    </div>
+    <Image
+      src={capsule}
+      alt=""
+      widths={[500, 800, 1180]}
+      sizes="(min-width: 1120px) 42vw, 92vw"
+      class="rise h-auto w-full max-w-168 justify-self-center"
+    />
+    <div class="grid gap-10 md:grid-cols-2 lg:col-span-2 lg:gap-20">
+      {
+        lists.map(([title, items]) => (
+          <div>
+            <h3 class="text-heading font-semibold">{text[title]}</h3>
+            <ul class="mt-4">
+              {items.map((item) => (
+                <li class="border-line border-t py-3.5 text-input text-muted">{text[item]}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+      <p class="max-w-144 text-pretty text-input text-muted md:col-span-2">{text["private.kept"]}</p>
+    </div>
+  </div>
+</section>

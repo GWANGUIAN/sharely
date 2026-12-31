@@ -1,0 +1,71 @@
+---
+import "../styles/landing.css";
+import touchIcon from "@sharely/brand/icons/apple-touch-icon.png?url";
+import favicon from "@sharely/brand/icons/favicon.svg?url";
+import type { LandingLocale } from "@sharely/i18n/landing";
+import { landingMessages } from "@sharely/i18n/landing";
+import { themes } from "@sharely/tokens";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const at = (path: string) => new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang={locale} data-theme="dark" class="scroll-pt-6">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{text["meta.title"]}</title>
+    <meta name="description" content={text["meta.description"]}>
+    <link rel="canonical" href={at(`/${locale}`)}>
+    <link rel="alternate" hreflang="ko" href={at("/ko")}>
+    <link rel="alternate" hreflang="en" href={at("/en")}>
+    <link rel="alternate" hreflang="x-default" href={at("/")}>
+    <link rel="icon" href={favicon} type="image/svg+xml">
+    <link rel="apple-touch-icon" href={touchIcon}>
+    <meta name="theme-color" content={themes.dark.bg}>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sharely">
+    <meta property="og:title" content={text["meta.title"]}>
+    <meta property="og:description" content={text["meta.description"]}>
+    <meta property="og:url" content={at(`/${locale}`)}>
+    <meta property="og:locale" content={locale === "ko" ? "ko_KR" : "en_US"}>
+    <meta property="og:image" content={at(`/share-${locale}.jpg`)}>
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <script is:inline>
+      // Before the first paint, so that the keys of a Mac do not replace others.
+      if (navigator.platform.startsWith("Mac")) document.documentElement.dataset.keyboard = "mac";
+    </script>
+  </head>
+  <body>
+    <a
+      href="#content"
+      class="focus-ring sr-only z-20 rounded-button bg-raised px-4 py-2 focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+    >
+      {text["nav.skip"]}
+    </a>
+    <slot />
+    <script>
+      import { LANGUAGE_KEY } from "../language.ts";
+
+      // The next visit to the bare address goes to the language that was chosen here.
+      for (const link of document.querySelectorAll<HTMLAnchorElement>("a[hreflang]")) {
+        link.addEventListener("click", () => {
+          try {
+            localStorage.setItem(LANGUAGE_KEY, link.hreflang);
+          } catch (error) {
+            // Storage can be forbidden. Then the language of the browser decides next time.
+            console.info("The language is not remembered.", error);
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

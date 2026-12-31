@@ -1,0 +1,76 @@
+---
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import DeviceIcon from "./device-icon.astro";
+import Satin from "./satin.astro";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const ways = [
+  ["devices.computer", "devices.computerBody", ["windows", "mac"]],
+  ["devices.android", "devices.androidBody", ["android"]],
+  ["devices.iphone", "devices.iphoneBody", ["iphone"]],
+] as const;
+---
+
+<section class="section-space">
+  <div class="page-width grid gap-14 lg:grid-cols-[5fr_7fr] lg:gap-20">
+    <div>
+      <h2 class="section-title">{text["devices.title"]}</h2>
+      <p class="mt-5 text-pretty text-heading text-muted lg:mt-7">{text["devices.body"]}</p>
+      <p class="mt-5 text-pretty text-heading text-muted">{text["devices.what"]}</p>
+    </div>
+    <ul class="ways">
+      <li class="thread" aria-hidden="true">
+        <Satin
+          id="devices"
+          class="size-full"
+          viewBox="0 0 60 600"
+          path="M30 -40 C 60 100 0 200 30 300 S 0 500 30 640"
+          width={16}
+        />
+      </li>
+      {
+        ways.map(([name, body, platforms]) => (
+          <li class="way rise">
+            <div class="mb-4 flex gap-4">
+              {platforms.map((platform) => <DeviceIcon platform={platform} class="h-12" />)}
+            </div>
+            <h3 class="text-title font-semibold lg:text-display">{text[name]}</h3>
+            <p class="mt-3 max-w-144 text-pretty text-heading text-muted">{text[body]}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .ways {
+    position: relative;
+    display: grid;
+    gap: 64px;
+    padding-left: 64px;
+  }
+
+  .thread {
+    position: absolute;
+    inset: -40px auto -40px 0;
+    width: 40px;
+    mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+  }
+
+  @media (min-width: 1120px) {
+    .ways {
+      gap: 88px;
+      padding-left: 112px;
+    }
+
+    .thread {
+      width: 64px;
+    }
+  }
+</style>
