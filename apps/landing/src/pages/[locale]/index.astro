@@ -5,6 +5,7 @@ import Devices from "../../components/devices.astro";
 import Download from "../../components/download.astro";
 import Faq from "../../components/faq.astro";
 import Hero from "../../components/hero.astro";
+import PastePreview from "../../components/paste-preview.astro";
 import Platforms from "../../components/platforms.astro";
 import Privacy from "../../components/privacy.astro";
 import ShortcutDemo from "../../components/shortcut-demo.astro";
@@ -25,6 +26,7 @@ const { locale } = Astro.params;
   <main id="content">
     <Hero locale={locale} />
     <ShortcutDemo locale={locale} />
+    <PastePreview locale={locale} />
     <Devices locale={locale} />
     <Connect locale={locale} />
     <Privacy locale={locale} />

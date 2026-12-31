@@ -12,7 +12,7 @@ await main(async () => {
     .join("\n");
   const [broken] = css.match(/[{;]animation:[^;}]*(?:view\(|scroll\(|\s--)[^;}]*/) ?? [];
   if (broken) throw new Error(`browsers will ignore this animation: ${broken.slice(1)}`);
-  for (const timeline of ["view()", "--demo"]) {
+  for (const timeline of ["view()", "--demo", "--preview"]) {
     if (!css.includes(`animation-timeline:${timeline}`)) {
       throw new Error(`nothing moves with the timeline ${timeline}`);
     }

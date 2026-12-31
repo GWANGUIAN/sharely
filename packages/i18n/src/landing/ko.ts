@@ -28,10 +28,32 @@ export const ko = {
   "shortcut.separateTitle": "원래 클립보드는 그대로",
   "shortcut.separateBody":
     "평소 쓰는 복사, 붙여넣기는 달라지지 않아요. Sharely 단축키만 따로 움직여요.",
-  "shortcut.olderTitle": "조금 전에 복사한 것도",
-  "shortcut.olderBody": "작은 창에서 지난 항목을 골라 바로 붙여넣으세요.",
+  "shortcut.olderTitle": "한참 전에 복사한 것도",
+  "shortcut.olderBody": "작은 창에서 지난 항목을 검색해 바로 붙여넣으세요.",
   "shortcut.changeTitle": "내 손에 맞게",
   "shortcut.changeBody": "다른 앱과 겹치면 단축키를 바꾸거나, 그 앱에서만 쓰지 않게 정하세요.",
+
+  "preview.title": "무엇이 들어갈지, 먼저 보고 붙여넣으세요",
+  "preview.body":
+    "붙여넣기 단축키를 누르고 있으면 들어갈 내용이 화면 가운데에 떠요. 방금 것이 아니라면, 누른 채로 지난 항목까지 넘겨 보세요.",
+  "preview.alt":
+    "붙여넣기 미리보기 창. 항목 네 개 중 세 번째인 사진이 보이고, 양옆에 더 최근 항목과 이전 항목이 있어요.",
+  "preview.itemText": "회의는 내일 오후 3시예요.",
+  "preview.itemTextFrom": "내 PC · 방금",
+  "preview.itemFile": "분기 보고서.pdf",
+  "preview.itemFileFrom": "맥북 · 5분 전",
+  "preview.itemImage": "바다.jpg",
+  "preview.itemImageFrom": "내 폰 · 12분 전",
+  "preview.itemLink": "https://sharely.stream/ko",
+  "preview.itemLinkFrom": "내 PC · 1시간 전",
+  "preview.holdTitle": "누르고 있으면 보여요",
+  "preview.holdBody": "글은 본문으로, 사진은 그림으로, 파일은 이름으로 보여요.",
+  "preview.pickTitle": "방향키로 골라요",
+  "preview.pickBody": "→를 누르면 이전 항목, ←를 누르면 최근 항목이 나와요.",
+  "preview.releaseTitle": "손을 떼면 들어가요",
+  "preview.releaseBody": "보고 있던 항목을 커서가 있는 자리에 붙여넣어요.",
+  "preview.note":
+    "Windows와 Mac에서 쓸 수 있어요. 누르자마자 붙여넣고 싶으면 설정에서 미리보기를 끄세요.",
 
   "devices.title": "PC와 폰도, 폰과 폰도",
   "devices.body":
