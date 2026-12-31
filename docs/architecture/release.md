@@ -25,7 +25,7 @@
 git tag v1.2.3 && git push origin v1.2.3
 ```
 5. [릴리스 목록](https://github.com/GWANGUIAN/sharely/releases)에 생긴 초안의 파일 6개와 변경 기록을 봅니다. 초안은 저장소에 쓸 수 있는 사람만 볼 수 있습니다.
-6. **공개**합니다. 이때부터 설치된 앱이 새 버전을 찾습니다. "Set as the latest release"를 켠 채로 둡니다.
+6. **공개**합니다. 이때부터 설치된 앱이 새 버전을 찾고, 소개 페이지의 [버전과 용량](landing.md#버전과-용량)도 스스로 바뀝니다. "Set as the latest release"를 켠 채로 둡니다.
 7. 공개한 파일을 확인합니다.
 ```bash
 node scripts/check-release.mjs 1.2.3
