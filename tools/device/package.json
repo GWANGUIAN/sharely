@@ -5,7 +5,8 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run",
-    "measure": "node scripts/measure.ts"
+    "measure": "node scripts/measure.ts",
+    "capture": "node scripts/capture/capture.ts"
   },
   "dependencies": {
     "@sharely/client": "workspace:*",
@@ -15,6 +16,7 @@
   "devDependencies": {
     "@sharely/admin": "workspace:*",
     "@sharely/config-typescript": "workspace:*",
+    "@sharely/i18n": "workspace:*",
     "@sharely/testing": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
