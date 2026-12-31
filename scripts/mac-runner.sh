@@ -26,9 +26,9 @@ rm runner.tar.gz
 # step. Failing is not enough, because steps with `if: always()` would still run: everything ends.
 cat > check-job.sh <<HOOK
 #!/bin/bash
-allowed='^$repo/\.github/workflows/release\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)\$'
+allowed='^$repo/\.github/workflows/release\.yml@refs/heads/main\$'
 if [[ ! "\${GITHUB_WORKFLOW_REF:-}" =~ \$allowed ]] ||
-  [[ ! "\${GITHUB_EVENT_NAME:-}" =~ ^(push|workflow_dispatch)\$ ]]; then
+  [[ "\${GITHUB_EVENT_NAME:-}" != workflow_dispatch ]]; then
   echo "This is not a release, so the runner stops: \${GITHUB_WORKFLOW_REF:-unknown}"
   /usr/bin/pkill -KILL -u "\$(/usr/bin/id -u)"
   exit 1

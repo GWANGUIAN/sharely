@@ -18,7 +18,7 @@ const hook = () => {
   return safe;
 };
 
-const run = (ref, event = "push") =>
+const run = (ref, event = "workflow_dispatch") =>
   spawnSync("bash", ["-c", hook()], {
     encoding: "utf8",
     env: { PATH: process.env.PATH, GITHUB_WORKFLOW_REF: ref, GITHUB_EVENT_NAME: event },
@@ -27,9 +27,8 @@ const run = (ref, event = "push") =>
 const release = "GWANGUIAN/sharely/.github/workflows/release.yml";
 const skip = process.platform === "win32" && "needs bash";
 
-test("the runner takes the release of main and of a version", { skip }, () => {
-  assert.equal(run(`${release}@refs/tags/v1.2.3`).status, 0);
-  assert.equal(run(`${release}@refs/heads/main`, "workflow_dispatch").status, 0);
+test("the runner takes a release that was started on main", { skip }, () => {
+  assert.equal(run(`${release}@refs/heads/main`).status, 0);
 });
 
 test("the runner ends everything for any other job", { skip }, () => {
@@ -37,9 +36,10 @@ test("the runner ends everything for any other job", { skip }, () => {
     [undefined],
     [`${release}@refs/pull/1/merge`, "pull_request"],
     [`${release}@refs/heads/main`, "pull_request_target"],
-    [`${release}@refs/heads/other`, "workflow_dispatch"],
+    [`${release}@refs/heads/main`, "push"],
+    [`${release}@refs/heads/other`],
     [`${release}@refs/heads/main2`],
-    [`${release}@refs/tags/v1.2.3-x`],
+    [`${release}@refs/tags/v1.2.3`],
     ["GWANGUIAN/sharely/.github/workflows/ci.yml@refs/heads/main"],
     ["other/sharely/.github/workflows/release.yml@refs/heads/main"],
     [`x/${release}@refs/heads/main`],

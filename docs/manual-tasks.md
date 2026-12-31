@@ -42,7 +42,7 @@ gh secret set 이름 --env production
 | [M-17](#m-17-맥북의-xcode) | 맥북의 Xcode | S06b 전 | ☑ |
 | [M-18](#m-18-macos-서명-인증서) | macOS 서명 인증서 | S12 중, S16 전 | ☐ (만들기 완료, GitHub 등록 남음) |
 | [M-19](#m-19-windows-앱-직접-확인) | Windows 앱 직접 확인 | S16 전 | ☐ |
-| [M-20](#m-20-맥북-배포-러너) | 맥북 배포 러너 | S16 중, 배포할 때마다 | ☐ (`ci-runner` 계정은 있음) |
+| [M-20](#m-20-맥북-배포-러너) | 맥북 배포 러너 | S16 중, GitHub의 맥이 부족할 때 | ☐ (`ci-runner` 계정은 있음) |
 | [M-21](#m-21-macos-앱-직접-확인) | macOS 앱 직접 확인 | S16 전 | ☐ |
 | [M-22](#m-22-android-앱-직접-확인) | Android 앱 직접 확인 | S18 전 | ☐ |
 | [M-23](#m-23-iphone-직접-확인) | iPhone 직접 확인 | S17 전 | ☐ |
@@ -284,7 +284,7 @@ pnpm --filter @sharely/relay secrets production
 ## M-15 GitHub 환경과 보호 규칙
 2026-12-30에 적용했습니다. 관리자도 예외가 아니므로 `main`은 PR과 CI를 거쳐야만 바뀝니다.
 
-1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments): `production`은 `main` 브랜치와 `v*` 태그에서만 쓸 수 있습니다. 배포는 초안을 사람이 공개하는 것으로 승인하므로, 환경에 승인자를 따로 두지 않습니다.
+1. [환경 설정](https://github.com/GWANGUIAN/sharely/settings/environments): `production`은 `main` 브랜치와 `v*` 태그에서만 쓸 수 있습니다. 배포는 저장소에 쓸 수 있는 사람이 `main`에서 직접 실행하는 것으로 승인하므로, 환경에 승인자를 따로 두지 않습니다.
 2. [규칙 설정](https://github.com/GWANGUIAN/sharely/settings/rules): `main`에 PR 필수(승인 0명), CI 통과 필수(검사 이름 `check`), 강제 푸시와 삭제 금지를 켰습니다. CI 작업 이름을 바꾸면 규칙의 검사 이름도 함께 바꿔야 병합할 수 있습니다.
 
 바꿀 때는 Claude가 `gh`로 설정할 수 있으며, 적용 전에 내용을 확인받습니다.
@@ -329,7 +329,7 @@ tr -d '\n' < ~/"Sharely signing/password.txt" | gh secret set APPLE_CERTIFICATE_
 4. **SmartScreen:** 다른 PC에서 설치 파일을 내려받아 열면 "Windows의 PC 보호" 화면이 뜰 수 있습니다. `추가 정보` → `실행`을 누릅니다. 서명하지 않은 앱이라 나오는 화면입니다.
 
 ## M-20 맥북 배포 러너
-배포의 macOS 작업을 맥북에서 실행하기 위한 준비입니다([결정 0008](decisions/0008-mac-runner.md)). **맥북에서** 합니다. 표준 계정 `ci-runner`는 이미 있으므로 새로 만들지 않습니다.
+GitHub의 맥이 부족할 때 배포의 macOS 작업을 맥북에서 실행하기 위한 준비입니다([결정 0008](decisions/0008-mac-runner.md)). 평소 배포에는 필요 없습니다. **맥북에서** 합니다. 표준 계정 `ci-runner`는 이미 있으므로 새로 만들지 않습니다.
 
 **S16 전에 한 번**
 
@@ -341,9 +341,9 @@ chmod 700 ~
 
 2. 본인 계정에서 `gh auth status`로 저장소 주인으로 로그인했는지 봅니다. `ci-runner`에서는 GitHub이나 Claude에 로그인하지 않습니다.
 
-**배포할 때마다**
+**맥북으로 빌드할 때**
 
-1. 전원을 연결하고, 태그를 올리기 **전에** 최신 `main`에서 `pnpm mac-runner`로 러너를 켭니다. 관리자 암호는 직접 입력합니다.
+1. 전원을 연결하고, 배포를 실행하기 **전에** 최신 `main`에서 `pnpm mac-runner`로 러너를 켭니다. 관리자 암호는 직접 입력합니다.
 2. 작업이 끝날 때까지 덮개를 닫지 않습니다. 하나를 마치면 러너가 스스로 꺼집니다.
 3. 러너가 켜진 동안에는 외부 PR의 실행을 승인하지 않고, tether-cat의 러너를 함께 켜지 않습니다.
 

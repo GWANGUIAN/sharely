@@ -1,4 +1,4 @@
-// The last step before the draft: signs the updates and writes what installed apps and people check.
+// The last step before the release: signs the updates and writes what installed apps and people check.
 // Usage: node scripts/release-files.mjs <folder> <version>. The key comes from the environment.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
