@@ -30,7 +30,7 @@
   "plugins": {
     "updater": {
       "endpoints": ["https://github.com/GWANGUIAN/sharely/releases/latest/download/latest.json"],
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg1ODA0MEM2NTE0MzI1MjYKUldRbUpVTlJ4a0NBaFozeUFudmlZRVJSNW1MMVdVVUs5QzM0MzRuOHI0SXFVQklnTmdFL0pOSGIK",
       "requireSignedVersion": true,
       "windows": { "installMode": "passive" }
     }
