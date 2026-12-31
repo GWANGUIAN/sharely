@@ -1,7 +1,12 @@
+import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import type { IncomingMessage } from "node:http";
+import { get } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { text } from "node:stream/consumers";
 import type { Account, Environment } from "./cloudflare.ts";
+import { freshLookup, isUnknownHost } from "./lookup.ts";
 import type { Wrangler } from "./wrangler.ts";
 
 export interface Release {
@@ -37,17 +42,16 @@ function deploy({ account, wrangler, environment }: Release): Deployment {
 
 type Health = "healthy" | "unhealthy" | "unknown";
 
-/** A new domain stays unknown to a DNS server that was asked for it before it existed. */
-const isUnknownHost = (error: unknown) =>
-  error instanceof Error &&
-  error.cause instanceof Error &&
-  "code" in error.cause &&
-  error.cause.code === "ENOTFOUND";
+/** Not `fetch`, which cannot be told where to look up the domain. */
+async function read(url: string): Promise<string> {
+  const request = get(url, { lookup: freshLookup, signal: AbortSignal.timeout(10_000) });
+  const [response] = (await once(request, "response")) as [IncomingMessage];
+  return text(response);
+}
 
 async function healthOf({ versionId, address }: Deployment): Promise<Health> {
   try {
-    const response = await fetch(`${address}/healthz`, { signal: AbortSignal.timeout(10_000) });
-    const { ok, version } = JSON.parse(await response.text());
+    const { ok, version } = JSON.parse(await read(`${address}/healthz`));
     return ok && version === versionId ? "healthy" : "unhealthy";
   } catch (error) {
     // Anything else may pass too: a new domain needs a moment for its certificate.
@@ -78,7 +82,9 @@ export async function release(options: Release): Promise<Deployment> {
   }
   if (health === "unknown") {
     // Says nothing about the version, so it stays.
-    throw new Error(`deployed, but not checked: this computer cannot find ${deployment.address}`);
+    throw new Error(
+      `deployed, but not checked: nobody knows the address ${deployment.address} yet`,
+    );
   }
   const message = "health check failed";
   wrangler(account, ["rollback", "--env", environment, "--yes", "--message", message]);
