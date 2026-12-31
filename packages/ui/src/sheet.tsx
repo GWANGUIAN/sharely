@@ -14,7 +14,8 @@ export interface SheetContentProps extends DialogBodyProps {
 export function SheetContent({ className, ...body }: SheetContentProps) {
   return (
     <Primitive.Portal>
-      <Primitive.Overlay className="fixed inset-x-0 top-(--title-bar) bottom-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+      {/* Safari on iPhone sends no click, which closes it, to what does not look clickable. */}
+      <Primitive.Overlay className="pointer-coarse:cursor-pointer fixed inset-x-0 top-(--title-bar) bottom-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <Primitive.Content
         {...descriptionAttributes(body.description)}
         className={cx(

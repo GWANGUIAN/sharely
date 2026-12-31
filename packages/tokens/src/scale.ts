@@ -12,7 +12,7 @@ export const text = {
   label: ["14px", "20px"],
   body: ["15px", "24px"],
   /** Text fields. iOS zooms the page when a focused field is smaller than 16px. */
-  field: ["16px", "24px"],
+  input: ["16px", "24px"],
   heading: ["19px", "28px"],
   title: ["24px", "32px"],
   display: ["36px", "44px"],

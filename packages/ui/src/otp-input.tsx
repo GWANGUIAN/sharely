@@ -62,7 +62,7 @@ export function OtpInput({
           onChange={(event) => change(event.target.value)}
           onPaste={handlePaste}
           onSelect={keepCaretAtEnd}
-          className="peer absolute inset-0 z-10 w-full cursor-text text-field opacity-0"
+          className="peer absolute inset-0 z-10 w-full cursor-text text-input opacity-0"
         />
         {Array.from({ length }, (_, index) => (
           <span

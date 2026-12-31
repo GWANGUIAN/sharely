@@ -42,7 +42,7 @@ export function Input({
         <input
           {...props}
           {...fieldAttributes(controlId, { hint, error }, describedBy)}
-          className="min-w-0 flex-1 self-stretch bg-transparent text-field text-ink outline-none placeholder:text-muted placeholder:opacity-100"
+          className="min-w-0 flex-1 self-stretch bg-transparent text-input text-ink outline-none placeholder:text-muted placeholder:opacity-100"
         />
         {trailing}
       </div>
