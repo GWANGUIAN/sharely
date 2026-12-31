@@ -10,17 +10,12 @@ export const releaseSchema = z.object({
 
 export type Release = z.infer<typeof releaseSchema>;
 
-/** `template` is the message `download.release`, so that the page does not load all the texts. */
-export function describeRelease(
-  template: string,
-  locale: string,
-  version: string,
-  bytes: number,
-): string {
+/** Such as "1.0.0 · 6.7 MB". */
+export function describeRelease(locale: string, version: string, bytes: number): string {
   const megabytes = new Intl.NumberFormat(locale, {
     style: "unit",
     unit: "megabyte",
     maximumFractionDigits: 1,
   }).format(bytes / 1_000_000);
-  return template.replace("{version}", version).replace("{size}", megabytes);
+  return `${version} · ${megabytes}`;
 }

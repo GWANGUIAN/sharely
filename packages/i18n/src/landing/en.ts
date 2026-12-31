@@ -95,7 +95,6 @@ export const en: Record<keyof typeof ko, string> = {
   "download.key":
     "Your first device needs a registration key, which you get from the administrator. After that, you connect other devices with a QR code.",
   "download.thisDevice": "This device",
-  "download.release": "Version {version} · {size}",
   "download.windows": "Get it for Windows",
   "download.windowsNeeds": "Windows 11",
   "download.windowsNote":

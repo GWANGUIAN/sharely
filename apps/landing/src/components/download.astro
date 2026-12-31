@@ -38,7 +38,7 @@ const text = landingMessages[locale];
             <p class="mt-4 flex flex-wrap gap-x-3 text-input font-semibold">
               {text[needs]}
               {platform !== "iphone" && (
-                <span class="font-normal text-muted" data-release={text["download.release"]} hidden />
+                <span class="font-normal text-muted" data-release hidden />
               )}
             </p>
             <p class="mt-2 text-pretty text-input text-muted">{text[note]}</p>
@@ -74,9 +74,8 @@ const text = landingMessages[locale];
         `[data-platform="${name}"] [data-release]`,
       );
       if (!place) continue;
-      const template = place.dataset.release ?? "";
       const locale = document.documentElement.lang;
-      place.textContent = describeRelease(template, locale, version, sizes[name]);
+      place.textContent = describeRelease(locale, version, sizes[name]);
       place.hidden = false;
     }
   }
