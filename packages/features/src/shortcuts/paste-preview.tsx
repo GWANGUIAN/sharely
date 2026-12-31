@@ -45,8 +45,8 @@ export function PastePreview({ entry, index, count, now }: PastePreviewProps) {
         {formatTime(entry.at, now, locale, true) ?? text("timeline.now")}
       </p>
       <footer className="mt-3 flex items-center gap-4 border-line border-t px-1 pt-3 text-label">
-        <ArrowHint arrow="←" label={text("pastePreview.older")} isAtEnd={index === count - 1} />
-        <ArrowHint arrow="→" label={text("pastePreview.newer")} isAtEnd={index === 0} />
+        <ArrowHint arrow="←" label={text("pastePreview.newer")} isAtEnd={index === 0} />
+        <ArrowHint arrow="→" label={text("pastePreview.older")} isAtEnd={index === count - 1} />
         <p className="ml-auto">{text("pastePreview.release")}</p>
       </footer>
     </section>

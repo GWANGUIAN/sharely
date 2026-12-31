@@ -45,10 +45,10 @@ test("nothing is pasted while the keys are held, and the shown item once after t
   expect(hud()).toBeNull();
 });
 
-test("left goes to older items and right to newer ones, and both ends hold", async () => {
+test("right goes to older items and left to newer ones, and both ends hold", async () => {
   const { hold, overlays, shown, pasted, settle } = await withItems("1", "2", "3");
   const keys = hold();
-  const seen = (["right", "left", "left", "left", "left", "right"] as const).map((arrow) => {
+  const seen = (["left", "right", "right", "right", "right", "left"] as const).map((arrow) => {
     keys.arrow(arrow);
     return shown();
   });
@@ -85,7 +85,7 @@ test("what arrives in the meantime does not change what is pasted", async () => 
   await mac.space.sending.send("3", "all");
   await world.until(() => pc.entries.length === 3);
   expect(shown()).toBe("2");
-  keys.arrow("right");
+  keys.arrow("left");
   expect(shown()).toBe("2");
   keys.release();
   await settle();

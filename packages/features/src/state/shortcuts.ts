@@ -247,10 +247,10 @@ export class ShortcutRunner {
     else this.#choose(0);
   }
 
-  /** To the left are older items. Stays where it is at both ends. */
+  /** To the right are older items. Stays where it is at both ends. */
   readonly #move = (arrow: HotkeyArrow) => {
     const current = this.preview.get();
-    if (current) this.#choose(current.index + (arrow === "left" ? 1 : -1));
+    if (current) this.#choose(current.index + (arrow === "right" ? 1 : -1));
   };
 
   #choose(index: number) {

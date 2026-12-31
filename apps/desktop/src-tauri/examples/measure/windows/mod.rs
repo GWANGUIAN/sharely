@@ -1221,7 +1221,7 @@ const ROUNDS: [Round; 5] = [
     Round {
         name: "arrows",
         hold_ms: 350,
-        arrows: &[VK_LEFT, VK_LEFT, VK_RIGHT, VK_LEFT, VK_RIGHT],
+        arrows: &[VK_RIGHT, VK_RIGHT, VK_LEFT, VK_RIGHT, VK_LEFT],
         chosen: 1,
         releases_modifiers_first: false,
     },
@@ -1229,7 +1229,7 @@ const ROUNDS: [Round; 5] = [
         name: "ends",
         hold_ms: 350,
         arrows: &[
-            VK_RIGHT, VK_LEFT, VK_LEFT, VK_LEFT, VK_LEFT, VK_LEFT, VK_LEFT,
+            VK_LEFT, VK_RIGHT, VK_RIGHT, VK_RIGHT, VK_RIGHT, VK_RIGHT, VK_RIGHT,
         ],
         chosen: ITEMS - 1,
         releases_modifiers_first: false,

@@ -69,7 +69,7 @@ export const Desktop = meta.story({
         name: translate(locale, "pastePreview.title"),
       });
       await expect(preview).toHaveTextContent("1 / ");
-      await userEvent.keyboard("[ArrowLeft][ArrowLeft][ArrowRight]");
+      await userEvent.keyboard("[ArrowRight][ArrowRight][ArrowLeft]");
       await expect(preview).toHaveTextContent("2 / ");
       await expect(target.value).toBe("");
       await userEvent.keyboard("[/KeyV]{/Shift}{/Control}");
