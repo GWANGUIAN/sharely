@@ -42,4 +42,4 @@
 | [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 완료(시뮬레이터, 실제 iPhone 미확인) | [#25](https://github.com/GWANGUIAN/sharely/pull/25) |
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 진행 중(코드 완료, 첫 릴리스와 실제 업데이트 확인 남음) | [#26](https://github.com/GWANGUIAN/sharely/pull/26) |
 | [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 병합·운영 배포 완료, 실제 기기 확인 남음 | [#28](https://github.com/GWANGUIAN/sharely/pull/28) |
-| [S18 전체 점검과 1.0](sessions/S18-launch.md) | 점검 중, 실기기·높음 공지·공개 승인 남음 | |
+| [S18 전체 점검과 1.0](sessions/S18-launch.md) | 점검 중, 실기기·높음 공지·공개 승인 남음 | [#31](https://github.com/GWANGUIAN/sharely/pull/31) |
