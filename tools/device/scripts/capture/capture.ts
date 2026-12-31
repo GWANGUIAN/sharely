@@ -165,9 +165,22 @@ async function run(platform: Platform, locale: CaptureLocale, output: string, fo
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     });
     await page.run(() => new Promise((done) => setTimeout(() => done(true), 600)));
-    const path = join(output, `cap-${platform}-timeline-${locale}.png`);
-    writeFileSync(path, await page.picture());
-    console.log(path);
+    const save = async (screen: string) => {
+      const path = join(output, `cap-${platform}-${screen}-${locale}.png`);
+      writeFileSync(path, await page.picture());
+      console.log(path);
+    };
+    await save("timeline");
+    // The code belongs to the relay of this script, which is gone when anyone sees the picture.
+    await page.press(text("devices.open", { count: 3 }));
+    await page.press(text("add.open"));
+    await page.until(
+      "the code",
+      (label) => document.querySelector(`[aria-label="${label}"]`) !== null,
+      text("add.qr"),
+    );
+    await page.run(() => new Promise((done) => setTimeout(() => done(true), 600)));
+    await save("pair");
   } finally {
     for (const close of closers.toReversed()) await close();
   }
