@@ -78,6 +78,7 @@ export const en: Record<keyof typeof ko, string> = {
   "platforms.paste": "Paste without opening the app",
   "platforms.pasteAndroid": "Put on the normal clipboard (optional)",
   "platforms.files": "Send files",
+  "platforms.customizable": "(customizable)",
   "platforms.filesComputer": "Drop, choose, shortcut",
   "platforms.filesAndroid": "Share menu, choose",
   "platforms.filesIphone": "Choose in the app",
@@ -128,7 +129,5 @@ export const en: Record<keyof typeof ko, string> = {
     "Disconnect it from another device. It can’t receive anything you send after that. What it already received stays on it.",
 
   "footer.source": "See the code on GitHub",
-  "footer.trademarks":
-    "Windows is a trademark of the Microsoft group of companies. Mac and iPhone are trademarks of Apple Inc. Android is a trademark of Google LLC. Sharely is not affiliated with them.",
   "choose.title": "Choose your language",
 };

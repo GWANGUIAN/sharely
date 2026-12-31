@@ -36,3 +36,6 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - "@hpke/common@1.14.0"
   - "@hpke/core@1.11.0"
+
+overrides:
+  "miniflare>ws": 8.23.4

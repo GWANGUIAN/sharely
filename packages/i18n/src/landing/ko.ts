@@ -73,6 +73,7 @@ export const ko = {
   "platforms.paste": "앱을 열지 않고 붙여넣기",
   "platforms.pasteAndroid": "기본 클립보드에 넣기(선택)",
   "platforms.files": "파일 보내기",
+  "platforms.customizable": "(변경 가능)",
   "platforms.filesComputer": "끌어놓기, 선택, 단축키",
   "platforms.filesAndroid": "공유 메뉴, 선택",
   "platforms.filesIphone": "앱에서 선택",
@@ -122,7 +123,5 @@ export const ko = {
     "남은 기기에서 연결을 끊으세요. 그 뒤에 보내는 내용은 받을 수 없어요. 이미 받은 내용은 그 기기에 남아 있어요.",
 
   "footer.source": "GitHub에서 코드 보기",
-  "footer.trademarks":
-    "Windows는 Microsoft 그룹, Mac과 iPhone은 Apple Inc., Android는 Google LLC의 상표예요. Sharely는 이 회사들과 관계가 없어요.",
   "choose.title": "언어를 고르세요",
 } as const;

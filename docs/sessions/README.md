@@ -29,6 +29,7 @@
 | [S16](S16-release.md) | 배포와 자동 업데이트 | Windows (맥 빌드와 결과 확인은 MacBook) | 버전 태그 하나로 서버, 웹앱, 설치 파일을 안전하게 배포한다. |
 | [S17](S17-landing.md) | 랜딩 페이지와 README | Windows (맥 화면은 MacBook에서 촬영) | `sharely.stream`에 실제 앱 화면을 활용한 고품질 소개 페이지를 열고, 같은 인상의 README를 완성한다. |
 | [S18](S18-launch.md) | 전체 점검과 1.0 | Windows, MacBook, S20+, iPhone | 모든 기기 조합과 보안을 점검하고 1.0을 공개한다. |
+| [S18b](S18b-launch-verification.md) | 남은 실기기 검증과 공개 | Windows, MacBook, S20+, iPhone | 미검증 조합과 공개 승인 |
 
 ## 순서
 ```mermaid
