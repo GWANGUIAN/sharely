@@ -39,7 +39,7 @@
 | [S12 macOS 앱](sessions/S12-macos-app.md) | 완료(Windows와의 전송, macOS 27 미확인) | [#17 검증](https://github.com/GWANGUIAN/sharely/pull/17), [#20](https://github.com/GWANGUIAN/sharely/pull/20) |
 | [S13 알림 서버](sessions/S13-push.md) | 완료(iPhone 미검증) | [#21](https://github.com/GWANGUIAN/sharely/pull/21) |
 | [S14 Android 앱](sessions/S14-android-app.md) | 완료(운영 서버 연결 등 일부 미확인) | [#22](https://github.com/GWANGUIAN/sharely/pull/22) |
-| [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 완료(시뮬레이터, 실제 iPhone 미확인) | PRLINK |
+| [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 완료(시뮬레이터, 실제 iPhone 미확인) | [#25](https://github.com/GWANGUIAN/sharely/pull/25) |
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 대기 | |
 | [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 대기 | |
 | [S18 전체 점검과 1.0](sessions/S18-launch.md) | 대기 | |

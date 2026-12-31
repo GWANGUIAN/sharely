@@ -134,7 +134,7 @@ Sharely S15 "아이폰 웹앱" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: PRLINK · 2026-12-31, MacBook과 iOS 27.3, 17.0, 15.2 시뮬레이터. 운영 주소 `https://app.sharely.stream`에 배포함
+PR: [#25](https://github.com/GWANGUIAN/sharely/pull/25) · 2026-12-31, MacBook과 iOS 27.3, 17.0, 15.2 시뮬레이터. 운영 주소 `https://app.sharely.stream`에 배포함
 
 **완료한 것**
 - `apps/web`: 홈 화면 앱, 서비스 워커, 접속 기기 확인 Worker. 구조는 [아이폰 웹앱](../architecture/web.md)
