@@ -13,7 +13,7 @@ android {
     namespace = 'app.sharely.android'
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId = 'app.sharely.android'
+        applicationId = 'stream.sharely.app'
         minSdk = rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
         versionCode = major * 1_000_000 + minor * 1_000 + patch

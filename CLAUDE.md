@@ -7,7 +7,7 @@
 
 ## 도메인과 식별자
 - `sharely.stream` 랜딩 / `app.sharely.stream` 아이폰 웹앱 / `relay.sharely.stream` 중계 서버
-- 철자는 항상 **sharely**. Android `app.sharely.android`, 데스크톱 `app.sharely.desktop`, 패키지 `@sharely/*`
+- 철자는 항상 **sharely**. Android `stream.sharely.app`(Kotlin 코드의 패키지는 `app.sharely.android`), 데스크톱 `app.sharely.desktop`, 패키지 `@sharely/*`
 
 ## 구조 규칙
 - 의존 방향: `apps → features → client, ui → core, protocol, crypto`. 거꾸로 가져오지 않는다.

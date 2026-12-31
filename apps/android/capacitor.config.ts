@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 export default {
-  appId: "app.sharely.android",
+  appId: "stream.sharely.app",
   appName: "Sharely",
   webDir: "dist",
   // The log would repeat what goes over the bridge.

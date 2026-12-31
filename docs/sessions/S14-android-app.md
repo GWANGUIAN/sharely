@@ -137,6 +137,8 @@ S20+가 USB로 연결되어 있으니 실제 폰에서 확인하면서 진행해
 ```
 
 ## 세션 결과
+> 세션이 끝난 뒤 패키지 이름을 `app.sharely.android`에서 `stream.sharely.app`으로 바꿨습니다. [이유](../manual-tasks.md#m-11-구글-android-개발자-등록)
+
 PR: [#22](https://github.com/GWANGUIAN/sharely/pull/22) · 2026-12-31, Galaxy S20+(Android 13)와 Android 17 에뮬레이터
 
 **완료한 것**

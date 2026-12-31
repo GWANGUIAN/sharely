@@ -40,7 +40,7 @@
 ## 식별자
 | 항목 | 값 | 새 앱 |
 |---|---|---|
-| Android | `app.sharely.android` | 유지. 서명키가 달라 **기존 앱 삭제 후 설치** |
+| Android | `app.sharely.android` | `stream.sharely.app`으로 변경([이유](../manual-tasks.md#m-11-구글-android-개발자-등록)). 이름이 달라 **기존 앱과 나란히 설치**되므로 기존 앱 제거 안내 필요 |
 | macOS | `app.sharely.desktop` | 유지 |
 | Windows 설치 ID | `E8F2A1B0-4C7D-4E9F-A3B1-6D2C8E0F9147` (Inno Setup) | 설치 방식이 달라 이어지지 않음. 기존 앱 제거 안내 필요 |
 | 연결 링크 | `sharely://pair` | `https://app.sharely.stream/pair`로 변경 |
