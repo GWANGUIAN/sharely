@@ -180,13 +180,17 @@ GitHub의 `production` 환경에 등록합니다.
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.sharely\sharely-release.jks")) | gh secret set ANDROID_KEYSTORE_BASE64 --env production
 ```
 ```powershell
-gh secret set ANDROID_KEYSTORE_PASSWORD --env production
+"sharely" | gh secret set ANDROID_KEY_ALIAS --env production
+```
+비밀번호는 키가 열리는지 먼저 확인하고 등록합니다. 세 줄을 순서대로 실행합니다. 둘째 줄에서 `sharely`가 있는 목록이 나와야 셋째 줄로 갑니다. 키와 파일의 비밀번호가 같으므로 두 이름에 같은 값을 넣습니다.
+```powershell
+$env:KEY_PASSWORD = [Net.NetworkCredential]::new("", (Read-Host "Password" -AsSecureString)).Password
 ```
 ```powershell
-gh secret set ANDROID_KEY_ALIAS --env production
+& "$env:ProgramFiles\Android\Android Studio1\jbr\bin\keytool.exe" -list -keystore "$HOME\.sharely\sharely-release.jks" -storepass:env KEY_PASSWORD
 ```
 ```powershell
-gh secret set ANDROID_KEY_PASSWORD --env production
+"ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_PASSWORD" | ForEach-Object { $env:KEY_PASSWORD | gh secret set $_ --env production }; Remove-Item Env:KEY_PASSWORD
 ```
 
 **기존 앱 사용자:** 새 앱은 패키지 이름이 달라 예전 앱 옆에 따로 설치됩니다. 헷갈리지 않게 예전 앱은 삭제하도록 안내합니다.

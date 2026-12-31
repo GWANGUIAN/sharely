@@ -22,7 +22,8 @@ if (!existsSync(join(project, "app", "google-services.json")))
   stop("Without android/app/google-services.json nothing could wake the app.");
 
 const password = env.ANDROID_KEYSTORE_PASSWORD ?? (await askPassword());
-if (!opens(password)) stop("The password does not open the key.");
+const problem = keyProblem(password);
+if (problem) stop(`The key does not open: ${problem}`);
 const signing = {
   ...env,
   JAVA_HOME: javaHome,
@@ -65,17 +66,21 @@ function run(program: string, parameters: string[], cwd: string, variables: Node
 async function askPassword(): Promise<string> {
   for (let attempt = 1; attempt < 3; attempt++) {
     const answer = await askHidden("Password of the key: ");
-    if (opens(answer)) return answer;
+    if (!keyProblem(answer)) return answer;
     console.error("That password does not open the key.");
   }
   return askHidden("Password of the key: ");
 }
 
-function opens(candidate: string): boolean {
+/** What `keytool` says, which tells a wrong password from a damaged file. It repeats neither. */
+function keyProblem(candidate: string): string | null {
   const keytool = join(javaHome, "bin", "keytool");
-  const parameters = ["-list", "-keystore", keystore, "-storepass:env", "CANDIDATE"];
-  const variables = { ...env, CANDIDATE: candidate };
-  return spawnSync(keytool, parameters, { env: variables, stdio: "ignore" }).status === 0;
+  const parameters = ["-J-Duser.language=en", "-list", "-keystore", keystore];
+  const { status, stdout } = spawnSync(keytool, [...parameters, "-storepass:env", "CANDIDATE"], {
+    env: { ...env, CANDIDATE: candidate },
+    encoding: "utf8",
+  });
+  return status === 0 ? null : (stdout?.split("\n")[0] ?? "keytool does not start");
 }
 
 async function askHidden(question: string): Promise<string> {

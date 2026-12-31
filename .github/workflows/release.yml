@@ -204,10 +204,11 @@ jobs:
       - name: Show the tools
         working-directory: apps/desktop/src-tauri
         run: |
-          rustup show active-toolchain || rustup toolchain install
+          rustup toolchain install
           cargo --version
           xcrun --sdk macosx --show-sdk-version
-          xcrun --find codesign SetFile
+          xcrun --find codesign
+          xcrun --find SetFile
       - run: pnpm install --frozen-lockfile --filter "@sharely/desktop..."
       # The certificate is only on this computer during this step.
       - name: Build and sign
