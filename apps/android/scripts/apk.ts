@@ -1,6 +1,6 @@
 // Builds the signed file that people download. Asks for the password of the key, unless
 // ANDROID_KEYSTORE_PASSWORD is set, as in a workflow. The password goes nowhere but to the build.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
@@ -21,7 +21,8 @@ if (!existsSync(keystore)) stop(`No key at ${keystore}. See M-10.`);
 if (!existsSync(join(project, "app", "google-services.json")))
   stop("Without android/app/google-services.json nothing could wake the app.");
 
-const password = env.ANDROID_KEYSTORE_PASSWORD ?? (await askHidden("Password of the key: "));
+const password = env.ANDROID_KEYSTORE_PASSWORD ?? (await askPassword());
+if (!opens(password)) stop("The password does not open the key.");
 const signing = {
   ...env,
   JAVA_HOME: javaHome,
@@ -58,6 +59,23 @@ function run(program: string, parameters: string[], cwd: string, variables: Node
   } catch {
     stop(`${program} failed.`); // It has said why.
   }
+}
+
+/** Asks again after a mistake, before the long build. */
+async function askPassword(): Promise<string> {
+  for (let attempt = 1; attempt < 3; attempt++) {
+    const answer = await askHidden("Password of the key: ");
+    if (opens(answer)) return answer;
+    console.error("That password does not open the key.");
+  }
+  return askHidden("Password of the key: ");
+}
+
+function opens(candidate: string): boolean {
+  const keytool = join(javaHome, "bin", "keytool");
+  const parameters = ["-list", "-keystore", keystore, "-storepass:env", "CANDIDATE"];
+  const variables = { ...env, CANDIDATE: candidate };
+  return spawnSync(keytool, parameters, { env: variables, stdio: "ignore" }).status === 0;
 }
 
 async function askHidden(question: string): Promise<string> {
