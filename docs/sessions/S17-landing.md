@@ -102,7 +102,7 @@ Sharely S17 "랜딩 페이지와 README" 세션을 진행해 줘.
 ```
 
 ## 세션 결과
-PR: PR_LINK
+PR: [#28](https://github.com/GWANGUIAN/sharely/pull/28)
 
 **완료한 것**
 
