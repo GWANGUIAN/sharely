@@ -1,0 +1,94 @@
+name: Deploy servers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/relay/**
+      - apps/web/**
+      - packages/**
+      - tools/admin/**
+      - pnpm-lock.yaml
+      - .github/workflows/deploy.yml
+      - "!**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One after another. Stopping halfway could leave a migration without its code.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  # A new version of the relay closes every connection for a moment, so only when it has changed.
+  changes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relay: ${{ steps.changes.outputs.relay }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Without a commit to compare with, as when started by hand, everything is deployed.
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" && git diff --quiet "$BEFORE" HEAD -- \
+            apps/relay packages/core packages/protocol packages/crypto tools/admin pnpm-lock.yaml \
+            .github/workflows/deploy.yml ":(exclude)*.md"; then
+            echo "relay=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "relay=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  relay:
+    needs: changes
+    if: needs.changes.outputs.relay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sharely/relay --filter @sharely/protocol --filter @sharely/core test
+      # Migrates, deploys, checks the health and goes back to the old version if that fails.
+      - run: pnpm --filter @sharely/relay release production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # After the relay, because the pages may use what is new there.
+  web:
+    needs: [changes, relay]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      (needs.relay.result == 'success' || needs.relay.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      # Builds, deploys, checks the health and goes back to the old version if that fails.
+      - run: pnpm --filter @sharely/web release
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
