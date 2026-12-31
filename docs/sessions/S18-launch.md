@@ -10,7 +10,7 @@ Windows, MacBook, S20+, iPhone · 브랜치 `chore/launch-1.0`
 
 ## 선행 조건
 - S17 병합
-- [M-11 개발자 등록](../manual-tasks.md#m-11-구글-android-개발자-등록)
+- [M-11 개발자 등록](../manual-tasks.md#m-11-구글-android-개발자-등록), [M-22 Android 앱 직접 확인](../manual-tasks.md#m-22-android-앱-직접-확인)
 
 ## 먼저 읽을 문서
 - [product/vision.md](../product/vision.md)

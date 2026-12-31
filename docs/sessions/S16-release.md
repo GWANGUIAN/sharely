@@ -36,6 +36,13 @@ Windows (맥 빌드와 결과 확인은 MacBook) · 브랜치 `ci/release`
 - CI에서 필요한 비밀값은 `.p12` 파일과 그 비밀번호입니다([M-18](../manual-tasks.md#m-18-macos-서명-인증서)). 임시 키체인에 넣고, 끝나면 지웁니다. 신뢰 설정 없이도 서명됩니다.
 - 유료 인증서가 생기면 `APPLE_SIGNING_IDENTITY`와 공증용 환경 변수를 넣는 것으로 바뀝니다. 신원이 바뀌므로 권한을 한 번 다시 켜야 합니다.
 
+## S14에서 넘어온 것
+- APK는 `pnpm --filter @sharely/android apk`로 만듭니다(`apps/android/scripts/apk.ts`). 터미널에서는 비밀번호를 묻고, CI에서는 `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`를 읽습니다. `JAVA_HOME`과 `ANDROID_HOME`도 필요합니다.
+- 비밀값 4개는 `production` 환경에 있습니다. `ANDROID_KEYSTORE_BASE64`를 파일로 풀어 경로를 넘기고, 끝나면 지웁니다. `GOOGLE_SERVICES_JSON`도 `apps/android/android/app/google-services.json`에 둬야 합니다. 없으면 빌드가 멈춥니다.
+- 서명키의 SHA-256 지문은 `bb3f63207df710826a09c4abb4b804a2bb5e8336272209b00497ed9d56ca1755`입니다. 스크립트가 끝에 출력하므로 다르면 배포하지 않습니다.
+- 버전 코드는 `apps/android/package.json`의 버전에서 계산합니다(1.2.3 → 1002003).
+- 앱은 GitHub의 최신 릴리스에서 `.apk` 파일을 찾습니다. 태그는 `v1.2.3` 형식이어야 합니다. 첫 릴리스에서 내려받기와 덮어 설치를 확인합니다.
+
 ## 작업
 1. 버전 하나로 모든 앱 관리, 변경 기록 자동 생성
 2. `v*` 태그: 검사 → Windows, macOS, Android 병렬 빌드 → 서명 → 초안 릴리스 → 확인 → 공개. macOS는 [맥북 러너](#맥북-러너)에서 실행

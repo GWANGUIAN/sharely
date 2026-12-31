@@ -24,7 +24,7 @@ gh secret set 이름 --env production
 | ID | 작업 | 필요한 시점 | 상태 |
 |---|---|---|---|
 | [M-01](#m-01-커밋-이메일-설정) | 커밋 이메일 설정 | S01 전 | ☑ |
-| [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☐ (Android Studio 업데이트만 남음, S14 전) |
+| [M-02](#m-02-windows-개발-도구) | Windows 개발 도구 | S02, S05 전 | ☑ |
 | [M-03](#m-03-이미지-생성) | 이미지 생성 | S10 전(앱용), S17 전(랜딩용) | ☑ (L-01, L-02는 2배 확대본으로 교체, S17 전) |
 | [M-04](#m-04-cloudflare-cli-확인) | Cloudflare CLI 확인 | S08 전 | ☑ |
 | [M-05](#m-05-r2-켜기) | R2 켜기 | S08 전 | ☑ |
@@ -32,7 +32,7 @@ gh secret set 이름 --env production
 | [M-07](#m-07-테스트용-iphone) | 테스트용 iPhone | S15 전 | ☐ |
 | [M-08](#m-08-android-폰-연결) | Android 폰 연결 | S06, S14 전 | ☑ (S14 때 다시 연결) |
 | [M-09](#m-09-firebase와-fcm) | Firebase와 FCM | S13 전 | ☐ (FCM 등록 끝, 7번과 8번 남음) |
-| [M-10](#m-10-android-배포-서명키) | Android 배포 서명키 | S14 전 | ☐ |
+| [M-10](#m-10-android-배포-서명키) | Android 배포 서명키 | S14 전 | ☐ (만들기와 GitHub 등록 끝, 백업 확인 필요) |
 | [M-11](#m-11-구글-android-개발자-등록) | 구글 Android 개발자 등록 | S16 전 | ☐ |
 | [M-12](#m-12-맥북-준비) | 맥북 준비 | S12 전 | ☐ |
 | [M-13](#m-13-업데이트-서명키) | 업데이트 서명키 | S16 전 | ☐ |
@@ -44,6 +44,7 @@ gh secret set 이름 --env production
 | [M-19](#m-19-windows-앱-직접-확인) | Windows 앱 직접 확인 | S16 전 | ☐ |
 | [M-20](#m-20-맥북-배포-러너) | 맥북 배포 러너 | S16 중, 배포할 때마다 | ☐ (`ci-runner` 계정은 있음) |
 | [M-21](#m-21-macos-앱-직접-확인) | macOS 앱 직접 확인 | S16 전 | ☐ |
+| [M-22](#m-22-android-앱-직접-확인) | Android 앱 직접 확인 | S18 전 | ☐ |
 
 ---
 
@@ -57,7 +58,7 @@ git config --local user.email "$(gh api user --jq '"\(.id)+\(.login)@users.norep
 **확인:** `git config user.email` 결과가 `@users.noreply.github.com`으로 끝나면 됩니다. MacBook에서도 한 번 실행합니다.
 
 ## M-02 Windows 개발 도구
-2026-12-30 확인 결과: Node 24와 pnpm 있음, Android Studio와 SDK 있음, Rust 1.101 설치 및 빌드 확인, Visual Studio Build Tools 2022의 C++ 도구와 Windows SDK 있음, **Android Studio는 2026.1.3이라 업데이트 필요**, `wrangler`는 전역 설치 없음(S08에서 `apps/relay`에 설치), Java는 PATH에 없음(Android Studio에 포함된 것을 사용).
+2026-12-31 확인 결과: Node 24와 pnpm 있음, Android Studio와 SDK 있음, Rust 1.101 설치 및 빌드 확인, Visual Studio Build Tools 2022의 C++ 도구와 Windows SDK 있음, Android Studio 2026.2.3(`C:\Program Files\Android\Android Studio1`), `wrangler`는 전역 설치 없음(S08에서 `apps/relay`에 설치), Java는 PATH에 없음(Android Studio에 포함된 것을 사용).
 
 1. Rust 설치([안내](https://v2.tauri.app/start/prerequisites/)):
 ```powershell
@@ -194,13 +195,19 @@ gh secret set ANDROID_KEY_PASSWORD --env production
 ## M-11 구글 Android 개발자 등록
 2027년부터 직접 설치하는 APK에도 개발자 확인이 확대될 예정입니다. 미리 등록해 두면 지인이 복잡한 설치 절차를 거치지 않아도 됩니다.
 
-1. [안내 페이지](https://developer.android.com/developer-verification/guides)에서 Android Developer Console 가입으로 이동합니다.
+1. [Android Developer Console](https://android.google.com/developerconsole)에서 가입합니다. 2단계 인증을 켠 Google 계정, 이름과 주소가 있는 Google 결제 프로필, 연락용 이메일이 필요합니다.
 2. **Limited distribution**(무료, 최대 50대, 신분증 없음)을 고릅니다. 받는 사람은 초대를 수락해야 합니다.
-3. 패키지 `app.sharely.android`를 등록하고, [M-10](#m-10-android-배포-서명키) 키로 서명한 APK를 올려 소유를 증명합니다. APK는 S14에서 만듭니다.
+3. 패키지 `app.sharely.android`와 [M-10](#m-10-android-배포-서명키) 키의 SHA-256 지문을 등록합니다.
+   `bb3f63207df710826a09c4abb4b804a2bb5e8336272209b00497ed9d56ca1755`
+4. 콘솔이 APK를 요구하면, 화면에 나온 **확인용 글과 파일 이름**을 Claude에게 알려 줍니다. Claude가 앱의 `assets` 폴더에 넣습니다.
+5. APK를 만들어 올립니다. 비밀번호는 직접 입력합니다. `apps/android/android/app/build/outputs/apk/release/app-release.apk`에 생깁니다.
+```powershell
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio1\jbr"; pnpm --filter @sharely/android apk
+```
 
 가입과 약관 동의는 사용자가, APK 준비와 화면 안내는 Claude가 합니다. 50대가 넘을 것 같으면 $25 전체 배포 계정으로 올릴 수 있지만 반대로는 내려갈 수 없습니다.
 
-**확인:** 콘솔에 패키지가 등록됨으로 표시됩니다. 한국 적용 날짜도 이때 다시 확인합니다.
+**확인:** 콘솔에 패키지가 등록됨으로 표시됩니다. 2026-12-31에 확인한 [공식 안내](https://developer.android.com/developer-verification/guides)에는 한국 날짜가 없고 2027년 전 세계 확대라고만 되어 있어, 이때 다시 확인합니다.
 
 ## M-12 맥북 준비
 S12는 맥북에서 Claude Code를 열어 진행합니다.
@@ -322,3 +329,10 @@ chmod 700 ~
 5. **로그인할 때 시작:** 켠 뒤 로그아웃했다가 로그인합니다. 창 없이 메뉴 막대에만 떠야 합니다.
 6. **여러 데스크톱:** 다른 데스크톱이나 전체 화면 앱에서 `⇧⌘Space`를 누르면 빠른 패널이 그 자리에 떠야 합니다.
 7. **macOS 27:** 업데이트하게 되면 권한 안내와 단축키가 그대로 되는지 봅니다.
+
+## M-22 Android 앱 직접 확인
+S14에서 확인하지 못한 항목입니다. S20+에는 서명한 0.1.0이 설치되어 있습니다. 다르게 나오면 Claude에게 알려 주세요.
+
+1. **운영 서버와 QR:** PC 앱의 "기기 추가"에 나온 QR을 폰의 `QR 찍기`로 찍어 연결하고, 텍스트와 파일을 양쪽에서 한 번씩 보냅니다. 첫 기기라면 운영 등록키가 필요합니다.
+2. **브라우저로 설치:** 첫 릴리스가 나오면 앱을 지우고 폰의 브라우저로 APK를 받아 설치합니다. 접근성을 켤 때 막히면, 앱의 안내대로 앱 정보의 `⋮` → "제한된 설정 허용"으로 풀리는지 봅니다.
+3. **자동 보내기:** 설정에서 켜고 접근성 권한을 허용한 뒤, 다른 앱에서 글을 3번 복사합니다. PC에 모두 도착해야 합니다.

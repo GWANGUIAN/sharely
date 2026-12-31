@@ -35,6 +35,7 @@
 | `pnpm device create --as pc` | 명령줄 가상 기기. `invite`, `join`, `send`, `listen` 등도 있음. [사용법](docs/architecture/client.md#명령줄-가상-기기) |
 | `pnpm --filter @sharely/desktop dev` | Windows, macOS 앱 개발 실행. 운영 서버에는 연결되지 않음 |
 | `pnpm --filter @sharely/desktop installer` | Windows 설치 파일이나 macOS DMG(실행한 OS의 것). `apps/desktop/src-tauri/target/release/bundle/`의 `nsis/`, `dmg/`에 생김 |
+| `pnpm --filter @sharely/android apk` | 서명한 Android APK. 서명키 비밀번호를 물어봄. `JAVA_HOME` 필요 |
 | `pnpm --filter @sharely/brand icons` | 로고 SVG에서 모든 아이콘을 다시 만듦 |
 
 - 여러 패키지가 쓰는 외부 라이브러리 버전은 `pnpm-workspace.yaml`의 catalog에 적고 `"catalog:"`로 가져온다.

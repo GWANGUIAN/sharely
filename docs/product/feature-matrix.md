@@ -1,17 +1,17 @@
 # 기기별 기능표
 
-Windows는 [S05](../research/windows-hotkeys-result.md)와 [S11](../research/windows-app-result.md), Android는 [S06](../research/mobile-result.md)의 측정 결과입니다. 아이폰은 [S06b](../research/iphone-result.md)에서 시뮬레이터로 확인했으며, `미검증`인 항목은 [S15](../sessions/S15-iphone-web.md)의 실제 iPhone에서 확정합니다. macOS는 [S12](../research/macos-app-result.md)에서 macOS 26으로 확인했고, macOS 27은 미검증입니다. 확정 전에는 랜딩이나 앱 문구에서 약속하지 않습니다.
+Windows는 [S05](../research/windows-hotkeys-result.md)와 [S11](../research/windows-app-result.md), Android는 [S06](../research/mobile-result.md)과 [S14](../sessions/S14-android-app.md#세션-결과)의 측정 결과입니다. 아이폰은 [S06b](../research/iphone-result.md)에서 시뮬레이터로 확인했으며, `미검증`인 항목은 [S15](../sessions/S15-iphone-web.md)의 실제 iPhone에서 확정합니다. macOS는 [S12](../research/macos-app-result.md)에서 macOS 26으로 확인했고, macOS 27은 미검증입니다. 확정 전에는 랜딩이나 앱 문구에서 약속하지 않습니다.
 
 | 기능 | Windows | macOS | Android | iPhone 웹앱 |
 |---|---|---|---|---|
 | 앱 밖에서 보내기 | `Ctrl+Shift+C` | `⌘+Shift+C` | 공유 시트, 텍스트 선택 메뉴, 빠른 설정 타일 | 단축어 앱(선택 기능, 기본 꺼짐. 설치 과정은 iPhone이 없어 미검증) |
-| 복사만 하면 자동 공유 | 선택 기능, 기본 꺼짐 | 선택 기능, 기본 꺼짐 | 실험 기능, 기본 꺼짐(접근성 권한 필요) | 불가 |
+| 복사만 하면 자동 공유 | 선택 기능, 기본 꺼짐 | 선택 기능, 기본 꺼짐 | 실험 기능, 기본 꺼짐(접근성 권한 필요. 기본 Android 17에서는 감지 안 됨) | 불가 |
 | 앱 밖에서 붙여넣기 | `Ctrl+Shift+V` | `⌘+Shift+V` | 받은 내용을 기본 클립보드에 자동 저장(선택 기능) | 불가 |
 | 앱 안에서 복사 | 가능 | 가능 | 가능 | 버튼으로 가능 |
 | 앱 안에서 클립보드 보내기 | 가능 | 가능 | 가능 | 버튼 + "붙여넣기" 확인 |
 | 파일 보내기 | 끌어놓기, 선택, 탐색기 복사 | 끌어놓기, 선택, Finder 복사 | 공유 시트, 선택(카메라 포함) | 선택 |
 | 받은 파일 저장 | 다운로드 폴더 자동 저장 | 다운로드 폴더 자동 저장 | 다운로드 폴더 | 공유/저장 버튼 |
-| 닫혀 있을 때 알림 | 트레이 상주 | 메뉴 막대 상주 | FCM(S20+에서 1초 안에 도착) | Web Push(iOS 16.4+, 홈 화면 설치 후. 실제 iPhone 수신은 미검증) |
+| 닫혀 있을 때 알림 | 트레이 상주 | 메뉴 막대 상주 | FCM(S20+에서 앱이 꺼진 상태로 1.2~3.6초) | Web Push(iOS 16.4+, 홈 화면 설치 후. 실제 iPhone 수신은 미검증) |
 | QR 보여 주기(이미 연결된 기기) | 가능 | 가능 | 가능 | 가능 |
 | QR 스캔 | 카메라가 있으면 가능(후순위) | 카메라가 있으면 가능(후순위) | 가능 | 웹앱 안에서만(시뮬레이터에 카메라가 없어 미검증) |
 | 6자리 코드 | 가능 | 가능 | 가능 | 가능 |

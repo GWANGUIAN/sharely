@@ -127,6 +127,13 @@ databaseContract("내 저장소", async () => ({ open: () => openMyDatabase() })
 - `FileSink.ref`는 완성 전후로 같은 파일을 가리켜야 합니다. 완성 직후 꺼져도 다시 받지 않기 위해서입니다.
 - 테스트는 Vitest 안에서 돌아야 합니다. Rust나 Kotlin 구현은 웹뷰 쪽 어댑터를 통해 실제 기기에서 실행하거나, 같은 항목을 그 언어의 테스트로 옮깁니다.
 
+## Android: 화면과 네이티브가 번갈아 쓰기
+Android에는 웹뷰의 `client`와 앱이 닫혀 있을 때 일하는 Kotlin 구현이 있습니다. 둘은 같은 데이터베이스를 쓰지만 **동시에 쓰지 않습니다**. 누가 쓸지는 네이티브의 `Ownership`이 정합니다.
+
+- 화면이 앞에 있으면 화면이, 뒤로 가면 네이티브가 씁니다. 넘기기 전에 하던 저장을 마치고, 3초 안에 답이 없으면 네이티브가 가져옵니다. 그 뒤에 화면이 쓰는 것은 거부합니다.
+- 화면이 돌려받으면 데이터베이스를 다시 읽습니다.
+- 저장 형식을 바꾸면 `apps/android`의 Kotlin 코드(`engine`, `protocol`)도 함께 바꿉니다. 암호화는 `packages/crypto/vectors`로 맞는지 확인합니다.
+
 ## 장애 시험 도구
 `@sharely/testing`에 가짜 서버(`FakeRelay`), 가짜 시계(`createFakeClock`), 고장 나는 네트워크(`createFaultyNetwork`: 지연, 유실, 끊김, 오프라인, 절전)가 있습니다. 시드가 같으면 같은 순서로 고장 납니다. 가짜 서버와 실제 서버는 같은 `relayContract`를 통과합니다.
 

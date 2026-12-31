@@ -2,7 +2,7 @@
 
 ## 지금 할 일
 
-1. [S14 문서](sessions/S14-android-app.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
+1. [S15 문서](sessions/S15-iphone-web.md)의 "복사용 프롬프트"를 새 세션에 붙여 넣습니다.
 2. 세션이 끝나고 PR을 병합하면 다음 번호로 넘어갑니다.
 
 ## 문서 지도
@@ -38,7 +38,7 @@
 | [S11 Windows 앱](sessions/S11-windows-app.md) | 완료 | [#18](https://github.com/GWANGUIAN/sharely/pull/18) |
 | [S12 macOS 앱](sessions/S12-macos-app.md) | 완료(Windows와의 전송, macOS 27 미확인) | [#17 검증](https://github.com/GWANGUIAN/sharely/pull/17), [#20](https://github.com/GWANGUIAN/sharely/pull/20) |
 | [S13 알림 서버](sessions/S13-push.md) | 완료(iPhone 미검증) | [#21](https://github.com/GWANGUIAN/sharely/pull/21) |
-| [S14 Android 앱](sessions/S14-android-app.md) | 대기 | |
+| [S14 Android 앱](sessions/S14-android-app.md) | 완료(운영 서버 연결 등 일부 미확인) | [#22](https://github.com/GWANGUIAN/sharely/pull/22) |
 | [S15 아이폰 웹앱](sessions/S15-iphone-web.md) | 대기 | |
 | [S16 배포와 자동 업데이트](sessions/S16-release.md) | 대기 | |
 | [S17 랜딩 페이지와 README](sessions/S17-landing.md) | 대기 | |
