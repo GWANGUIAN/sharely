@@ -110,3 +110,41 @@ jobs:
           cargo test --locked
       - run: pnpm --filter @sharely/desktop test
         if: steps.changes.outputs.skip != 'true'
+
+  # The Kotlin part of the Android app. Its texts, colours and fonts come from the shared packages.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Detect changes that matter here
+        id: changes
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- apps/android packages/crypto/vectors packages/i18n \
+            packages/tokens packages/brand pnpm-lock.yaml .github/workflows/ci.yml; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.changes.outputs.skip != 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changes.outputs.skip != 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.changes.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: pnpm install --frozen-lockfile --filter "@sharely/android..."
+        if: steps.changes.outputs.skip != 'true'
+      - run: pnpm --filter @sharely/android sync
+        if: steps.changes.outputs.skip != 'true'
+      - name: Test and compile the Kotlin code
+        if: steps.changes.outputs.skip != 'true'
+        working-directory: apps/android/android
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --console=plain

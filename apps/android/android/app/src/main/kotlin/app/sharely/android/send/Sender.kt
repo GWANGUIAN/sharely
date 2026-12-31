@@ -1,5 +1,6 @@
 package app.sharely.android.send
 
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.widget.Toast
 import app.sharely.android.App
@@ -63,7 +64,8 @@ object Sender {
             to.use(app)
             // The page sends it when it is in front, and shows that itself.
             if (app.courier.isPageOwner) return@launch
-            val isStored = withTimeoutOrNull(ANSWER_MS) {
+            // Without a network there is nothing to wait for.
+            val isStored = hasNetwork(app) && withTimeoutOrNull(ANSWER_MS) {
                 app.courier.stored.first { it == saved.last() }
             } != null
             say(
@@ -77,6 +79,9 @@ object Sender {
             )
         }
     }
+
+    private fun hasNetwork(app: App): Boolean =
+        app.getSystemService(ConnectivityManager::class.java).activeNetwork != null
 
     private fun Targets.use(app: App) {
         if (this is Targets.Only) deviceIds.forEach(app.shareTargets::used)
@@ -93,5 +98,4 @@ object Sender {
         val file = files.copy(uri, FILE_BYTES)
         return file to if (file.ref.isEmpty()) null else previewOf(files, file)
     }
-
 }
