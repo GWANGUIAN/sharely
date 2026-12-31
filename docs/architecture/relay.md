@@ -136,7 +136,7 @@ S08에서 잰 CPU 시간은 조각 업로드와 다운로드가 1~4ms, Durable O
 | `pnpm admin key list` / `key revoke <id>` | 목록 / 폐기 |
 | `pnpm admin usage` | 공간 수와 파일 용량 |
 | `pnpm --filter @sharely/relay secrets <환경>` | **없는** 비밀값만 만들어 등록. 화면에 나오지 않음. FCM 키는 [M-09](../manual-tasks.md#m-09-firebase와-fcm) |
-| `pnpm --filter @sharely/relay release <환경>` | 아래 순서로 배포 |
+| `pnpm --filter @sharely/relay release <환경>` | 아래 순서로 배포. 배포와 되돌리기 코드는 웹앱과 함께 `tools/admin`에 있음 |
 | `pnpm --filter @sharely/relay smoke <환경> <주소>` | 가상 기기로 전체 흐름을 확인하고 공간 삭제 |
 
 `pnpm admin`에 `--env preview`를 붙이면 미리보기에서 실행합니다. 등록키를 발급하려면 `~/.sharely/relay-<환경>.pepper`가 필요합니다([M-14](../manual-tasks.md#m-14-web-push-키와-서버-비밀값)).

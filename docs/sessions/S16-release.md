@@ -43,6 +43,11 @@ Windows (맥 빌드와 결과 확인은 MacBook) · 브랜치 `ci/release`
 - 버전 코드는 `apps/android/package.json`의 버전에서 계산합니다(1.2.3 → 1002003).
 - 앱은 GitHub의 최신 릴리스에서 `.apk` 파일을 찾습니다. 태그는 `v1.2.3` 형식이어야 합니다. 첫 릴리스에서 내려받기와 덮어 설치를 확인합니다.
 
+## S15에서 넘어온 것
+- 웹앱은 `pnpm --filter @sharely/web release`로 배포합니다([아이폰 웹앱](../architecture/web.md)). S15에서는 맥북에서 직접 배포했습니다. `main` 병합 때 배포하는 워크플로는 `deploy-relay.yml`을 본떠 만들고, relay가 먼저 끝나게 합니다. 배포와 되돌리기 코드(`tools/admin/src/release.ts`)는 이미 함께 씁니다.
+- `/download/windows|macos|android`는 이미 있습니다. **릴리스의 파일 이름을 `Sharely-windows.exe`, `Sharely-macos.dmg`, `Sharely-android.apk`로 고정해야 합니다.** 첫 릴리스에서 세 주소를 확인합니다.
+- 새 도메인을 만든 직후 배포한 컴퓨터가 주소를 찾지 못하면 "배포했지만 확인하지 못함"으로 끝납니다. 되돌린 것이 아닙니다.
+
 ## 작업
 1. 버전 하나로 모든 앱 관리, 변경 기록 자동 생성
 2. `v*` 태그: 검사 → Windows, macOS, Android 병렬 빌드 → 서명 → 초안 릴리스 → 확인 → 공개. macOS는 [맥북 러너](#맥북-러너)에서 실행
@@ -50,7 +55,7 @@ Windows (맥 빌드와 결과 확인은 MacBook) · 브랜치 `ci/release`
 4. 파일 해시와 출처 증명 첨부
 5. Tauri 업데이트 정보 파일과 서명, 앱 안 업데이트 화면. 전송 중에는 설치하지 않음
 6. Android 최신 버전 정보와 최소 지원 버전
-7. `/download/windows|macos|android` 고정 주소. 랜딩 전까지 임시 연결
+7. `/download/windows|macos|android` 고정 주소에 맞춘 릴리스 파일 이름
 8. Apple과 Windows 인증서가 있으면 정식 서명하는 조건 준비
 9. 되돌리는 절차 문서
 10. 가능한 작업은 Cloudflare API 토큰 대신 더 짧은 수명의 인증이 지원되는지 확인

@@ -21,7 +21,7 @@ S01부터 순서대로, 코드 블록 전체를 복사해 새 Claude Code 세션
 | [S12. macOS 앱](#s12-macos-앱) | **MacBook** (맥에서 Claude Code 실행) |
 | [S13. 알림 서버](#s13-알림-서버) | Windows |
 | [S14. Android 앱](#s14-android-앱) | Windows + Galaxy S20+ |
-| [S15. 아이폰 웹앱](#s15-아이폰-웹앱) | Windows + iPhone |
+| [S15. 아이폰 웹앱](#s15-아이폰-웹앱) | MacBook + iOS 시뮬레이터 |
 | [S16. 배포와 자동 업데이트](#s16-배포와-자동-업데이트) | Windows (맥 빌드와 결과 확인은 MacBook) |
 | [S17. 랜딩 페이지와 README](#s17-랜딩-페이지와-readme) | Windows (맥 화면은 MacBook에서 촬영) |
 | [S18. 전체 점검과 1.0](#s18-전체-점검과-10) | Windows, MacBook, S20+, iPhone |
@@ -440,7 +440,7 @@ S20+가 USB로 연결되어 있으니 실제 폰에서 확인하면서 진행해
 
 ## S15. 아이폰 웹앱
 
-[세션 문서](S15-iphone-web.md) · 환경: Windows + iPhone
+[세션 문서](S15-iphone-web.md) · 환경: MacBook + iOS 시뮬레이터
 
 ```text
 Sharely S15 "아이폰 웹앱" 세션을 진행해 줘.

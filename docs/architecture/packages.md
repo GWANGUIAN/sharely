@@ -22,9 +22,9 @@ packages/
   testing/     가상 기기, 가짜 서버와 시계, 고장 나는 네트워크, 어댑터 계약 테스트
   config-typescript/  공유 tsconfig. base(DOM, Node 없음), web-crypto, web-network, react
 tools/
-  admin/       등록키 발급과 폐기
+  admin/       등록키 발급과 폐기, Worker 배포와 되돌리기
   device/      명령줄 가상 기기와 전송 측정
-spikes/        S06, S13 검증 코드. 검증 후 삭제하거나 정식 코드로 옮김
+spikes/        S06 검증 코드. 검증 후 삭제하거나 정식 코드로 옮김
 ```
 
 ## 의존 규칙
@@ -76,6 +76,8 @@ export interface PlatformCapabilities {
   autoShareOnCopy: boolean;
   backgroundClipboardWrite: boolean;
   push: "fcm" | "web-push" | "none";
+  clipboardAsks: boolean;
+  keepsFilesInside: boolean;
 }
 ```
 

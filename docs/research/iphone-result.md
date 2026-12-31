@@ -76,4 +76,4 @@ iPhone 18 Pro **시뮬레이터**, iOS 27.3(24C64), 한국어. Xcode 27.3, macOS
 | 문자 인증 코드 자동 완성 | 미검증. 시뮬레이터는 문자를 받을 수 없음. 숫자 키패드가 뜨는 것만 확인 |
 
 ## 실제 iPhone에서 확인할 것
-[S15](../sessions/S15-iphone-web.md#실제-iphone에서-먼저-확인할-것)에 옮겼습니다.
+[M-23](../manual-tasks.md#m-23-iphone-직접-확인)에 옮겼습니다.
