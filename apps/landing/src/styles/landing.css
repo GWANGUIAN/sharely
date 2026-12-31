@@ -45,11 +45,15 @@
 /*
  * Movement follows the scroll bar and costs no script. Browsers without it, and people who asked for
  * less of it, see the finished picture.
+ * Never the shorthand `animation`: the minifier would put the timeline into it, and browsers would
+ * ignore all of it. `scripts/check-build.ts` looks for that.
  */
 @utility rise {
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      animation: page-rise linear both;
+      animation-name: page-rise;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
     }

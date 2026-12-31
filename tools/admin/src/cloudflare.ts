@@ -9,7 +9,7 @@ export type Environment = (typeof ENVIRONMENTS)[number];
 export const nameOf = (environment: Environment) =>
   environment === "production" ? "sharely-relay" : "sharely-relay-preview";
 
-const ZONE = "sharely.stream";
+export const ZONE = "sharely.stream";
 const API = "https://api.cloudflare.com/client/v4";
 const PACKAGE = createRequire(import.meta.url).resolve("wrangler/package.json");
 export const WRANGLER = join(dirname(PACKAGE), "bin", "wrangler.js");
