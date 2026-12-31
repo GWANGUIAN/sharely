@@ -25,7 +25,7 @@ test("another window gets what it shows as plain data, and answers the same way"
   const { world, pc, mac, overlays } = await behindOtherApp();
   expect(overlays.state.get()).toEqual({
     ...{ locale: "en", keyboard: "pc" },
-    ...{ hud: null, panel: null },
+    ...{ hud: null, panel: null, preview: null },
   });
   await mac.space.sending.send("first", "all");
   await mac.space.sending.send("x".repeat(5_000), "all");

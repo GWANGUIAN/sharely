@@ -18,7 +18,7 @@ const languages = [
   { value: "en", label: "English" },
 ];
 
-type Toggle = "autoCopy" | "autoShare" | "preview" | "linkTitles";
+type Toggle = "autoCopy" | "autoShare" | "preview" | "linkTitles" | "pastePreview";
 
 /** What this device cannot do is left out. */
 export function SettingsPanel({ app, space }: { app: AppContext; space: Space }) {
@@ -42,6 +42,7 @@ export function SettingsPanel({ app, space }: { app: AppContext; space: Space })
     <div className="flex flex-col gap-8">
       {space.shortcuts && (
         <Section title={text("shortcut.title")}>
+          {toggle("pastePreview")}
           <ShortcutPanel runner={space.shortcuts} preferences={preferences} />
         </Section>
       )}

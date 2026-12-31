@@ -7,9 +7,24 @@ export type HotkeyError =
   /** Another app or the system uses it already. */
   "taken" | "unsupported";
 
+export type HotkeyArrow = "left" | "right";
+
+/** What happens between the press of a shortcut and its release. */
+export interface HotkeyHold {
+  /** The app in front does not get these keys meanwhile. A key that is held comes again. */
+  onArrow(arrow: HotkeyArrow): void;
+  /** Once for each press. `isSameApp`: no other app has come to the front since then. */
+  onRelease(isSameApp: boolean): void;
+}
+
 /** `accelerator` names physical keys, such as `Ctrl+Shift+KeyC`. */
 export interface HotkeyPort {
-  register(accelerator: string, onPress: () => void): Promise<Result<Unsubscribe, HotkeyError>>;
+  /** With `hold`, the shortcut goes on until its last key is released. */
+  register(
+    accelerator: string,
+    onPress: () => void,
+    hold?: HotkeyHold,
+  ): Promise<Result<Unsubscribe, HotkeyError>>;
   /** While one of these apps is in front, it gets the keys instead. Replaces the earlier list. */
   yieldTo(apps: readonly string[]): void;
 }

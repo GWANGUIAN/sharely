@@ -4,6 +4,7 @@ export {
   ShortcutHud,
   ShortcutItems,
   type ShortcutOverlayProps,
+  ShortcutPreview,
 } from "./app/shortcut-overlays.tsx";
 export { LocaleProvider, useText } from "./locale.tsx";
 export {

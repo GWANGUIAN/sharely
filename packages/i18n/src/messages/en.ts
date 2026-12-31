@@ -252,6 +252,9 @@ export const en: Record<keyof typeof ko, string> = {
   "settings.linkTitles": "Add the page title to links",
   "settings.linkTitlesBody":
     "This device opens the page to read its title. The devices that receive it don’t.",
+  "settings.pastePreview": "Preview before pasting",
+  "settings.pastePreviewBody":
+    "Shows the item while you hold the paste shortcut. Choose with ← and →, and let go to paste. When off, it pastes as soon as you press.",
   "settings.notifications": "Notifications",
   "settings.askPermission": "Turn on notifications",
   "settings.askPermissionBody": "Tells you about new items while you’re not looking at the app.",
@@ -322,6 +325,10 @@ export const en: Record<keyof typeof ko, string> = {
   "hud.allowed": "The shortcuts now work in other apps",
   "hud.notPasted": "It wasn’t pasted. Copy it in Sharely, then paste it.",
   "hud.notSent": "It wasn’t sent. Open Sharely to see why.",
+  "pastePreview.title": "Item to paste",
+  "pastePreview.older": "Older",
+  "pastePreview.newer": "Newer",
+  "pastePreview.release": "Let go to paste",
   "panel.title": "Paste an earlier item",
   "panel.search": "Find an item",
   "panel.hint": "↑↓ choose · Enter paste · Esc close",

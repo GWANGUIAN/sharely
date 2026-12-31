@@ -31,6 +31,8 @@ enum SystemRequest {
     HotkeyRegister {
         id: u32,
         accelerator: String,
+        /// Whether the page wants to know what happens until the keys are released.
+        holds: bool,
     },
     HotkeyRelease {
         id: u32,
@@ -142,8 +144,13 @@ fn run(handle: &AppHandle, request: SystemRequest, blobs: &[&[u8]]) -> Result<An
                 "canUpdate": !cfg!(debug_assertions),
             }))
         }
-        SystemRequest::HotkeyRegister { id, accelerator } => {
-            engine.register(id, &accelerator).map_err(Answer::error)?;
+        SystemRequest::HotkeyRegister {
+            id,
+            accelerator,
+            holds,
+        } => {
+            let registered = engine.register(id, &accelerator, holds);
+            registered.map_err(Answer::error)?;
             done()
         }
         SystemRequest::HotkeyRelease { id } => {

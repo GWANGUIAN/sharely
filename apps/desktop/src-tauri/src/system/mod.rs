@@ -26,6 +26,8 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 
+mod guards;
+
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
@@ -82,10 +84,21 @@ pub enum HotkeyError {
     Unsupported,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Arrow {
+    Left,
+    Right,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EngineEvent {
     /// With the number that it was registered with.
     Hotkey(u32),
+    /// While the keys of that shortcut are held.
+    HotkeyArrow(u32, Arrow),
+    /// Once after each `Hotkey` that was registered to be held.
+    HotkeyReleased { id: u32, is_same_app: bool },
     /// Another program copied a text.
     Copied { text: String, is_protected: bool },
 }

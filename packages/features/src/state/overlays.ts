@@ -2,9 +2,10 @@ import { createObservable, type Observable } from "@sharely/client";
 import type { Unsubscribe } from "@sharely/platform";
 import * as z from "zod/mini";
 import type { HudMessage } from "../shortcuts/hud-message.ts";
+import type { PreviewEntry } from "../shortcuts/paste-preview.tsx";
 import type { PanelEntry } from "../shortcuts/quick-panel.tsx";
 import type { AppCore } from "./app.ts";
-import type { ShortcutRunner } from "./shortcuts.ts";
+import type { PastePreview, ShortcutRunner } from "./shortcuts.ts";
 
 /** More would only make the panel slow to open. Older items are in the app itself. */
 const PANEL_ENTRIES = 200;
@@ -35,7 +36,7 @@ const hudMessage: z.ZodMiniType<HudMessage> = z.discriminatedUnion("kind", [
   plain("notSent"),
 ]);
 
-const panelEntry: z.ZodMiniType<PanelEntry> = z.object({
+const panelFields = {
   id: z.string(),
   kind: z.enum(["text", "link", "image", "file", "unknown"]),
   body: z.string(),
@@ -47,6 +48,12 @@ const panelEntry: z.ZodMiniType<PanelEntry> = z.object({
     z.object({ kind: z.literal("gone") }),
   ]),
   at: z.number(),
+};
+const panelEntry: z.ZodMiniType<PanelEntry> = z.object(panelFields);
+const previewEntry: z.ZodMiniType<PreviewEntry> = z.object({
+  ...panelFields,
+  picture: z.nullable(z.string().check(z.startsWith("data:image/"))),
+  size: z.nullable(z.number()),
 });
 
 const overlayState = z.object({
@@ -55,6 +62,15 @@ const overlayState = z.object({
   hud: z.nullable(z.object({ message: hudMessage, id: z.number() })),
   /** Null while the panel is closed. `openedAt` is when it opened, for "5 minutes ago". */
   panel: z.nullable(z.object({ entries: z.readonly(z.array(panelEntry)), openedAt: z.number() })),
+  /** What the paste shortcut pastes once it is released. Null while it is not held. */
+  preview: z.nullable(
+    z.object({
+      entry: previewEntry,
+      index: z.number(),
+      count: z.number(),
+      openedAt: z.number(),
+    }),
+  ),
 });
 
 const overlayAction = z.discriminatedUnion("type", [
@@ -102,6 +118,7 @@ export function watchOverlays(app: AppCore): Overlays {
         runner && openedAt !== null
           ? { entries: runner.pasteable.slice(0, PANEL_ENTRIES).map(panelEntryOf), openedAt }
           : null,
+      preview: previewOf(runner?.preview.get() ?? null),
     };
   };
   const state = createObservable(read());
@@ -115,6 +132,7 @@ export function watchOverlays(app: AppCore): Overlays {
         ? [
             runner.hud.subscribe(update),
             runner.isPanelOpen.subscribe(update),
+            runner.preview.subscribe(update),
             phase.space.entries.subscribe(() => {
               if (runner?.isPanelOpen.get()) update();
             }),
@@ -152,6 +170,12 @@ export function watchOverlays(app: AppCore): Overlays {
     },
   };
 }
+
+const previewOf = (preview: PastePreview | null): OverlayState["preview"] => {
+  if (!preview) return null;
+  const { picture, size } = preview.entry;
+  return { ...preview, entry: { ...panelEntryOf(preview.entry), picture, size } };
+};
 
 const panelEntryOf = ({ id, kind, body, title, sender, at }: PanelEntry): PanelEntry => ({
   ...{ id, kind, title, sender, at },

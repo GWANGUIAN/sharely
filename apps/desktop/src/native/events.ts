@@ -15,6 +15,12 @@ const event = <Type extends string>(type: Type) => z.object({ type: z.literal(ty
 /** The same list as `Event` in `app.rs`. */
 const nativeEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hotkey"), id: z.number() }),
+  z.object({
+    type: z.literal("hotkey-arrow"),
+    id: z.number(),
+    arrow: z.enum(["left", "right"]),
+  }),
+  z.object({ type: z.literal("hotkey-released"), id: z.number(), isSameApp: z.boolean() }),
   z.object({ type: z.literal("copied"), text: z.string(), isProtected: z.boolean() }),
   z.object({
     type: z.literal("lifecycle"),

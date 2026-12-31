@@ -28,6 +28,8 @@ const preferences = z.object({
     z.nullable(z.object({ copy: shortcut, paste: shortcut, panel: shortcut })),
     null,
   ),
+  /** Shows what the paste shortcut is about to paste for as long as it is held. */
+  pastePreview: flag(true),
   /** Apps that keep their own shortcuts. */
   exceptions: names,
   /** Apps where the person has heard that the shortcuts are the same. */

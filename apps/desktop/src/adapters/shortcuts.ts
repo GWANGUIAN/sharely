@@ -1,6 +1,6 @@
 import { err, ok } from "@sharely/core";
 import type { ShortcutPorts } from "@sharely/features";
-import type { AccessPort, HotkeyError, SelectionError } from "@sharely/platform";
+import type { AccessPort, HotkeyError, HotkeyHold, SelectionError } from "@sharely/platform";
 import * as z from "zod/mini";
 import { type Native, oneOf, run, system } from "../native/native.ts";
 import type { System } from "../ports.ts";
@@ -48,20 +48,27 @@ export function createShortcuts(
   os: System,
   focusIsBack: () => Promise<void>,
 ): ShortcutPorts {
-  const presses = new Map<number, () => void>();
+  const presses = new Map<number, { onPress: () => void; hold: HotkeyHold | undefined }>();
   let count = 0;
   native.subscribe((event) => {
-    if (event.type === "hotkey") presses.get(event.id)?.();
+    if (event.type === "hotkey") presses.get(event.id)?.onPress();
+    if (event.type === "hotkey-arrow") presses.get(event.id)?.hold?.onArrow(event.arrow);
+    if (event.type === "hotkey-released") presses.get(event.id)?.hold?.onRelease(event.isSameApp);
   });
   return {
     keyboard: os === "macos" ? "mac" : "pc",
     access: os === "macos" ? createAccess(native) : null,
     hotkeys: {
-      async register(accelerator, onPress) {
+      async register(accelerator, onPress, hold) {
         count += 1;
         const id = count;
-        presses.set(id, onPress);
-        const request = system({ do: "hotkey-register", id, accelerator });
+        presses.set(id, { onPress, hold });
+        const request = system({
+          do: "hotkey-register",
+          id,
+          accelerator,
+          holds: hold !== undefined,
+        });
         const registered = await run(native, request, hotkeyFailure);
         if (!registered.ok) {
           presses.delete(id);

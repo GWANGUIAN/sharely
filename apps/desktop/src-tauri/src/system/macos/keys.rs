@@ -77,8 +77,8 @@ fn key_of(code: &str) -> Option<u16> {
         "End" => 119,
         "PageUp" => 116,
         "PageDown" => 121,
-        "ArrowLeft" => 123,
-        "ArrowRight" => 124,
+        "ArrowLeft" => ARROW_LEFT,
+        "ArrowRight" => ARROW_RIGHT,
         "ArrowDown" => 125,
         "ArrowUp" => 126,
         "Minus" => 27,
@@ -95,6 +95,15 @@ fn key_of(code: &str) -> Option<u16> {
         "IntlBackslash" => 10,
         _ => return None,
     })
+}
+
+pub const ARROW_LEFT: u16 = 123;
+pub const ARROW_RIGHT: u16 = 124;
+
+/// Of the keyboard itself. Also false when the system does not say.
+pub fn is_down(key: u16) -> bool {
+    const HARDWARE_STATE: i32 = 1;
+    unsafe { CGEventSourceKeyState(HARDWARE_STATE, key) }
 }
 
 /// Presses the key with ⌘ in one app only. What the person holds at the same time does not count,

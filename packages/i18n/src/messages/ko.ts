@@ -238,6 +238,9 @@ export const ko = {
   "settings.linkTitles": "링크에 페이지 제목 붙이기",
   "settings.linkTitlesBody":
     "보내는 이 기기가 페이지를 열어 제목을 읽어요. 받는 기기는 열지 않아요.",
+  "settings.pastePreview": "붙여넣기 미리보기",
+  "settings.pastePreviewBody":
+    "붙여넣기 단축키를 누르고 있는 동안 내용을 보여 줘요. ←와 →로 항목을 고르고, 놓으면 붙여 넣어요. 끄면 누르는 즉시 붙여 넣어요.",
   "settings.notifications": "알림",
   "settings.askPermission": "알림 켜기",
   "settings.askPermissionBody": "앱을 보고 있지 않을 때 새 항목이 오면 알려요.",
@@ -307,6 +310,10 @@ export const ko = {
   "hud.allowed": "이제 다른 앱에서도 단축키를 쓸 수 있어요",
   "hud.notPasted": "붙여 넣지 못했어요. Sharely에서 복사한 뒤 붙여 넣으세요.",
   "hud.notSent": "보내지 못했어요. Sharely를 열어 확인하세요.",
+  "pastePreview.title": "붙여 넣을 항목",
+  "pastePreview.older": "이전 항목",
+  "pastePreview.newer": "최근 항목",
+  "pastePreview.release": "놓으면 붙여넣기",
   "panel.title": "지난 항목 붙여넣기",
   "panel.search": "항목 찾기",
   "panel.hint": "↑↓ 고르기 · Enter 붙여넣기 · Esc 닫기",

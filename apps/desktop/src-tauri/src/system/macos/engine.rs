@@ -52,7 +52,7 @@ impl Engine {
     pub fn start(sink: impl Fn(EngineEvent) + Send + Sync + Clone + 'static) -> Self {
         let on_press = sink.clone();
         on_main(move |marker| {
-            hotkeys::listen(marker, move |id| on_press(EngineEvent::Hotkey(id)));
+            hotkeys::listen(marker, on_press);
         });
         let (sender, receiver) = mpsc::channel();
         std::thread::spawn(move || run(&receiver, &sink));
@@ -66,9 +66,10 @@ impl Engine {
         answer.recv().unwrap_or(gone)
     }
 
-    pub fn register(&self, id: u32, accelerator: &str) -> Result<(), HotkeyError> {
+    /// With `holds`, the events also tell what happens until the keys are released.
+    pub fn register(&self, id: u32, accelerator: &str, holds: bool) -> Result<(), HotkeyError> {
         let shortcut = Shortcut::parse(accelerator).ok_or(HotkeyError::Unsupported)?;
-        on_main(move |marker| hotkeys::register(marker, id, shortcut))
+        on_main(move |marker| hotkeys::register(marker, id, shortcut, holds))
             .unwrap_or(Err(HotkeyError::Unsupported))
     }
 

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from "react";
 import { LocaleProvider } from "../locale.tsx";
+import { PastePreview } from "../shortcuts/paste-preview.tsx";
 import { QuickPanel } from "../shortcuts/quick-panel.tsx";
 import { ShareHud } from "../shortcuts/share-hud.tsx";
 import type { OverlayAction, OverlayState } from "../state/overlays.ts";
@@ -46,6 +47,18 @@ export function ShortcutItems({ state, onAction }: ShortcutOverlayProps) {
         onPick={(id) => onAction({ type: "pick", id })}
         onClose={() => onAction({ type: "close-panel" })}
       />
+    </OverlayLocale>
+  );
+}
+
+/** What the paste shortcut pastes once it is released. There is nothing to press in it. */
+export function ShortcutPreview({ state }: Pick<ShortcutOverlayProps, "state">) {
+  const { preview, locale } = state;
+  if (!preview) return null;
+  const { openedAt, ...shown } = preview;
+  return (
+    <OverlayLocale locale={locale}>
+      <PastePreview {...shown} now={openedAt} />
     </OverlayLocale>
   );
 }

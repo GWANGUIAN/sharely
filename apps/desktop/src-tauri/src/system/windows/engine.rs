@@ -24,9 +24,11 @@ use super::apps::{Target, name_of_window, pid_of};
 use super::clipboard::*;
 use super::content;
 use super::keys::{self, Chord, ENGINE_TAG, Held, Shortcut};
-use crate::system::{self, Content, EngineEvent, HotkeyError, SelectionError};
+use crate::system::guards::{Guard, GuardKey, guards_of};
+use crate::system::{self, Arrow, Content, EngineEvent, HotkeyError, SelectionError};
 
 const WM_COMMANDS: u32 = WM_APP + 1;
+const HOLD_TIMER: usize = 1;
 
 /// How long an app may take to answer the copy key.
 const COPY_LIMIT: Duration = Duration::from_millis(500);
@@ -44,12 +46,16 @@ const BLIND_WAIT: Duration = Duration::from_secs(1);
 /// Apps that answered did so within 50 ms.
 const RETRY_AFTER: Duration = Duration::from_millis(150);
 
+/// The release of a key is announced, but not while an app of the administrator is in front. So a
+/// held shortcut also looks at its keys this often.
+const HOLD_CHECK_MS: u32 = 50;
+
 type Reply<Value> = mpsc::Sender<Value>;
 type Read = Result<system::Snapshot, SelectionError>;
 type Done = Result<(), SelectionError>;
 
 enum Command {
-    Register(u32, Shortcut, Reply<Result<(), HotkeyError>>),
+    Register(u32, Entry, Reply<Result<(), HotkeyError>>),
     Release(u32),
     ReleaseAll,
     YieldTo(Vec<String>),
@@ -63,8 +69,57 @@ enum Command {
 
 enum Action {
     Hotkey(u32),
+    Emit(EngineEvent),
     ClipboardChanged,
     Command(Command),
+}
+
+#[derive(Clone, Copy)]
+struct Entry {
+    shortcut: Shortcut,
+    /// The page wants to know what happens until it is released.
+    holds: bool,
+}
+
+/// A shortcut whose keys are still down.
+struct Hold {
+    id: u32,
+    vk: u16,
+    /// The program in front when it was pressed. Nothing for Sharely itself, because its panel
+    /// gives the focus back at that moment.
+    origin: Option<u32>,
+    guards: Vec<Guard>,
+    /// It was released, but an arrow is still down and would move the cursor.
+    is_over: bool,
+}
+
+impl Hold {
+    fn vk_of(&self, guard: &Guard) -> u16 {
+        match guard.key {
+            GuardKey::Trigger => self.vk,
+            GuardKey::Arrow(Arrow::Left) => VK_LEFT,
+            GuardKey::Arrow(Arrow::Right) => VK_RIGHT,
+        }
+    }
+
+    fn guard(&self) {
+        for guard in &self.guards {
+            // An arrow that is held comes again and again. Another program may have some of them.
+            let modifiers = guard.modifiers
+                | match guard.key {
+                    GuardKey::Trigger => MOD_NOREPEAT,
+                    GuardKey::Arrow(_) => 0,
+                };
+            let vk = u32::from(self.vk_of(guard));
+            unsafe { RegisterHotKey(window(), guard.id as i32, modifiers, vk) };
+        }
+    }
+
+    fn unguard(&self) {
+        for guard in &self.guards {
+            let_go(guard.id);
+        }
+    }
 }
 
 struct FormatRead {
@@ -74,7 +129,10 @@ struct FormatRead {
 #[derive(Default)]
 struct State {
     window: Cell<isize>,
-    shortcuts: RefCell<BTreeMap<u32, Shortcut>>,
+    shortcuts: RefCell<BTreeMap<u32, Entry>>,
+    hold: RefCell<Option<Hold>>,
+    /// How many want to hear the keys.
+    listeners: Cell<u32>,
     /// The key of the last shortcut. The person may still hold it.
     trigger: Cell<u16>,
     yield_to: RefCell<Vec<String>>,
@@ -129,10 +187,12 @@ impl Engine {
         answer.recv().unwrap_or(gone)
     }
 
-    pub fn register(&self, id: u32, accelerator: &str) -> Result<(), HotkeyError> {
+    /// With `holds`, the events also tell what happens until the keys are released.
+    pub fn register(&self, id: u32, accelerator: &str, holds: bool) -> Result<(), HotkeyError> {
         let shortcut = Shortcut::parse(accelerator).ok_or(HotkeyError::Unsupported)?;
+        let entry = Entry { shortcut, holds };
         self.ask(
-            |reply| Command::Register(id, shortcut, reply),
+            |reply| Command::Register(id, entry, reply),
             Err(HotkeyError::Unsupported),
         )
     }
@@ -228,7 +288,16 @@ fn run(emit: &impl Fn(EngineEvent)) {
     loop {
         while let Some(action) = STATE.with(|state| state.pending.borrow_mut().pop_front()) {
             match action {
-                Action::Hotkey(id) => emit(EngineEvent::Hotkey(id)),
+                // Only a modifier was up for a moment.
+                Action::Hotkey(id) if is_holding(id) => {}
+                Action::Hotkey(id) => {
+                    emit(EngineEvent::Hotkey(id));
+                    // It may be over already, and that comes before what was pressed later.
+                    let later = STATE.with(|state| state.pending.take());
+                    begin_hold(id);
+                    STATE.with(|state| state.pending.borrow_mut().extend(later));
+                }
+                Action::Emit(event) => emit(event),
                 Action::ClipboardChanged => {
                     if let Some(event) = copied_elsewhere() {
                         emit(event);
@@ -252,8 +321,8 @@ fn run(emit: &impl Fn(EngineEvent)) {
 /// The page that asked may be gone, so nobody has to take an answer.
 fn handle(command: Command) {
     match command {
-        Command::Register(id, shortcut, reply) => {
-            let _ = reply.send(register_shortcut(id, shortcut));
+        Command::Register(id, entry, reply) => {
+            let _ = reply.send(register_shortcut(id, entry));
         }
         Command::Release(id) => release(id),
         Command::ReleaseAll => {
@@ -295,13 +364,17 @@ unsafe extern "system" fn window_proc(
     match message {
         WM_HOTKEY => {
             let id = wparam as u32;
-            STATE.with(|state| {
-                if let Some(shortcut) = state.shortcuts.borrow().get(&id) {
-                    state.trigger.set(shortcut.vk);
-                }
+            let known = STATE.with(|state| {
+                let vk = state.shortcuts.borrow().get(&id).map(|it| it.shortcut.vk);
+                vk.inspect(|&vk| state.trigger.set(vk))
             });
-            push(Action::Hotkey(id));
+            if known.is_some() {
+                push(Action::Hotkey(id));
+            } else if let Some(event) = arrow_of(id) {
+                push(Action::Emit(event));
+            }
         }
+        WM_TIMER if wparam == HOLD_TIMER => check_hold(None),
         // Looked at after the work that is under way, which also restores the clipboard.
         WM_CLIPBOARDUPDATE => {
             if STATE.with(|state| state.watching.get()) {
@@ -341,7 +414,7 @@ struct Watch;
 impl Watch {
     fn start() -> Self {
         STATE.with(|state| *state.held.borrow_mut() = Held::default());
-        raw_keyboard(RIDEV_INPUTSINK, window());
+        listen_to_keys();
         Self
     }
 }
@@ -349,7 +422,141 @@ impl Watch {
 impl Drop for Watch {
     fn drop(&mut self) {
         pump();
+        stop_listening();
+    }
+}
+
+fn listen_to_keys() {
+    STATE.with(|state| state.listeners.set(state.listeners.get() + 1));
+    raw_keyboard(RIDEV_INPUTSINK, window());
+}
+
+fn stop_listening() {
+    let left = STATE.with(|state| {
+        let left = state.listeners.get().saturating_sub(1);
+        state.listeners.set(left);
+        left
+    });
+    if left == 0 {
         raw_keyboard(RIDEV_REMOVE, null_mut());
+    }
+}
+
+/// From now on the app in front gets neither the arrows nor the shortcut, until it is released.
+fn begin_hold(id: u32) {
+    let entry = STATE.with(|state| state.shortcuts.borrow().get(&id).copied());
+    let Some(Entry {
+        shortcut,
+        holds: true,
+    }) = entry
+    else {
+        return;
+    };
+    drop_hold(); // Its last arrow may still be down.
+    let front = pid_of(unsafe { GetForegroundWindow() });
+    let hold = Hold {
+        id,
+        vk: shortcut.vk,
+        origin: (front != std::process::id()).then_some(front),
+        guards: guards_of(shortcut.modifiers),
+        is_over: false,
+    };
+    listen_to_keys();
+    hold.guard();
+    STATE.with(|state| *state.hold.borrow_mut() = Some(hold));
+    unsafe { SetTimer(window(), HOLD_TIMER, HOLD_CHECK_MS, None) };
+    // It may have been released before anyone listened.
+    check_hold(None);
+}
+
+fn is_holding(id: u32) -> bool {
+    STATE.with(|state| {
+        let hold = state.hold.borrow();
+        hold.as_ref().is_some_and(|it| it.id == id && !it.is_over)
+    })
+}
+
+/// Ends without telling anyone.
+fn drop_hold() {
+    if let Some(hold) = STATE.with(|state| state.hold.borrow_mut().take()) {
+        hold.unguard();
+        unsafe { KillTimer(window(), HOLD_TIMER) };
+        stop_listening();
+    }
+}
+
+fn arrow_of(guard_id: u32) -> Option<EngineEvent> {
+    STATE.with(|state| {
+        let hold = state.hold.borrow();
+        let hold = hold.as_ref().filter(|hold| !hold.is_over)?;
+        let guard = hold.guards.iter().find(|guard| guard.id == guard_id)?;
+        match guard.key {
+            GuardKey::Arrow(arrow) => Some(EngineEvent::HotkeyArrow(hold.id, arrow)),
+            GuardKey::Trigger => None,
+        }
+    })
+}
+
+/// Looks whether the keys are still down. `released` is a key that has just come up, which the
+/// system may not have noted yet.
+fn check_hold(released: Option<u16>) {
+    let is_held = |vk| released != Some(vk) && keys::is_down(vk);
+    let trigger = STATE.with(|state| {
+        let hold = state.hold.borrow();
+        hold.as_ref().filter(|hold| !hold.is_over).map(|it| it.vk)
+    });
+    if trigger.is_some_and(|vk| !is_held(vk)) {
+        end_hold(true);
+    }
+    let is_over = STATE.with(|state| state.hold.borrow().as_ref().is_some_and(|it| it.is_over));
+    if is_over && ![VK_LEFT, VK_RIGHT].into_iter().any(is_held) {
+        drop_hold();
+    }
+}
+
+/// Tells the page, once. The guards of the arrows stay until those are up as well.
+fn end_hold(is_same_app: bool) {
+    STATE.with(|state| {
+        let mut hold = state.hold.borrow_mut();
+        let Some(hold) = hold.as_mut().filter(|hold| !hold.is_over) else {
+            return;
+        };
+        hold.is_over = true;
+        // The paste key itself may be one of these.
+        hold.guards.retain(|guard| {
+            let is_arrow = guard.key != GuardKey::Trigger;
+            if !is_arrow {
+                let_go(guard.id);
+            }
+            is_arrow
+        });
+        let id = hold.id;
+        let event = EngineEvent::HotkeyReleased { id, is_same_app };
+        state.pending.borrow_mut().push_back(Action::Emit(event));
+    });
+}
+
+/// The engine presses keys itself, which a shortcut that is held in the meantime would take.
+struct Unguarded;
+
+impl Unguarded {
+    fn start() -> Self {
+        STATE.with(|state| {
+            if let Some(hold) = state.hold.borrow().as_ref() {
+                hold.unguard();
+            }
+        });
+        Self
+    }
+}
+
+impl Drop for Unguarded {
+    fn drop(&mut self) {
+        STATE.with(|state| {
+            if let Some(hold) = state.hold.borrow().as_ref() {
+                hold.guard();
+            }
+        });
     }
 }
 
@@ -386,6 +593,9 @@ fn on_raw_key(lparam: LPARAM) {
     let release = STATE.with(|state| state.held.borrow_mut().observe(vk, is_down, from_engine));
     if let Some(vk) = release {
         keys::send(&[keys::event(vk, false)]);
+    }
+    if !is_down && !from_engine {
+        check_hold(Some(vk));
     }
 }
 
@@ -491,6 +701,7 @@ fn read_selection() -> Read {
         return Err(SelectionError::Denied);
     }
     let backup = open(OPEN_LIMIT)?.snapshot();
+    let _unguarded = Unguarded::start();
     let _watch = Watch::start();
     // Reading promised formats moves the change number, so it is taken after the backup.
     let before = sequence();
@@ -581,6 +792,7 @@ fn replace_selection(content: &Content) -> Done {
 }
 
 fn paste_into(target: &Target, is_observed: bool) -> bool {
+    let _unguarded = Unguarded::start();
     let _watch = Watch::start();
     wait_for_quiet();
     let early = STATE.with(|state| state.reads.borrow().len());
@@ -662,20 +874,23 @@ fn copied_elsewhere() -> Option<EngineEvent> {
 }
 
 /// Also while another app has the keys, so that a conflict shows at once.
-fn register_shortcut(id: u32, shortcut: Shortcut) -> Result<(), HotkeyError> {
+fn register_shortcut(id: u32, entry: Entry) -> Result<(), HotkeyError> {
     let is_known = STATE.with(|state| state.shortcuts.borrow().contains_key(&id));
-    if is_known || !hold(id, shortcut) {
+    if is_known || !hold(id, entry.shortcut) {
         return Err(HotkeyError::Taken);
     }
     if STATE.with(|state| state.yielding.get()) {
         let_go(id);
     }
-    STATE.with(|state| state.shortcuts.borrow_mut().insert(id, shortcut));
+    STATE.with(|state| state.shortcuts.borrow_mut().insert(id, entry));
     Ok(())
 }
 
 fn release(id: u32) {
     let_go(id);
+    if STATE.with(|state| state.hold.borrow().as_ref().is_some_and(|it| it.id == id)) {
+        drop_hold();
+    }
     STATE.with(|state| state.shortcuts.borrow_mut().remove(&id));
 }
 
@@ -705,6 +920,13 @@ unsafe extern "system" fn on_foreground(
     _: u32,
 ) {
     update_yielding(window);
+    let has_moved = STATE.with(|state| {
+        let origin = state.hold.borrow().as_ref().and_then(|hold| hold.origin);
+        origin.is_some_and(|origin| !window.is_null() && pid_of(window) != origin)
+    });
+    if has_moved {
+        end_hold(false);
+    }
 }
 
 /// Releases the shortcuts while an app that keeps its own is in front.
@@ -718,7 +940,7 @@ fn update_yielding(front: HWND) {
         return;
     }
     let shortcuts = STATE.with(|state| state.shortcuts.borrow().clone());
-    for (id, shortcut) in shortcuts {
+    for (id, Entry { shortcut, .. }) in shortcuts {
         if on {
             let_go(id);
         } else {

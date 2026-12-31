@@ -89,6 +89,8 @@ $env:MEASURE_WORK = "$env:TEMP\sharely-measure"; New-Item -ItemType Directory -F
 ```powershell
 $env:MEASURE_PEER = "$HOME\.sharely\devices\relay.sharely.stream\<기기 이름>"
 ```
+설치한 Sharely를 그대로 두고 개발 실행을 재려면 개발 앱의 붙여넣기 단축키를 바꾸고 `MEASURE_PASTE_KEY`에 그 마지막 키를, 다른 중계 서버면 `MEASURE_RELAY`에 주소를 넣습니다. 이때 복사 단축키를 누르는 측정은 **설치한 앱이 받으므로** `preview`, `preview-off`, `image`, `file`만 씁니다.
+
 3. 측정합니다.
 ```powershell
 cargo run --manifest-path apps/desktop/src-tauri/Cargo.toml --example measure -- core notepad 12
@@ -98,6 +100,8 @@ cargo run --manifest-path apps/desktop/src-tauri/Cargo.toml --example measure --
 |---|---|
 | `core <앱> <횟수>` | `notepad`, `chrome`, `edge`, `vscode`, `terminal`, `explorer`, `kakaotalk` |
 | `ime`, `hold`, `panel`, `image`, `private incognito`, `history`, `originals`, `big` | 위 표의 항목 |
+| `preview <앱> <횟수>`, `preview-off <앱> <횟수>` | 붙여넣기 미리보기를 켠 상태와 끈 상태. 공간의 항목을 먼저 모두 지움. `MEASURE_SINGLE=1`은 한 건, `MEASURE_EMPTY=1`은 빈 기록 |
+| `file - <횟수>` | 탐색기에 파일 붙여넣기만 |
 | `yield chrome` | 먼저 설정에서 Chrome을 양보할 앱에 넣음 |
 | `automatic`, `alternate notepad` | 먼저 자동 공유를 켜거나 단축키를 `Alt`로 바꿈 |
 | `titlebar primary`, `scales`, `sizes`, `contrast` | 메인 창을 열어 둠. 배율과 고대비는 끝나면 되돌림 |
