@@ -30,6 +30,7 @@
 | [S17](S17-landing.md) | 랜딩 페이지와 README | Windows (맥 화면은 MacBook에서 촬영) | `sharely.stream`에 실제 앱 화면을 활용한 고품질 소개 페이지를 열고, 같은 인상의 README를 완성한다. |
 | [S18](S18-launch.md) | 전체 점검과 1.0 | Windows, MacBook, S20+, iPhone | 모든 기기 조합과 보안을 점검하고 1.0을 공개한다. |
 | [S18b](S18b-launch-verification.md) | 남은 실기기 검증과 공개 | Windows, MacBook, S20+, iPhone | 미검증 조합과 공개 승인 |
+| [S19](S19-desktop-paste-preview.md) | 붙여넣기 미리보기와 기록 선택 | Windows, MacBook | 단축키를 누른 채 기록을 고르고 키를 놓으면 붙여넣는다. |
 
 ## 순서
 ```mermaid
@@ -47,7 +48,7 @@ flowchart LR
   S06b --> S15
   S13 --> S14
   S13 --> S15
-  S16 --> S17 --> S18
+  S16 --> S17 --> S18 --> S18b --> S19
 ```
 
 번호 순서대로 진행하면 됩니다. S06b에서 채택한 단축어의 봉인을 S07에서 만들므로 S06b를 먼저 병합합니다. 시간을 줄이고 싶을 때만 아래 묶음을 동시에 진행하세요.
