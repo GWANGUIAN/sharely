@@ -1,5 +1,5 @@
 {
   "extends": "@sharely/config-typescript/base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": { "lib": ["es2024", "dom"], "types": ["node"] },
   "include": ["."]
 }

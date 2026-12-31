@@ -1,0 +1,71 @@
+---
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const questions = [
+  ["faq.keyQ", "faq.keyA"],
+  ["faq.offQ", "faq.offA"],
+  ["faq.passwordQ", "faq.passwordA"],
+  ["faq.countQ", "faq.countA"],
+  ["faq.lostQ", "faq.lostA"],
+] as const;
+---
+
+<section class="section-space">
+  <div class="page-width grid gap-12 lg:grid-cols-[5fr_7fr] lg:gap-20">
+    <h2 class="section-title">{text["faq.title"]}</h2>
+    <div>
+      {
+        questions.map(([question, answer]) => (
+          <details class="border-line border-b">
+            <summary class="focus-ring flex cursor-pointer items-center justify-between gap-6 rounded-key py-5 text-heading font-semibold">
+              {text[question]}
+              <span class="sign" aria-hidden="true" />
+            </summary>
+            <p class="max-w-168 text-pretty pb-6 text-input text-muted">{text[answer]}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sign {
+    position: relative;
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  .sign::before,
+  .sign::after {
+    position: absolute;
+    top: 6px;
+    width: 14px;
+    height: 2px;
+    background-color: var(--color-accent-text);
+    content: "";
+  }
+
+  .sign::after {
+    rotate: 90deg;
+  }
+
+  details[open] .sign::after {
+    opacity: 0;
+  }
+</style>

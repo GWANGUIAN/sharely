@@ -1,4 +1,4 @@
-// pnpm --filter @sharely/landing ribbon
+// pnpm --filter @sharely/landing pictures
 // Cuts the ribbon of the first screen out of its picture (L-01) and into two layers, so that a
 // device can stand inside the fold: `ribbon-back` behind it, `ribbon-front` before it.
 import { fileURLToPath } from "node:url";
@@ -44,3 +44,28 @@ const save = async (name: string, picture: Sharp) => {
 };
 await save("ribbon-back", sharp(ribbon, { raw }));
 await save("ribbon-front", sharp(ribbon, { raw }).composite([{ input: mask, blend: "dest-in" }]));
+
+// The capsule (L-03) has loose pixels around it, all nearly transparent or far from solid ones.
+const capsule = sharp(
+  fileURLToPath(new URL("../../../packages/brand/generated/landing-private.png", import.meta.url)),
+).ensureAlpha();
+const outline = await capsule.metadata();
+const pixels = await capsule.raw().toBuffer();
+const solid = await sharp(pixels, {
+  raw: { width: outline.width, height: outline.height, channels: 4 },
+})
+  .extractChannel(3)
+  .blur(2)
+  .linear(5, -5 * 190) // Only what is solid all around stays. The edge moves in by about 2px.
+  .raw()
+  .toBuffer();
+for (let pixel = 0; pixel < solid.length; pixel++) pixels[pixel * 4 + 3] = solid[pixel] ?? 0;
+await save(
+  "capsule",
+  sharp(pixels, { raw: { width: outline.width, height: outline.height, channels: 4 } }).extract({
+    left: 37,
+    top: 350,
+    width: 1180,
+    height: 590,
+  }),
+);

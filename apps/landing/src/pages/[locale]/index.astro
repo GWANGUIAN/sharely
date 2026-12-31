@@ -1,6 +1,14 @@
 ---
-import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import type { LandingLocale } from "@sharely/i18n/landing";
+import Connect from "../../components/connect.astro";
+import Devices from "../../components/devices.astro";
+import Download from "../../components/download.astro";
+import Faq from "../../components/faq.astro";
 import Hero from "../../components/hero.astro";
+import Platforms from "../../components/platforms.astro";
+import Privacy from "../../components/privacy.astro";
+import ShortcutDemo from "../../components/shortcut-demo.astro";
+import SiteFooter from "../../components/site-footer.astro";
 import SiteHeader from "../../components/site-header.astro";
 import Page from "../../layouts/page.astro";
 
@@ -10,12 +18,19 @@ export function getStaticPaths() {
 }
 
 const { locale } = Astro.params;
-const text = landingMessages[locale];
 ---
 
-<Page locale={locale} title={text["meta.title"]} description={text["meta.description"]}>
+<Page locale={locale}>
   <SiteHeader locale={locale} />
-  <main>
+  <main id="content">
     <Hero locale={locale} />
+    <ShortcutDemo locale={locale} />
+    <Devices locale={locale} />
+    <Connect locale={locale} />
+    <Privacy locale={locale} />
+    <Platforms locale={locale} />
+    <Download locale={locale} />
+    <Faq locale={locale} />
   </main>
+  <SiteFooter locale={locale} />
 </Page>

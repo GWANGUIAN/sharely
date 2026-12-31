@@ -1,0 +1,46 @@
+---
+import "../styles/landing.css";
+import { landingMessages } from "@sharely/i18n/landing";
+import { ButtonLink, Logo } from "@sharely/ui";
+
+/** The bare address only leads to a language. Without a script, people choose it themselves. */
+const { ko, en } = landingMessages;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{en["meta.title"]}</title>
+    <meta name="description" content={en["meta.description"]}>
+    <link rel="alternate" hreflang="ko" href={new URL("/ko", Astro.site).href}>
+    <link rel="alternate" hreflang="en" href={new URL("/en", Astro.site).href}>
+    <link rel="alternate" hreflang="x-default" href={new URL("/", Astro.site).href}>
+    <meta property="og:title" content={en["meta.title"]}>
+    <meta property="og:description" content={en["meta.description"]}>
+    <meta property="og:image" content={new URL("/share-en.jpg", Astro.site).href}>
+    <meta name="twitter:card" content="summary_large_image">
+    <script>
+      import { LANGUAGE_KEY, languageOf } from "../language.ts";
+
+      let chosen: string | null = null;
+      try {
+        chosen = localStorage.getItem(LANGUAGE_KEY);
+      } catch (error) {
+        console.info("There is no remembered language.", error);
+      }
+      location.replace(`/${languageOf(chosen, navigator.languages)}${location.hash}`);
+    </script>
+  </head>
+  <body class="grid min-h-dvh place-content-center justify-items-center gap-8 p-6">
+    <Logo className="h-12" />
+    <h1 class="text-center text-heading">
+      <span lang="ko">{ko["choose.title"]}</span><br>{en["choose.title"]}
+    </h1>
+    <nav class="flex gap-3">
+      <ButtonLink href="/ko" lang="ko" size="lg">{en["nav.otherLanguage"]}</ButtonLink>
+      <ButtonLink href="/en" size="lg">{ko["nav.otherLanguage"]}</ButtonLink>
+    </nav>
+  </body>
+</html>

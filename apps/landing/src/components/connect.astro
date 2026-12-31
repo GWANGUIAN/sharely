@@ -1,0 +1,39 @@
+---
+import { Image } from "astro:assets";
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import { captures } from "../captures.ts";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+const steps = ["connect.step1", "connect.step2", "connect.step3"] as const;
+---
+
+<section class="section-space">
+  <div class="page-width grid items-center gap-14 lg:grid-cols-[7fr_5fr] lg:gap-20">
+    <Image
+      src={captures[locale].pair}
+      alt={text["connect.alt"]}
+      widths={[600, 900, 1520]}
+      sizes="(min-width: 1120px) 48vw, 92vw"
+      class="rise h-auto w-full rounded-card border border-line shadow-dialog max-lg:order-last"
+    />
+    <div>
+      <h2 class="section-title">{text["connect.title"]}</h2>
+      <p class="mt-5 text-pretty text-heading text-muted lg:mt-7">{text["connect.body"]}</p>
+      <ol class="mt-10 grid gap-6">
+        {
+          steps.map((step, index) => (
+            <li class="grid grid-cols-[2.5rem_1fr] text-pretty text-heading">
+              <span class="font-semibold text-accent-text">{index + 1}</span>
+              {text[step]}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>

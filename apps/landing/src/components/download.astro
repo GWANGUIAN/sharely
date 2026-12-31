@@ -1,0 +1,81 @@
+---
+import { Image } from "astro:assets";
+import { type LandingLocale, landingMessages } from "@sharely/i18n/landing";
+import { ButtonLink } from "@sharely/ui";
+import ribbon from "../assets/ribbon-back.webp";
+import { downloads } from "../downloads.ts";
+import DeviceIcon from "./device-icon.astro";
+
+interface Props {
+  locale: LandingLocale;
+}
+
+const { locale } = Astro.props;
+const text = landingMessages[locale];
+---
+
+<section class="section-space relative overflow-clip" id="download">
+  <Image src={ribbon} alt="" widths={[1000, 1586]} sizes="100vw" class="ribbon" />
+  <div class="page-width relative">
+    <h2 class="section-title">{text["download.title"]}</h2>
+    <p class="mt-5 max-w-144 text-pretty text-heading text-muted lg:mt-7">
+      {text["download.key"]}
+    </p>
+    <ul class="mt-12 grid gap-4 md:grid-cols-2 lg:mt-16 lg:gap-5" data-downloads>
+      {
+        downloads.map(({ platform, href, action, needs, note }) => (
+          <li
+            data-platform={platform}
+            class="group relative flex flex-col items-start rounded-brand-card border border-line bg-surface p-6 data-current:border-accent lg:p-8"
+          >
+            <p class="absolute top-6 right-6 hidden text-label font-semibold text-accent-text group-data-current:block lg:top-8 lg:right-8">
+              {text["download.thisDevice"]}
+            </p>
+            <DeviceIcon platform={platform} class="mb-5 h-14" />
+            <ButtonLink href={href} size="lg" variant="primary">
+              {text[action]}
+            </ButtonLink>
+            <p class="mt-4 text-input font-semibold">{text[needs]}</p>
+            <p class="mt-2 text-pretty text-input text-muted">{text[note]}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { platformOf } from "../visitor.ts";
+
+  const platform = platformOf({
+    userAgent: navigator.userAgent,
+    touchPoints: navigator.maxTouchPoints,
+  });
+  const card = platform && document.querySelector(`[data-platform="${platform}"]`);
+  if (card) {
+    card.setAttribute("data-current", "");
+    // First for everyone, also for the keyboard and screen readers.
+    card.parentElement?.prepend(card);
+  }
+</script>
+
+<style>
+  /* High enough for the fold to show beside the title, not in the gaps between the cards. */
+  .ribbon {
+    display: none; /* On a narrow screen it would lie under the text. */
+    position: absolute;
+    top: min(-21vw, -300px);
+    right: 0;
+    width: max(100%, 1000px);
+    max-width: none;
+    height: auto;
+    opacity: 0.6;
+    mask-image: linear-gradient(to bottom, transparent 34%, black 60%, black 75%, transparent);
+  }
+
+  @media (min-width: 1360px) {
+    .ribbon {
+      display: block;
+    }
+  }
+</style>
